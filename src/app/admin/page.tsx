@@ -2,7 +2,7 @@ import { Suspense } from "react";
 import Link from "next/link";
 import { requireRole } from "@/lib/auth";
 import { createClient } from "@/lib/supabase/server";
-import { addDays, formatDay, isISODate, todayISO } from "@/lib/dates";
+import { addDays, formatDay, formatDeadline, isISODate, toRomeLocal, todayISO } from "@/lib/dates";
 import {
   RANKING_GROUPS,
   rankingGroup,
@@ -10,13 +10,20 @@ import {
   rankingSortKey,
   type RankingGroup,
 } from "@/lib/ranking";
-import { SLOTS, type Profile, type Slot } from "@/lib/types";
+import {
+  SLOTS,
+  SURFACE_LABEL,
+  timePrefText,
+  type Preferences,
+  type Profile,
+  type Slot,
+} from "@/lib/types";
 import { CopyButton } from "@/components/copy-button";
+import { Countdown } from "@/components/countdown";
+import { adminAddAvailability, adminRemoveAvailability, setDayDeadline } from "./actions";
 
-type Row = {
-  slot: Slot;
-  profiles: Pick<Profile, "id" | "first_name" | "last_name" | "ranking_type" | "ranking_value" | "role">;
-};
+type Athlete = Pick<Profile, "id" | "first_name" | "last_name" | "ranking_type" | "ranking_value">;
+type Row = Preferences & { slot: Slot; profiles: Athlete };
 
 export default function AdminPage({ searchParams }: PageProps<"/admin">) {
   return (
@@ -27,35 +34,50 @@ export default function AdminPage({ searchParams }: PageProps<"/admin">) {
 }
 
 async function Content({ searchParams }: Pick<PageProps<"/admin">, "searchParams">) {
-  await requireRole("admin", "coach");
+  const me = await requireRole("admin", "coach");
+  const isAdmin = me.role === "admin";
   const sp = await searchParams;
   const day = isISODate(sp.giorno) ? sp.giorno : todayISO();
   const level = RANKING_GROUPS.some((g) => g.id === sp.livello) ? (sp.livello as RankingGroup) : null;
 
   const supabase = await createClient();
-  const { data, error } = await supabase
-    .from("availability")
-    .select("slot, profiles!inner(id, first_name, last_name, ranking_type, ranking_value, role)")
-    .eq("day", day)
-    .returns<Row[]>();
+  const [{ data, error }, { data: dl }, { data: athletes }] = await Promise.all([
+    supabase
+      .from("availability")
+      .select(
+        "slot, surface, time_pref, time_from, time_to, note, profiles!inner(id, first_name, last_name, ranking_type, ranking_value)",
+      )
+      .eq("day", day)
+      .returns<Row[]>(),
+    supabase.rpc("deadlines", { d_from: day, d_to: day }),
+    isAdmin
+      ? supabase
+          .from("profiles")
+          .select("id, first_name, last_name, ranking_type, ranking_value")
+          .eq("role", "athlete")
+          .order("last_name")
+          .returns<Athlete[]>()
+      : Promise.resolve({ data: [] as Athlete[] }),
+  ]);
 
-  const rows = (data ?? []).filter((r) => !level || rankingGroup(r.profiles) === level);
+  const deadline = (dl as { deadline_at: string; is_custom: boolean }[] | null)?.[0];
+  const allRows = data ?? [];
+  const rows = allRows.filter((r) => !level || rankingGroup(r.profiles) === level);
   const bySlot = Object.fromEntries(
     SLOTS.map((s) => [
       s,
       rows
         .filter((r) => r.slot === s)
-        .map((r) => r.profiles)
         .sort(
           (a, b) =>
-            rankingSortKey(a) - rankingSortKey(b) ||
-            a.last_name.localeCompare(b.last_name, "it"),
+            rankingSortKey(a.profiles) - rankingSortKey(b.profiles) ||
+            a.profiles.last_name.localeCompare(b.profiles.last_name, "it"),
         ),
     ]),
-  ) as Record<Slot, Row["profiles"][]>;
+  ) as Record<Slot, Row[]>;
 
-  const morningIds = new Set(bySlot.mattina.map((p) => p.id));
-  const both = new Set(bySlot.pomeriggio.filter((p) => morningIds.has(p.id)).map((p) => p.id));
+  const morningIds = new Set(bySlot.mattina.map((r) => r.profiles.id));
+  const both = new Set(bySlot.pomeriggio.filter((r) => morningIds.has(r.profiles.id)).map((r) => r.profiles.id));
   const uniqueCount = new Set(rows.map((r) => r.profiles.id)).size;
 
   const href = (params: { giorno?: string; livello?: string | null }) => {
@@ -85,6 +107,35 @@ async function Content({ searchParams }: Pick<PageProps<"/admin">, "searchParams
         <button className="btn-secondary py-1">Vai</button>
       </form>
 
+      {deadline && (
+        <div className="card flex flex-wrap items-center justify-between gap-3 text-sm">
+          <div>
+            <div>
+              Scadenza presenze: <strong>{formatDeadline(deadline.deadline_at)}</strong>{" "}
+              {deadline.is_custom && <span className="text-xs text-amber-800">(personalizzata)</span>}
+            </div>
+            <Countdown deadline={deadline.deadline_at} />
+          </div>
+          {isAdmin && (
+            <form action={setDayDeadline} className="flex flex-wrap items-center gap-2">
+              <input type="hidden" name="day" value={day} />
+              <input
+                type="datetime-local"
+                name="deadline"
+                className="input w-auto py-1"
+                defaultValue={toRomeLocal(deadline.deadline_at)}
+              />
+              <button className="btn-secondary py-1">Cambia</button>
+              {deadline.is_custom && (
+                <button name="reset" value="1" className="text-xs text-stone-600 underline">
+                  Ripristina regola generale
+                </button>
+              )}
+            </form>
+          )}
+        </div>
+      )}
+
       <div className="flex flex-wrap justify-center gap-2 text-sm">
         <FilterChip href={href({ livello: null })} active={!level} label="Tutti" />
         {RANKING_GROUPS.map((g) => (
@@ -97,6 +148,8 @@ async function Content({ searchParams }: Pick<PageProps<"/admin">, "searchParams
       <div className="grid gap-4 sm:grid-cols-2">
         {SLOTS.map((slot) => {
           const list = bySlot[slot];
+          const inSlot = new Set(allRows.filter((r) => r.slot === slot).map((r) => r.profiles.id));
+          const addable = (athletes ?? []).filter((a) => !inSlot.has(a.id));
           return (
             <section key={slot} className="card">
               <div className="mb-3 flex items-center justify-between">
@@ -104,29 +157,78 @@ async function Content({ searchParams }: Pick<PageProps<"/admin">, "searchParams
                   {slot} <span className="text-stone-500">({list.length})</span>
                 </h2>
                 {list.length > 0 && (
-                  <CopyButton text={list.map((p) => `${p.last_name} ${p.first_name}`).join("\n")} />
+                  <CopyButton
+                    text={list.map((r) => `${r.profiles.last_name} ${r.profiles.first_name}`).join("\n")}
+                  />
                 )}
               </div>
               {list.length === 0 ? (
                 <p className="text-sm text-stone-500">Nessun atleta.</p>
               ) : (
                 <ol className="divide-y divide-stone-100">
-                  {list.map((p) => (
-                    <li key={p.id} className="flex items-center justify-between gap-2 py-2 text-sm">
-                      <span>
-                        {p.last_name} {p.first_name}
-                        {both.has(p.id) && (
-                          <span className="ml-2 rounded bg-amber-100 px-1.5 py-0.5 text-xs text-amber-900">
-                            mattina + pomeriggio
+                  {list.map((r) => {
+                    const p = r.profiles;
+                    const time = timePrefText(r);
+                    return (
+                      <li key={p.id} className="py-2 text-sm">
+                        <div className="flex items-center justify-between gap-2">
+                          <span>
+                            {p.last_name} {p.first_name}
+                            {both.has(p.id) && (
+                              <span className="ml-2 rounded bg-amber-100 px-1.5 py-0.5 text-xs text-amber-900">
+                                mattina + pomeriggio
+                              </span>
+                            )}
                           </span>
+                          <span className="flex shrink-0 items-center gap-2">
+                            <span className="rounded bg-stone-100 px-2 py-0.5 text-xs text-stone-700">
+                              {rankingLabel(p.ranking_type, p.ranking_value)}
+                            </span>
+                            {isAdmin && (
+                              <form action={adminRemoveAvailability}>
+                                <input type="hidden" name="day" value={day} />
+                                <input type="hidden" name="slot" value={slot} />
+                                <input type="hidden" name="athlete_id" value={p.id} />
+                                <button className="text-stone-400 hover:text-red-700" aria-label="Rimuovi" title="Rimuovi">
+                                  ×
+                                </button>
+                              </form>
+                            )}
+                          </span>
+                        </div>
+                        {(r.surface !== "indifferente" || time || r.note) && (
+                          <div className="mt-1 flex flex-wrap gap-1 text-xs">
+                            {r.surface !== "indifferente" && (
+                              <span className="rounded bg-orange-50 px-1.5 py-0.5 text-orange-900">
+                                {SURFACE_LABEL[r.surface]}
+                              </span>
+                            )}
+                            {time && (
+                              <span className="rounded bg-sky-50 px-1.5 py-0.5 text-sky-900">⏰ {time}</span>
+                            )}
+                            {r.note && <span className="text-stone-500">“{r.note}”</span>}
+                          </div>
                         )}
-                      </span>
-                      <span className="shrink-0 rounded bg-stone-100 px-2 py-0.5 text-xs text-stone-700">
-                        {rankingLabel(p.ranking_type, p.ranking_value)}
-                      </span>
-                    </li>
-                  ))}
+                      </li>
+                    );
+                  })}
                 </ol>
+              )}
+
+              {isAdmin && addable.length > 0 && (
+                <form action={adminAddAvailability} className="mt-3 flex gap-2 border-t border-stone-100 pt-3">
+                  <input type="hidden" name="day" value={day} />
+                  <input type="hidden" name="slot" value={slot} />
+                  <select name="athlete_id" className="input py-1 text-sm" required defaultValue="">
+                    <option value="" disabled>Aggiungi atleta…</option>
+                    {addable.map((a) => (
+                      <option key={a.id} value={a.id}>
+                        {a.last_name} {a.first_name} ({rankingLabel(a.ranking_type, a.ranking_value)})
+                      </option>
+                    ))}
+                  </select>
+                  <button className="btn-secondary py-1">Aggiungi</button>
+                </form>
               )}
             </section>
           );

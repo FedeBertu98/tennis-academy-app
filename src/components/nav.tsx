@@ -22,6 +22,7 @@ export async function Nav() {
       ? [
           { href: "/admin", label: "Disponibili" },
           { href: "/admin/utenti", label: "Utenti" },
+          { href: "/admin/impostazioni", label: "Impostazioni" },
           { href: "/profilo", label: "Profilo" },
         ]
       : role === "coach"
@@ -32,7 +33,7 @@ export async function Nav() {
           ];
 
   return (
-    <nav className="flex items-center gap-3 text-sm">
+    <nav className="flex flex-wrap items-center justify-end gap-x-3 gap-y-1 text-sm">
       {links.map((l) => (
         <Link key={l.href} href={l.href} className="hover:underline">
           {l.label}

@@ -9,6 +9,12 @@ create type public.user_role as enum ('athlete', 'coach', 'admin');
 -- Tipo di classifica
 create type public.ranking_type as enum ('fitp', 'internazionale', 'nc');
 
+-- Superficie di gioco
+create type public.surface as enum ('indifferente', 'terra_rossa', 'cemento', 'erba_sintetica');
+
+-- Vincolo di orario indicato dall'atleta
+create type public.time_pref as enum ('nessuna', 'dopo', 'prima', 'tra');
+
 -- ---------------------------------------------------------------------
 -- Profili (uno per ogni account)
 -- ---------------------------------------------------------------------
@@ -22,6 +28,7 @@ create table public.profiles (
   birth_date    date,
   ranking_type  public.ranking_type not null default 'nc',
   ranking_value text,            -- es. "2.4" per FITP, "ATP 350" per internazionale
+  preferred_surface public.surface not null default 'indifferente',
   created_at    timestamptz not null default now(),
   updated_at    timestamptz not null default now()
 );
@@ -34,11 +41,62 @@ create table public.availability (
   athlete_id  uuid not null references public.profiles (id) on delete cascade,
   day         date not null,
   slot        text not null check (slot in ('mattina', 'pomeriggio')),
+  surface     public.surface not null default 'indifferente',
+  time_pref   public.time_pref not null default 'nessuna',
+  time_from   time,              -- "dopo le" / "dalle"
+  time_to     time,              -- "prima delle" / "alle"
   note        text,
   created_at  timestamptz not null default now(),
-  unique (athlete_id, day, slot)
+  updated_at  timestamptz not null default now(),
+  unique (athlete_id, day, slot),
+  constraint time_pref_valid check (
+    (time_pref = 'nessuna')
+    or (time_pref = 'dopo'  and time_from is not null)
+    or (time_pref = 'prima' and time_to   is not null)
+    or (time_pref = 'tra'   and time_from is not null and time_to is not null and time_from < time_to)
+  )
 );
 create index availability_day_idx on public.availability (day);
+
+-- ---------------------------------------------------------------------
+-- Scadenze: entro quando l'atleta deve comunicare la presenza
+-- ---------------------------------------------------------------------
+-- Regola generale (una sola riga): es. alle 20:00 del giorno prima
+create table public.settings (
+  id            int primary key default 1 check (id = 1),
+  deadline_time time not null default '20:00',
+  days_before   int  not null default 1 check (days_before between 0 and 7)
+);
+insert into public.settings default values;
+
+-- Eccezioni per singola giornata (scadenza diversa dalla regola generale)
+create table public.training_days (
+  day          date primary key,
+  deadline_at  timestamptz,
+  updated_at   timestamptz not null default now()
+);
+
+-- Scadenza effettiva di una giornata (ora italiana)
+create or replace function public.deadline_for(d date)
+returns timestamptz
+language sql stable security definer set search_path = public
+as $$
+  select coalesce(
+    (select deadline_at from public.training_days where day = d),
+    ((d - s.days_before) + s.deadline_time) at time zone 'Europe/Rome'
+  )
+  from public.settings s where s.id = 1
+$$;
+
+-- Scadenze di un intervallo di giorni (per mostrare i conti alla rovescia)
+create or replace function public.deadlines(d_from date, d_to date)
+returns table (day date, deadline_at timestamptz, is_custom boolean)
+language sql stable security definer set search_path = public
+as $$
+  select g::date, public.deadline_for(g::date),
+         exists (select 1 from public.training_days t where t.day = g::date and t.deadline_at is not null)
+  from generate_series(d_from, d_to, interval '1 day') g
+$$;
 
 -- ---------------------------------------------------------------------
 -- Funzioni di supporto per i permessi
@@ -85,6 +143,8 @@ begin new.updated_at = now(); return new; end; $$;
 
 create trigger profiles_touch before update on public.profiles
   for each row execute function public.touch_updated_at();
+create trigger availability_touch before update on public.availability
+  for each row execute function public.touch_updated_at();
 
 -- Solo un admin può cambiare il ruolo di un utente
 create or replace function public.set_user_role(target uuid, new_role public.user_role)
@@ -110,7 +170,7 @@ alter table public.availability enable row level security;
 
 -- Gli utenti possono modificare solo i propri dati anagrafici, mai il ruolo
 revoke update on public.profiles from authenticated, anon;
-grant update (first_name, last_name, phone, birth_date, ranking_type, ranking_value)
+grant update (first_name, last_name, phone, birth_date, ranking_type, ranking_value, preferred_surface)
   on public.profiles to authenticated;
 revoke insert, delete on public.profiles from authenticated, anon;
 
@@ -126,22 +186,51 @@ create policy "presenze: lettura propria o staff"
   on public.availability for select to authenticated
   using (athlete_id = auth.uid() or public.is_staff());
 
--- L'atleta segna/toglie le proprie presenze solo da oggi in avanti
-create policy "presenze: inserimento proprio"
+-- L'atleta segna, modifica o toglie le proprie presenze solo prima della scadenza.
+-- L'amministratore può sempre intervenire (anche dopo la scadenza).
+create policy "presenze: inserimento"
   on public.availability for insert to authenticated
   with check (
-    (athlete_id = auth.uid() and day >= (now() at time zone 'Europe/Rome')::date)
+    (athlete_id = auth.uid() and now() < public.deadline_for(day))
     or public.is_admin()
   );
 
-create policy "presenze: cancellazione propria"
+create policy "presenze: modifica"
+  on public.availability for update to authenticated
+  using (
+    (athlete_id = auth.uid() and now() < public.deadline_for(day))
+    or public.is_admin()
+  )
+  with check (
+    (athlete_id = auth.uid() and now() < public.deadline_for(day))
+    or public.is_admin()
+  );
+
+create policy "presenze: cancellazione"
   on public.availability for delete to authenticated
   using (
-    (athlete_id = auth.uid() and day >= (now() at time zone 'Europe/Rome')::date)
+    (athlete_id = auth.uid() and now() < public.deadline_for(day))
     or public.is_admin()
   );
 
 revoke update on public.availability from authenticated, anon;
+grant update (surface, time_pref, time_from, time_to, note)
+  on public.availability to authenticated;
+
+-- Scadenze: tutti leggono, solo l'admin modifica
+alter table public.settings enable row level security;
+alter table public.training_days enable row level security;
+revoke insert, delete on public.settings from authenticated, anon;
+
+create policy "impostazioni: lettura" on public.settings
+  for select to authenticated using (true);
+create policy "impostazioni: modifica admin" on public.settings
+  for update to authenticated using (public.is_admin()) with check (public.is_admin());
+
+create policy "giornate: lettura" on public.training_days
+  for select to authenticated using (true);
+create policy "giornate: scrittura admin" on public.training_days
+  for all to authenticated using (public.is_admin()) with check (public.is_admin());
 
 -- ---------------------------------------------------------------------
 -- Dopo la tua prima registrazione nell'app, rendi admin il tuo account:

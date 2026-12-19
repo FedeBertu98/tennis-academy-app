@@ -4,7 +4,7 @@ import { useActionState, useState } from "react";
 import Link from "next/link";
 import { updateProfile, type ProfileState } from "./actions";
 import { FITP_RANKINGS } from "@/lib/ranking";
-import type { Profile, RankingType } from "@/lib/types";
+import { SURFACES, SURFACE_LABEL, type Profile, type RankingType } from "@/lib/types";
 
 export function ProfileForm({ profile }: { profile: Profile }) {
   const [state, action, pending] = useActionState<ProfileState, FormData>(updateProfile, {});
@@ -81,6 +81,18 @@ export function ProfileForm({ profile }: { profile: Profile }) {
           />
         )}
       </fieldset>
+
+      <div>
+        <label className="label" htmlFor="preferred_surface">Superficie preferita</label>
+        <select id="preferred_surface" name="preferred_surface" className="input" defaultValue={profile.preferred_surface}>
+          {SURFACES.map((s) => (
+            <option key={s} value={s}>{SURFACE_LABEL[s]}</option>
+          ))}
+        </select>
+        <p className="mt-1 text-xs text-stone-500">
+          Viene proposta in automatico quando segni una presenza; puoi cambiarla volta per volta.
+        </p>
+      </div>
 
       {state.error && <p className="text-sm text-red-700">{state.error}</p>}
       {state.ok && (

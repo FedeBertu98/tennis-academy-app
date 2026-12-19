@@ -24,3 +24,30 @@ export function formatDay(iso: string, opts: Intl.DateTimeFormatOptions = {}) {
 export function isISODate(s: unknown): s is string {
   return typeof s === "string" && /^\d{4}-\d{2}-\d{2}$/.test(s);
 }
+
+function romeOffsetMs(d: Date) {
+  const wall = d.toLocaleString("sv-SE", { timeZone: TZ }).replace(" ", "T");
+  return Date.parse(`${wall}Z`) - d.getTime();
+}
+
+/** "YYYY-MM-DDTHH:MM" (ora italiana) -> Date */
+export function romeLocalToDate(local: string) {
+  const guess = Date.parse(`${local}:00Z`);
+  return new Date(guess - romeOffsetMs(new Date(guess)));
+}
+
+/** ISO/Date -> "YYYY-MM-DDTHH:MM" in ora italiana (per <input type="datetime-local">) */
+export function toRomeLocal(d: string | Date) {
+  return new Date(d).toLocaleString("sv-SE", { timeZone: TZ }).slice(0, 16).replace(" ", "T");
+}
+
+export function formatDeadline(d: string | Date) {
+  return new Date(d).toLocaleString("it-IT", {
+    timeZone: TZ,
+    weekday: "short",
+    day: "numeric",
+    month: "short",
+    hour: "2-digit",
+    minute: "2-digit",
+  });
+}
