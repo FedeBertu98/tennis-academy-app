@@ -15,7 +15,7 @@ export default function PresenzePage() {
         <h1 className="text-xl font-semibold">Le tue presenze</h1>
         <p className="text-sm text-stone-600">
           Tocca le sessioni a cui parteciperai (anche entrambe) prima della scadenza. Per ogni
-          sessione puoi indicare superficie preferita ed esigenze di orario.
+          sessione indica la superficie che preferisci quel giorno ed eventuali esigenze di orario.
         </p>
       </div>
       <Suspense fallback={<p className="text-stone-500">Caricamento…</p>}>
@@ -59,5 +59,5 @@ async function Content() {
     };
   }
 
-  return <AvailabilityList days={days} initial={entries} defaultSurface={profile.preferred_surface} />;
+  return <AvailabilityList days={days} initial={entries} />;
 }

@@ -11,7 +11,7 @@ l'amministratore vede la lista dei disponibili e (dal passo 2) compone e pubblic
 - **Presenze** (atleti): prossimi 14 giorni, per ognuno "Mattina" e/o "Pomeriggio",
   con conto alla rovescia fino alla scadenza (default: ore 20:00 del giorno prima).
   Dopo la scadenza la giornata si blocca (controllo anche nel database).
-- **Preferenze** per ogni presenza: superficie (terra rossa, cemento, erba sintetica, indifferente),
+- **Preferenze** per ogni presenza: superficie del giorno (terra rossa, cemento, indifferente),
   esigenze di orario (dopo le / prima delle / dalle-alle) e una nota. Sono indicative:
   l'admin le vede e decide.
 - **Disponibili** (admin e allenatori): per ogni giorno, lista mattina e pomeriggio ordinata

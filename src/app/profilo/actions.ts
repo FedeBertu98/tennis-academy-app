@@ -3,7 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { createClient } from "@/lib/supabase/server";
 import { FITP_RANKINGS } from "@/lib/ranking";
-import { SURFACES, type RankingType, type Surface } from "@/lib/types";
+import type { RankingType } from "@/lib/types";
 
 export type ProfileState = { error?: string; ok?: boolean };
 
@@ -14,8 +14,6 @@ export async function updateProfile(_: ProfileState, formData: FormData): Promis
   const birth_date = String(formData.get("birth_date") ?? "") || null;
   const ranking_type = String(formData.get("ranking_type") ?? "nc") as RankingType;
   let ranking_value: string | null = null;
-  const preferred_surface = String(formData.get("preferred_surface") ?? "indifferente") as Surface;
-  if (!SURFACES.includes(preferred_surface)) return { error: "Superficie non valida." };
 
   if (!first_name || !last_name) return { error: "Nome e cognome sono obbligatori." };
   if (!birth_date) return { error: "Inserisci la data di nascita." };
@@ -39,7 +37,7 @@ export async function updateProfile(_: ProfileState, formData: FormData): Promis
 
   const { error } = await supabase
     .from("profiles")
-    .update({ first_name, last_name, phone, birth_date, ranking_type, ranking_value, preferred_surface })
+    .update({ first_name, last_name, phone, birth_date, ranking_type, ranking_value })
     .eq("id", user.id);
   if (error) return { error: "Salvataggio non riuscito: " + error.message };
 

@@ -14,7 +14,6 @@ export type Profile = {
   birth_date: string | null;
   ranking_type: RankingType;
   ranking_value: string | null;
-  preferred_surface: Surface;
 };
 
 export const ROLE_LABEL: Record<Role, string> = {
@@ -23,15 +22,14 @@ export const ROLE_LABEL: Record<Role, string> = {
   admin: "Amministratore",
 };
 
-export type Surface = "indifferente" | "terra_rossa" | "cemento" | "erba_sintetica";
+export type Surface = "indifferente" | "terra_rossa" | "cemento";
 export type TimePref = "nessuna" | "dopo" | "prima" | "tra";
 
-export const SURFACES: Surface[] = ["indifferente", "terra_rossa", "cemento", "erba_sintetica"];
+export const SURFACES: Surface[] = ["indifferente", "terra_rossa", "cemento"];
 export const SURFACE_LABEL: Record<Surface, string> = {
   indifferente: "Indifferente",
   terra_rossa: "Terra rossa",
   cemento: "Cemento",
-  erba_sintetica: "Erba sintetica",
 };
 
 export const TIME_PREF_LABEL: Record<TimePref, string> = {

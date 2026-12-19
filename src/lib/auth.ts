@@ -14,7 +14,7 @@ export async function getCurrentProfile(): Promise<Profile> {
   const { data: profile } = await supabase
     .from("profiles")
     .select(
-      "id, role, first_name, last_name, email, phone, birth_date, ranking_type, ranking_value, preferred_surface",
+      "id, role, first_name, last_name, email, phone, birth_date, ranking_type, ranking_value",
     )
     .eq("id", user.id)
     .single<Profile>();

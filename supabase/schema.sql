@@ -10,7 +10,7 @@ create type public.user_role as enum ('athlete', 'coach', 'admin');
 create type public.ranking_type as enum ('fitp', 'internazionale', 'nc');
 
 -- Superficie di gioco
-create type public.surface as enum ('indifferente', 'terra_rossa', 'cemento', 'erba_sintetica');
+create type public.surface as enum ('indifferente', 'terra_rossa', 'cemento');
 
 -- Vincolo di orario indicato dall'atleta
 create type public.time_pref as enum ('nessuna', 'dopo', 'prima', 'tra');
@@ -28,7 +28,6 @@ create table public.profiles (
   birth_date    date,
   ranking_type  public.ranking_type not null default 'nc',
   ranking_value text,            -- es. "2.4" per FITP, "ATP 350" per internazionale
-  preferred_surface public.surface not null default 'indifferente',
   created_at    timestamptz not null default now(),
   updated_at    timestamptz not null default now()
 );
@@ -170,7 +169,7 @@ alter table public.availability enable row level security;
 
 -- Gli utenti possono modificare solo i propri dati anagrafici, mai il ruolo
 revoke update on public.profiles from authenticated, anon;
-grant update (first_name, last_name, phone, birth_date, ranking_type, ranking_value, preferred_surface)
+grant update (first_name, last_name, phone, birth_date, ranking_type, ranking_value)
   on public.profiles to authenticated;
 revoke insert, delete on public.profiles from authenticated, anon;
 

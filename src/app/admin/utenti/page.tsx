@@ -26,7 +26,7 @@ async function Content() {
   const supabase = await createClient();
   const { data } = await supabase
     .from("profiles")
-    .select("id, role, first_name, last_name, email, phone, birth_date, ranking_type, ranking_value, preferred_surface")
+    .select("id, role, first_name, last_name, email, phone, birth_date, ranking_type, ranking_value")
     .order("last_name")
     .returns<Profile[]>();
   const users = data ?? [];

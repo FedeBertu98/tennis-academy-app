@@ -23,11 +23,9 @@ const SLOT_LABEL: Record<Slot, string> = { mattina: "☀️ Mattina", pomeriggio
 export function AvailabilityList({
   days,
   initial,
-  defaultSurface,
 }: {
   days: DayInfo[];
   initial: Record<string, Preferences>;
-  defaultSurface: Surface;
 }) {
   const [entries, setEntries] = useState(initial);
   const [error, setError] = useState<string | null>(null);
@@ -43,7 +41,6 @@ export function AvailabilityList({
           entries={entries}
           setEntries={setEntries}
           setError={setError}
-          defaultSurface={defaultSurface}
         />
       ))}
     </div>
@@ -56,14 +53,12 @@ function DayCard({
   entries,
   setEntries,
   setError,
-  defaultSurface,
 }: {
   info: DayInfo;
   index: number;
   entries: Record<string, Preferences>;
   setEntries: React.Dispatch<React.SetStateAction<Record<string, Preferences>>>;
   setError: (e: string | null) => void;
-  defaultSurface: Surface;
 }) {
   const [closed, setClosed] = useState(() => new Date(info.deadline).getTime() <= Date.now());
   const onExpire = useCallback(() => setClosed(true), []);
@@ -73,7 +68,7 @@ function DayCard({
     const key = `${info.day}|${slot}`;
     const prev = entries[key];
     const on = !prev;
-    const prefs: Preferences = { surface: defaultSurface, time_pref: "nessuna", time_from: null, time_to: null, note: null };
+    const prefs: Preferences = { surface: "indifferente", time_pref: "nessuna", time_from: null, time_to: null, note: null };
     setError(null);
     setEntries((cur) => {
       const next = { ...cur };
@@ -168,26 +163,65 @@ function SlotPreferences({
   const [pending, startTransition] = useTransition();
   const timeText = timePrefText(prefs);
 
+  function quickSurface(surface: Surface) {
+    if (surface === prefs.surface) return;
+    const next = { ...prefs, surface };
+    onSaved(next);
+    startTransition(async () => {
+      setError(null);
+      const res = await savePreferences(day, slot, next);
+      if ("error" in res) {
+        setError(res.error);
+        onSaved(prefs);
+      }
+    });
+  }
+
   if (!editing) {
     return (
-      <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg bg-stone-50 px-3 py-2 text-sm">
-        <span className="text-stone-700">
-          <span className="font-medium capitalize">{slot}:</span> {SURFACE_LABEL[prefs.surface]}
-          {timeText && <> · {timeText}</>}
-          {prefs.note && <> · “{prefs.note}”</>}
-        </span>
-        {!closed && (
-          <button
-            type="button"
-            className="text-xs font-medium text-green-800 underline"
-            onClick={() => {
-              setDraft(prefs);
-              setEditing(true);
-            }}
-          >
-            Preferenze
-          </button>
-        )}
+      <div className="space-y-2 rounded-lg bg-stone-50 px-3 py-2 text-sm">
+        <div className="flex flex-wrap items-center gap-2">
+          <span className="font-medium capitalize text-stone-700">{slot} · superficie:</span>
+          {SURFACES.map((s) => (
+            <button
+              key={s}
+              type="button"
+              disabled={closed}
+              aria-pressed={prefs.surface === s}
+              onClick={() => quickSurface(s)}
+              className={`rounded-full border px-2.5 py-0.5 text-xs disabled:cursor-not-allowed ${
+                prefs.surface === s
+                  ? s === "terra_rossa"
+                    ? "border-orange-700 bg-orange-700 text-white"
+                    : s === "cemento"
+                      ? "border-sky-700 bg-sky-700 text-white"
+                      : "border-stone-600 bg-stone-600 text-white"
+                  : "border-stone-300 bg-white text-stone-700"
+              }`}
+            >
+              {SURFACE_LABEL[s]}
+            </button>
+          ))}
+        </div>
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <span className="text-stone-600">
+            {timeText ? <>⏰ {timeText}</> : "Nessuna esigenza di orario"}
+            {prefs.note && <> · “{prefs.note}”</>}
+          </span>
+          {!closed && (
+            <button
+              type="button"
+              className="text-xs font-medium text-green-800 underline"
+              onClick={() => {
+                setDraft(prefs);
+                setEditing(true);
+              }}
+            >
+              Orario e note
+            </button>
+          )}
+        </div>
+        {error && <p className="text-red-700">{error}</p>}
       </div>
     );
   }
