@@ -1,0 +1,56 @@
+"use server";
+
+import { headers } from "next/headers";
+import { redirect } from "next/navigation";
+import { createClient } from "@/lib/supabase/server";
+
+export type AuthState = { error?: string; message?: string; email?: string };
+
+function translate(msg: string) {
+  if (/invalid login credentials/i.test(msg)) return "Email o password non corretti.";
+  if (/email not confirmed/i.test(msg))
+    return "Devi prima confermare l'email: controlla la tua casella di posta.";
+  if (/already registered/i.test(msg)) return "Esiste già un account con questa email.";
+  if (/password should be at least/i.test(msg))
+    return "La password deve avere almeno 6 caratteri.";
+  return msg;
+}
+
+export async function signIn(_: AuthState, formData: FormData): Promise<AuthState> {
+  const email = String(formData.get("email") ?? "").trim();
+  const password = String(formData.get("password") ?? "");
+  const supabase = await createClient();
+  const { error } = await supabase.auth.signInWithPassword({ email, password });
+  if (error) return { error: translate(error.message), email };
+  redirect("/");
+}
+
+export async function signUp(_: AuthState, formData: FormData): Promise<AuthState> {
+  const email = String(formData.get("email") ?? "").trim();
+  const password = String(formData.get("password") ?? "");
+  const first_name = String(formData.get("first_name") ?? "").trim();
+  const last_name = String(formData.get("last_name") ?? "").trim();
+  if (!first_name || !last_name) return { error: "Inserisci nome e cognome.", email };
+
+  const h = await headers();
+  const origin =
+    process.env.NEXT_PUBLIC_SITE_URL ??
+    `${h.get("x-forwarded-proto") ?? "https"}://${h.get("host")}`;
+
+  const supabase = await createClient();
+  const { data, error } = await supabase.auth.signUp({
+    email,
+    password,
+    options: {
+      data: { first_name, last_name },
+      emailRedirectTo: `${origin}/auth/callback`,
+    },
+  });
+  if (error) return { error: translate(error.message), email };
+  if (data.session) redirect("/profilo?benvenuto=1");
+  return {
+    message:
+      "Ti abbiamo inviato un'email: clicca sul link per confermare l'account, poi accedi.",
+    email,
+  };
+}

@@ -1,0 +1,32 @@
+import { Suspense } from "react";
+import { getCurrentProfile } from "@/lib/auth";
+import { ROLE_LABEL } from "@/lib/types";
+import { ProfileForm } from "./profile-form";
+
+export default function ProfiloPage({ searchParams }: PageProps<"/profilo">) {
+  return (
+    <div className="space-y-4">
+      <h1 className="text-xl font-semibold">Il tuo profilo</h1>
+      <Suspense fallback={<p className="text-stone-500">Caricamento…</p>}>
+        <Content searchParams={searchParams} />
+      </Suspense>
+    </div>
+  );
+}
+
+async function Content({ searchParams }: Pick<PageProps<"/profilo">, "searchParams">) {
+  const [profile, sp] = await Promise.all([getCurrentProfile(), searchParams]);
+  return (
+    <>
+      {sp.benvenuto && (
+        <p className="rounded-lg bg-green-50 p-3 text-sm text-green-900">
+          Benvenuto! Completa i tuoi dati per iniziare a segnare le presenze.
+        </p>
+      )}
+      <p className="text-sm text-stone-600">
+        {profile.email} · {ROLE_LABEL[profile.role]}
+      </p>
+      <ProfileForm profile={profile} />
+    </>
+  );
+}

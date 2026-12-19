@@ -1,36 +1,41 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# Academy – Presenze e orari
 
-## Getting Started
+Web app per la tennis academy: gli atleti segnano ogni giorno a quali sessioni partecipano,
+l'amministratore vede la lista dei disponibili e (dal passo 2) compone e pubblica l'orario.
 
-First, run the development server:
+## Cosa c'è (passo 1)
+
+- **Registrazione e login** con email e password (Supabase Auth).
+- **Profilo**: nome, cognome, data di nascita, telefono, classifica FITP (menu 1 → 4.NC),
+  internazionale (testo libero, es. "ATP 450") o non classificato.
+- **Presenze** (atleti): prossimi 14 giorni, per ognuno "Mattina" e/o "Pomeriggio".
+  Non si possono modificare i giorni passati.
+- **Disponibili** (admin e allenatori): per ogni giorno, lista mattina e pomeriggio ordinata
+  per classifica, filtro per livello, evidenza di chi fa entrambe le sessioni,
+  pulsante "Copia nomi" per incollare nel foglio Google finché l'orario in app non è pronto.
+- **Utenti** (admin): elenco atleti/allenatori, cambio ruolo.
+- Permessi garantiti dal database (Row Level Security): un atleta vede e modifica solo i propri dati
+  e non può cambiarsi il ruolo.
+
+## Messa online (una volta sola)
+
+1. **Supabase** – crea un account gratuito su supabase.com e un nuovo progetto (regione EU).
+   - SQL Editor → incolla ed esegui `supabase/schema.sql`.
+   - Authentication → URL Configuration: imposta *Site URL* con l'indirizzo dell'app
+     e aggiungi `https://TUO-INDIRIZZO/auth/callback` tra i *Redirect URLs*.
+   - Project Settings → API: copia *Project URL* e *anon public key*.
+2. **GitHub** – carica questa cartella in un repository privato.
+3. **Vercel** – importa il repository e aggiungi le variabili d'ambiente di `.env.example`.
+4. Registrati dall'app con la tua email, poi nel SQL Editor di Supabase esegui:
+   `update public.profiles set role = 'admin' where email = 'LA_TUA_EMAIL';`
+5. Gli allenatori si registrano come tutti; li promuovi da **Utenti**.
+
+## Sviluppo in locale
 
 ```bash
+cp .env.example .env.local   # e inserisci i dati Supabase
+npm install
 npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
-
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
-
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
-
-## Learn More
-
-To learn more about Next.js, take a look at the following resources:
-
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
-
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
-
-## Deploy on Vercel
-
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+Stack: Next.js 16 (App Router), Supabase (Postgres + Auth), Tailwind CSS 4.

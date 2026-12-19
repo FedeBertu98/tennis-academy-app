@@ -1,0 +1,39 @@
+import "server-only";
+import { redirect } from "next/navigation";
+import { createClient } from "./supabase/server";
+import type { Profile, Role } from "./types";
+
+/** Utente loggato + profilo. Reindirizza al login se manca. */
+export async function getCurrentProfile(): Promise<Profile> {
+  const supabase = await createClient();
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+  if (!user) redirect("/login");
+
+  const { data: profile } = await supabase
+    .from("profiles")
+    .select(
+      "id, role, first_name, last_name, email, phone, birth_date, ranking_type, ranking_value",
+    )
+    .eq("id", user.id)
+    .single<Profile>();
+  if (!profile) redirect("/login");
+  return profile;
+}
+
+/** Come getCurrentProfile, ma rimanda alla home se il ruolo non è ammesso. */
+export async function requireRole(...roles: Role[]): Promise<Profile> {
+  const profile = await getCurrentProfile();
+  if (!roles.includes(profile.role)) redirect("/");
+  return profile;
+}
+
+export function isProfileComplete(p: Profile) {
+  return Boolean(
+    p.first_name &&
+      p.last_name &&
+      p.birth_date &&
+      (p.ranking_type === "nc" || p.ranking_value),
+  );
+}
