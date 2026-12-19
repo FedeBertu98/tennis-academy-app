@@ -2,9 +2,10 @@ import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
 import { supabaseEnv } from "@/lib/supabase/env";
 
-const PUBLIC_PATHS = ["/login", "/auth"];
+const PUBLIC_PATHS = ["/login", "/auth", "/diagnostica"];
 
 export async function proxy(request: NextRequest) {
+  if (request.nextUrl.pathname.startsWith("/diagnostica")) return NextResponse.next();
   let response = NextResponse.next({ request });
 
   const supabase = createServerClient(
