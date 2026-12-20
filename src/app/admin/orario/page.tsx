@@ -1,7 +1,8 @@
 import { Suspense } from "react";
 import { requireRole } from "@/lib/auth";
 import { createClient } from "@/lib/supabase/server";
-import { isISODate, todayISO } from "@/lib/dates";
+import { isISODate } from "@/lib/dates";
+import { isPastDay, nextTrainingDay } from "@/lib/training-days";
 import { rankingLabel, rankingSortKey } from "@/lib/ranking";
 import { fingerprint, type DraftSession, type PoolAthlete } from "@/lib/schedule";
 import type { Court, Preferences, Profile, PublishedSnapshot, Slot } from "@/lib/types";
@@ -20,8 +21,8 @@ type AthleteRow = Pick<Profile, "id" | "first_name" | "last_name" | "ranking_typ
 async function Content({ searchParams }: Pick<PageProps<"/admin/orario">, "searchParams">) {
   await requireRole("admin");
   const sp = await searchParams;
-  const day = isISODate(sp.giorno) ? sp.giorno : todayISO();
   const supabase = await createClient();
+  const day = isISODate(sp.giorno) ? sp.giorno : await nextTrainingDay(supabase);
 
   const [courtsRes, sessionsRes, availRes, athletesRes, coachesRes, dayRes, settingsRes] = await Promise.all([
     supabase.from("courts").select("id, name, surface, active, sort_order").order("sort_order").order("id").returns<Court[]>(),
@@ -117,6 +118,7 @@ async function Content({ searchParams }: Pick<PageProps<"/admin/orario">, "searc
       coaches={(coachesRes.data ?? []).map((c) => ({ id: c.id, name: `${c.last_name} ${c.first_name}`.trim() }))}
       publishedAt={dayRes.data?.published_at ?? null}
       upToDate={publishedFp !== null && publishedFp === draftFp}
+      readOnly={isPastDay(day)}
       standardSlots={(settingsRes.data?.standard_slots as { start: string; end: string }[] | undefined) ?? []}
     />
   );

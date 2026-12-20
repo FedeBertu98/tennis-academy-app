@@ -42,7 +42,9 @@ export function Editor({
   publishedAt,
   upToDate,
   standardSlots,
+  readOnly = false,
 }: {
+  readOnly?: boolean;
   day: string;
   courts: Court[];
   sessions: DraftSession[];
@@ -102,6 +104,11 @@ export function Editor({
         <div className="text-center">
           <h1 className="text-xl font-semibold capitalize">Orario · {formatDay(day)}</h1>
           <span className={`mt-1 inline-block rounded-full px-2 py-0.5 text-xs ${status.cls}`}>{status.text}</span>
+          {readOnly && (
+            <span className="ml-1 mt-1 inline-block rounded-full bg-stone-200 px-2 py-0.5 text-xs text-stone-700">
+              Giornata passata · sola lettura
+            </span>
+          )}
         </div>
         <Link href={`/admin/orario?giorno=${addDays(day, 1)}`} className="btn-secondary">→</Link>
       </div>
@@ -111,6 +118,7 @@ export function Editor({
           <input type="date" name="giorno" defaultValue={day} className="input w-auto py-1" />
           <button className="btn-secondary py-1">Vai</button>
         </form>
+        {!readOnly && (
         <button
           className="btn"
           disabled={
@@ -124,9 +132,12 @@ export function Editor({
         >
           {publishedAt ? "Pubblica aggiornamento" : "Pubblica orario"}
         </button>
+        )}
         {publishedAt && (
+          <Link href={`/orario?giorno=${day}`} className="btn-secondary">Vedi / stampa</Link>
+        )}
+        {publishedAt && !readOnly && (
           <>
-            <Link href={`/orario?giorno=${day}`} className="btn-secondary">Vedi / stampa</Link>
             <button
               className="text-xs text-stone-600 underline"
               disabled={pending}
@@ -151,7 +162,7 @@ export function Editor({
         </div>
       )}
 
-      {issues.blocking.length > 0 && (
+      {!readOnly && issues.blocking.length > 0 && (
         <div className="rounded-lg border border-red-200 bg-red-50 p-3 text-sm text-red-900">
           <div className="font-medium">Da sistemare prima di pubblicare:</div>
           <ul className="ml-4 list-disc">
@@ -159,7 +170,7 @@ export function Editor({
           </ul>
         </div>
       )}
-      {warningCount > 0 && (
+      {!readOnly && warningCount > 0 && (
         <p className="text-center text-xs text-amber-800">
           ⚠ {warningCount} preferenze non rispettate (non bloccano la pubblicazione)
         </p>
@@ -171,14 +182,16 @@ export function Editor({
           <Link href="/admin/campi" className="font-medium text-green-800 underline">Campi</Link>.
         </div>
       ) : (
-        <div className="grid gap-4 lg:grid-cols-[280px_1fr]">
+        <div className={`grid gap-4 ${readOnly ? "" : "lg:grid-cols-[280px_1fr]"}`}>
           {/* Atleti disponibili */}
-          <Pool
-            athletes={athletes}
-            assigned={assigned}
-            selected={selected}
-            onSelect={(id) => setSelected((cur) => (cur === id ? null : id))}
-          />
+          {!readOnly && (
+            <Pool
+              athletes={athletes}
+              assigned={assigned}
+              selected={selected}
+              onSelect={(id) => setSelected((cur) => (cur === id ? null : id))}
+            />
+          )}
 
           <div className="min-w-0 space-y-3">
             {selectedAthlete && (
@@ -190,6 +203,7 @@ export function Editor({
               </div>
             )}
 
+            {!readOnly && (
             <div className="flex flex-wrap items-center gap-2 text-sm">
               <button
                 className="btn-secondary py-1"
@@ -211,7 +225,11 @@ export function Editor({
                 </button>
               )}
             </div>
-            {sessions.length === 0 && <CopyStructure day={day} pending={pending} run={run} />}
+            )}
+            {!readOnly && sessions.length === 0 && <CopyStructure day={day} pending={pending} run={run} />}
+            {readOnly && sessions.length === 0 && (
+              <p className="card text-sm text-stone-600">In questa giornata non è stato composto alcun orario.</p>
+            )}
 
             <div className="flex gap-3 overflow-x-auto pb-2">
               {visibleCourts.map((court) => {
@@ -234,19 +252,20 @@ export function Editor({
                         problems={issues.sessionProblems[s.id]}
                         pending={pending}
                         run={run}
+                        readOnly={readOnly}
                       />
                     ))}
-                    <NewSession
+                    {!readOnly && <NewSession
                       defaultStart={list.length ? list[list.length - 1].end : (standardSlots[0]?.start ?? "09:00")}
                       slots={standardSlots}
                       onCreate={(start, end, kind) => run(() => createSession(day, court.id, start, end, kind))}
                       pending={pending}
-                    />
+                    />}
                   </div>
                 );
               })}
             </div>
-            {sessions.length > 0 && (
+            {!readOnly && sessions.length > 0 && (
               <details className="text-sm">
                 <summary className="cursor-pointer text-stone-600">Copia campi e orari da un altro giorno</summary>
                 <div className="mt-2"><CopyStructure day={day} pending={pending} run={run} /></div>
@@ -379,7 +398,9 @@ function SessionCard({
   problems,
   pending,
   run,
+  readOnly = false,
 }: {
+  readOnly?: boolean;
   session: DraftSession;
   names: Map<string, string>;
   coaches: Person[];
@@ -403,7 +424,7 @@ function SessionCard({
       <div className="rounded-xl border border-fuchsia-300 bg-fuchsia-100 p-3 text-sm text-fuchsia-900">
         <div className="flex items-center justify-between">
           <span className="font-semibold tabular-nums">{s.start}–{s.end} · Occupato</span>
-          <button className="text-xs underline" onClick={() => setEditing(true)}>Modifica</button>
+          {!readOnly && <button className="text-xs underline" onClick={() => setEditing(true)}>Modifica</button>}
         </div>
         {s.label && <div className="text-xs">{s.label}</div>}
         {problems?.blocking.map((p, i) => <div key={i} className="mt-1 text-xs text-red-700">⛔ {p}</div>)}
@@ -452,7 +473,7 @@ function SessionCard({
             <div className="font-semibold tabular-nums">{s.start}–{s.end}</div>
             {s.label && <div className="text-xs text-stone-600">{s.label}</div>}
           </div>
-          <button className="text-xs text-stone-500 underline" onClick={() => setEditing(true)}>Modifica</button>
+          {!readOnly && <button className="text-xs text-stone-500 underline" onClick={() => setEditing(true)}>Modifica</button>}
         </div>
       )}
 
@@ -472,11 +493,11 @@ function SessionCard({
           {s.coaches.map((c) => (
             <li key={c} className="flex items-center justify-between">
               <span>🧢 {names.get(c) ?? "?"}</span>
-              <button className="text-stone-400 hover:text-red-700" aria-label="Togli allenatore" onClick={() => run(() => assignCoach(s.id, c, false))}>×</button>
+              {!readOnly && <button className="text-stone-400 hover:text-red-700" aria-label="Togli allenatore" onClick={() => run(() => assignCoach(s.id, c, false))}>×</button>}
             </li>
           ))}
         </ul>
-        {freeCoaches.length > 0 && (
+        {!readOnly && freeCoaches.length > 0 && (
           <select
             className="input mt-1 py-1 text-xs"
             value=""
@@ -503,7 +524,7 @@ function SessionCard({
                     {s.notes[a] && <span className="ml-1 rounded bg-stone-100 px-1 text-xs">{s.notes[a]}</span>}
                     {w && <span title={w.join("\n")}> ⚠</span>}
                   </span>
-                  <span className="flex shrink-0 items-center gap-1">
+                  {!readOnly && <span className="flex shrink-0 items-center gap-1">
                     <button
                       className="text-xs text-stone-400 hover:text-stone-700"
                       title="Nota (es. h.10, 1H, 30min)"
@@ -515,7 +536,7 @@ function SessionCard({
                       ✎
                     </button>
                     <button className="text-stone-400 hover:text-red-700" aria-label="Togli atleta" onClick={() => run(() => assignAthlete(s.id, a, false))}>×</button>
-                  </span>
+                  </span>}
                 </div>
                 {noteFor === a && (
                   <form
@@ -542,7 +563,7 @@ function SessionCard({
             );
           })}
         </ul>
-        {selected && !s.athletes.includes(selected.id) && (
+        {!readOnly && selected && !s.athletes.includes(selected.id) && (
           <button
             className="mt-1 w-full rounded-lg border border-dashed border-green-700 py-1 text-xs font-medium text-green-800 hover:bg-green-50"
             disabled={pending}

@@ -4,9 +4,18 @@ import { revalidatePath } from "next/cache";
 import { createClient } from "@/lib/supabase/server";
 import { formatDay, isISODate } from "@/lib/dates";
 import { notifyPublished } from "@/lib/push";
+import { isPastDay } from "@/lib/training-days";
 
 type Result = { ok: true; info?: string } | { error: string };
 const TIME = /^\d{2}:\d{2}$/;
+
+const PAST = "Le giornate passate non sono modificabili";
+
+/** true se la sessione appartiene a un giorno passato (o non esiste) */
+async function locked(supabase: Awaited<ReturnType<typeof createClient>>, sessionId: number) {
+  const { data } = await supabase.from("sessions").select("day").eq("id", sessionId).maybeSingle();
+  return !data || isPastDay(data.day as string);
+}
 
 function done(): Result {
   revalidatePath("/admin/orario");
@@ -23,6 +32,7 @@ export async function createSession(
   if (!isISODate(day) || !courtId || !TIME.test(start) || !TIME.test(end)) return { error: "Dati non validi" };
   if (start >= end) return { error: "L'ora di fine deve essere dopo l'inizio" };
   if (kind !== "training" && kind !== "blocked") return { error: "Tipo non valido" };
+  if (isPastDay(day)) return { error: PAST };
   const supabase = await createClient();
   const { error } = await supabase
     .from("sessions")
@@ -34,6 +44,7 @@ export async function updateSession(id: number, start: string, end: string, labe
   if (!id || !TIME.test(start) || !TIME.test(end)) return { error: "Dati non validi" };
   if (start >= end) return { error: "L'ora di fine deve essere dopo l'inizio" };
   const supabase = await createClient();
+  if (await locked(supabase, id)) return { error: PAST };
   const { error } = await supabase
     .from("sessions")
     .update({ start_time: start, end_time: end, label: label.trim() || null })
@@ -43,12 +54,14 @@ export async function updateSession(id: number, start: string, end: string, labe
 
 export async function deleteSession(id: number): Promise<Result> {
   const supabase = await createClient();
+  if (await locked(supabase, id)) return { error: PAST };
   const { error } = await supabase.from("sessions").delete().eq("id", id);
   return error ? { error: "Eliminazione non riuscita" } : done();
 }
 
 export async function assignAthlete(sessionId: number, athleteId: string, on: boolean): Promise<Result> {
   const supabase = await createClient();
+  if (await locked(supabase, sessionId)) return { error: PAST };
   const { error } = on
     ? await supabase.from("session_athletes").insert({ session_id: sessionId, athlete_id: athleteId })
     : await supabase.from("session_athletes").delete().match({ session_id: sessionId, athlete_id: athleteId });
@@ -58,6 +71,7 @@ export async function assignAthlete(sessionId: number, athleteId: string, on: bo
 
 export async function assignCoach(sessionId: number, coachId: string, on: boolean): Promise<Result> {
   const supabase = await createClient();
+  if (await locked(supabase, sessionId)) return { error: PAST };
   const { error } = on
     ? await supabase.from("session_coaches").insert({ session_id: sessionId, coach_id: coachId })
     : await supabase.from("session_coaches").delete().match({ session_id: sessionId, coach_id: coachId });
@@ -67,6 +81,7 @@ export async function assignCoach(sessionId: number, coachId: string, on: boolea
 
 export async function setAthleteNote(sessionId: number, athleteId: string, note: string): Promise<Result> {
   const supabase = await createClient();
+  if (await locked(supabase, sessionId)) return { error: PAST };
   const { error } = await supabase
     .from("session_athletes")
     .update({ note: note.trim().slice(0, 40) || null })
@@ -77,6 +92,7 @@ export async function setAthleteNote(sessionId: number, athleteId: string, note:
 /** Crea le fasce standard su tutti i campi attivi (salta quelle già presenti). */
 export async function createStandardGrid(day: string): Promise<Result> {
   if (!isISODate(day)) return { error: "Data non valida" };
+  if (isPastDay(day)) return { error: PAST };
   const supabase = await createClient();
   const [{ data: settings }, { data: courts }, { data: existing }] = await Promise.all([
     supabase.from("settings").select("standard_slots").eq("id", 1).single(),
@@ -100,6 +116,7 @@ export async function createStandardGrid(day: string): Promise<Result> {
 /** Elimina le sessioni vuote (senza atleti) di un giorno, dopo aver composto l'orario. */
 export async function deleteEmptySessions(day: string): Promise<Result> {
   if (!isISODate(day)) return { error: "Data non valida" };
+  if (isPastDay(day)) return { error: PAST };
   const supabase = await createClient();
   const { data } = await supabase
     .from("sessions")
@@ -115,6 +132,7 @@ export async function deleteEmptySessions(day: string): Promise<Result> {
 /** Copia campi e orari delle sessioni (senza atleti) da un altro giorno. */
 export async function copyStructure(fromDay: string, toDay: string, withCoaches: boolean): Promise<Result> {
   if (!isISODate(fromDay) || !isISODate(toDay) || fromDay === toDay) return { error: "Date non valide" };
+  if (isPastDay(toDay)) return { error: PAST };
   const supabase = await createClient();
   const { data: src, error } = await supabase
     .from("sessions")
@@ -142,6 +160,7 @@ export async function copyStructure(fromDay: string, toDay: string, withCoaches:
 
 export async function publishDay(day: string): Promise<Result> {
   if (!isISODate(day)) return { error: "Data non valida" };
+  if (isPastDay(day)) return { error: PAST };
   const supabase = await createClient();
   const { data: before } = await supabase.from("training_days").select("published_at").eq("day", day).maybeSingle();
   const { error } = await supabase.rpc("publish_day", { d: day });
@@ -165,6 +184,7 @@ export async function publishDay(day: string): Promise<Result> {
 
 export async function unpublishDay(day: string): Promise<Result> {
   if (!isISODate(day)) return { error: "Data non valida" };
+  if (isPastDay(day)) return { error: PAST };
   const supabase = await createClient();
   const { error } = await supabase.rpc("unpublish_day", { d: day });
   if (error) return { error: error.message };

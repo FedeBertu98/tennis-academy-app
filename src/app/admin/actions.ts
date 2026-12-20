@@ -5,13 +5,14 @@ import { createClient } from "@/lib/supabase/server";
 import { isISODate, romeLocalToDate } from "@/lib/dates";
 import { SLOTS, type Slot, type Surface, type TimePref } from "@/lib/types";
 import { parsePreferences } from "@/lib/preferences";
+import { isPastDay } from "@/lib/training-days";
 
 /** Imposta (o rimuove, se vuoto) una scadenza personalizzata per un giorno. */
 export async function setDayDeadline(formData: FormData) {
   const day = String(formData.get("day") ?? "");
   const local = String(formData.get("deadline") ?? "");
   const reset = formData.get("reset") != null;
-  if (!isISODate(day)) return;
+  if (!isISODate(day) || isPastDay(day)) return;
   const supabase = await createClient();
   if (reset || !local) {
     await supabase.from("training_days").delete().eq("day", day);
@@ -32,6 +33,7 @@ export async function adminSaveAvailability(
   const slot = String(formData.get("slot") ?? "") as Slot;
   const athlete_id = String(formData.get("athlete_id") ?? "");
   if (!isISODate(day) || !SLOTS.includes(slot) || !athlete_id) return { error: "Scegli un atleta" };
+  if (isPastDay(day)) return { error: "Le giornate passate non sono modificabili" };
   const parsed = parsePreferences({
     surface: String(formData.get("surface") ?? "indifferente") as Surface,
     time_pref: String(formData.get("time_pref") ?? "nessuna") as TimePref,
@@ -59,7 +61,7 @@ export async function adminRemoveAvailability(formData: FormData) {
   const day = String(formData.get("day") ?? "");
   const slot = String(formData.get("slot") ?? "") as Slot;
   const athlete_id = String(formData.get("athlete_id") ?? "");
-  if (!isISODate(day) || !SLOTS.includes(slot) || !athlete_id) return;
+  if (!isISODate(day) || isPastDay(day) || !SLOTS.includes(slot) || !athlete_id) return;
   const supabase = await createClient();
   await supabase.from("availability").delete().match({ athlete_id, day, slot });
   revalidatePath("/admin");
@@ -101,7 +103,7 @@ const ALL_SLOTS = ["mattina", "pomeriggio"];
 /** Fasce di allenamento per un giorno specifico (eccezione alla regola settimanale). */
 export async function setDaySlots(formData: FormData) {
   const day = String(formData.get("day") ?? "");
-  if (!isISODate(day)) return;
+  if (!isISODate(day) || isPastDay(day)) return;
   const supabase = await createClient();
   if (formData.get("reset") != null) {
     await supabase.from("training_days").update({ slots: null }).eq("day", day);

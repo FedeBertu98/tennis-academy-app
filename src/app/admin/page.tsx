@@ -19,6 +19,7 @@ import {
   type Slot,
 } from "@/lib/types";
 import { CopyButton } from "@/components/copy-button";
+import { isPastDay, nextTrainingDay } from "@/lib/training-days";
 import { Countdown } from "@/components/countdown";
 import { adminRemoveAvailability, setDayDeadline, setDaySlots } from "./actions";
 import { AdminAvailabilityForm, EditAvailability } from "./availability-form";
@@ -36,13 +37,15 @@ export default function AdminPage({ searchParams }: PageProps<"/admin">) {
 
 async function Content({ searchParams }: Pick<PageProps<"/admin">, "searchParams">) {
   const me = await requireRole("admin", "coach");
-  const isAdmin = me.role === "admin";
   const sp = await searchParams;
-  const day = isISODate(sp.giorno) ? sp.giorno : todayISO();
+  const supabase = await createClient();
+  const day = isISODate(sp.giorno) ? sp.giorno : await nextTrainingDay(supabase);
+  const past = isPastDay(day);
+  // nei giorni passati si può solo consultare
+  const isAdmin = me.role === "admin" && !past;
   const level = RANKING_GROUPS.some((g) => g.id === sp.livello) ? (sp.livello as RankingGroup) : null;
   const sex = sp.sesso === "M" || sp.sesso === "F" ? sp.sesso : null;
 
-  const supabase = await createClient();
   const [{ data, error }, { data: dl }, { data: athletes }] = await Promise.all([
     supabase
       .from("availability")
@@ -104,8 +107,14 @@ async function Content({ searchParams }: Pick<PageProps<"/admin">, "searchParams
         <div className="text-center">
           <h1 className="text-xl font-semibold capitalize">{formatDay(day)}</h1>
           <p className="text-sm text-stone-600">
-            {uniqueCount} atleti disponibili{day === todayISO() ? " · oggi" : ""}
+            {uniqueCount} {past ? "atleti presenti" : "atleti disponibili"}
+            {day === todayISO() ? " · oggi" : day === addDays(todayISO(), 1) ? " · domani" : ""}
           </p>
+          {past && (
+            <span className="mt-1 inline-block rounded-full bg-stone-200 px-2 py-0.5 text-xs text-stone-700">
+              Giornata passata · sola lettura
+            </span>
+          )}
         </div>
         <Link href={href({ giorno: addDays(day, 1) })} className="btn-secondary" aria-label="Giorno successivo">→</Link>
       </div>
