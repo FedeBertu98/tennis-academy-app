@@ -2,10 +2,11 @@ import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
 import { supabaseEnv } from "@/lib/supabase/env";
 
-const PUBLIC_PATHS = ["/login", "/auth", "/password-dimenticata", "/diagnostica", "/sw.js", "/manifest.webmanifest", "/icon-", "/apple-icon"];
+const PUBLIC_PATHS = ["/api/promemoria", "/login", "/auth", "/password-dimenticata", "/diagnostica", "/sw.js", "/manifest.webmanifest", "/icon-", "/apple-icon"];
 
 export async function proxy(request: NextRequest) {
-  if (request.nextUrl.pathname.startsWith("/diagnostica")) return NextResponse.next();
+  if (request.nextUrl.pathname.startsWith("/diagnostica") || request.nextUrl.pathname.startsWith("/api/promemoria"))
+    return NextResponse.next();
   let response = NextResponse.next({ request });
 
   const supabase = createServerClient(

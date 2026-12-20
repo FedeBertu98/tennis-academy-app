@@ -1,0 +1,72 @@
+import { NextResponse, type NextRequest } from "next/server";
+import { createAdminClient } from "@/lib/supabase/admin";
+import { configured, sendTo, type Target } from "@/lib/push";
+import { addDays, formatDay, todayISO } from "@/lib/dates";
+
+/**
+ * Chiamato ogni 5 minuti dal database (pg_cron). Se manca il tempo impostato alla
+ * scadenza delle presenze di un giorno di allenamento, avvisa gli atleti.
+ */
+export async function POST(request: NextRequest) {
+  const secret = process.env.CRON_SECRET?.trim();
+  if (!secret || request.headers.get("authorization") !== `Bearer ${secret}`)
+    return NextResponse.json({ error: "non autorizzato" }, { status: 401 });
+
+  const db = createAdminClient();
+  if (!db) return NextResponse.json({ error: "SUPABASE_SECRET_KEY mancante" }, { status: 500 });
+  if (!configured()) return NextResponse.json({ skipped: "notifiche non configurate" });
+
+  const { data: settings } = await db
+    .from("settings")
+    .select("reminder_minutes, reminder_only_missing")
+    .eq("id", 1)
+    .single();
+  const minutes = settings?.reminder_minutes as number | null | undefined;
+  if (!minutes) return NextResponse.json({ skipped: "promemoria disattivato" });
+
+  const today = todayISO();
+  const { data: days } = await db.rpc("deadlines", { d_from: today, d_to: addDays(today, 7) });
+  const now = Date.now();
+  const due = ((days ?? []) as { day: string; deadline_at: string; slots: string[] | null }[]).filter((d) => {
+    const deadline = new Date(d.deadline_at).getTime();
+    return (d.slots ?? []).length > 0 && now >= deadline - minutes * 60_000 && now < deadline;
+  });
+
+  const results: { day: string; sent: number }[] = [];
+  for (const d of due) {
+    // già inviato per questo giorno?
+    const { data: log } = await db.from("reminder_log").select("day").eq("day", d.day).maybeSingle();
+    if (log) continue;
+    // registra subito, così due chiamate ravvicinate non inviano due volte
+    const { error: lockErr } = await db.from("reminder_log").insert({ day: d.day });
+    if (lockErr) continue;
+
+    const { data: athletes } = await db.from("profiles").select("id").eq("role", "athlete");
+    let ids = (athletes ?? []).map((a) => a.id as string);
+    if (settings?.reminder_only_missing) {
+      const { data: done } = await db.from("availability").select("athlete_id").eq("day", d.day);
+      const answered = new Set((done ?? []).map((r) => r.athlete_id as string));
+      ids = ids.filter((id) => !answered.has(id));
+    }
+    let sent = 0;
+    if (ids.length) {
+      const { data: subs } = await db
+        .from("push_subscriptions")
+        .select("id, endpoint, p256dh, auth")
+        .in("user_id", ids);
+      const time = new Date(d.deadline_at).toLocaleTimeString("it-IT", {
+        timeZone: "Europe/Rome",
+        hour: "2-digit",
+        minute: "2-digit",
+      });
+      ({ sent } = await sendTo(db, (subs ?? []) as Target[], {
+        title: "⏰ Presenze in scadenza",
+        body: `Hai tempo fino alle ${time} per segnare la presenza di ${formatDay(d.day)}.`,
+        url: "/presenze",
+      }));
+    }
+    await db.from("reminder_log").update({ sent }).eq("day", d.day);
+    results.push({ day: d.day, sent });
+  }
+  return NextResponse.json({ ok: true, results });
+}

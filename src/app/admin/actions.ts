@@ -124,3 +124,20 @@ export async function saveWeeklySlots(formData: FormData) {
   revalidatePath("/admin", "layout");
   revalidatePath("/presenze");
 }
+
+export async function saveReminder(formData: FormData) {
+  const enabled = formData.get("enabled") === "on";
+  const hours = Number(formData.get("hours") ?? 0);
+  const mins = Number(formData.get("minutes") ?? 0);
+  const total = Math.round(hours * 60 + mins);
+  if (enabled && (!Number.isFinite(total) || total < 5 || total > 2880)) return;
+  const supabase = await createClient();
+  await supabase
+    .from("settings")
+    .update({
+      reminder_minutes: enabled ? total : null,
+      reminder_only_missing: formData.get("only_missing") === "on",
+    })
+    .eq("id", 1);
+  revalidatePath("/admin/impostazioni");
+}

@@ -1,10 +1,11 @@
 import "server-only";
 import * as webpush from "web-push";
-import type { createClient } from "./supabase/server";
+import type { SupabaseClient } from "@supabase/supabase-js";
 
-type Supa = Awaited<ReturnType<typeof createClient>>;
+type Supa = SupabaseClient;
+export type Target = { id: number; endpoint: string; p256dh: string; auth: string };
 
-function configured() {
+export function configured() {
   const pub = process.env.NEXT_PUBLIC_VAPID_PUBLIC_KEY?.trim();
   const priv = process.env.VAPID_PRIVATE_KEY?.trim();
   if (!pub || !priv) return false;
@@ -18,13 +19,18 @@ export async function notifyPublished(supabase: Supa, day: string, title: string
   const { data: targets, error } = await supabase.rpc("push_targets", { d: day });
   if (error || !targets) return { sent: 0 };
 
-  const payload = JSON.stringify({ title, body, url: `/orario?giorno=${day}` });
+  return sendTo(supabase, targets as Target[], { title, body, url: `/orario?giorno=${day}` });
+}
+
+/** Invia una notifica a un elenco di dispositivi; rimuove quelli non più validi. */
+export async function sendTo(supabase: Supa, targets: Target[], msg: { title: string; body: string; url: string }) {
+  const payload = JSON.stringify(msg);
   let sent = 0;
   await Promise.all(
-    (targets as { id: number; endpoint: string; p256dh: string; auth: string }[]).map(async (t) => {
+    targets.map(async (t) => {
       try {
         await webpush.sendNotification({ endpoint: t.endpoint, keys: { p256dh: t.p256dh, auth: t.auth } }, payload, {
-          TTL: 60 * 60 * 24,
+          TTL: 60 * 60 * 6,
         });
         sent++;
       } catch (e) {

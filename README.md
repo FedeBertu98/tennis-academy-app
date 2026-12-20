@@ -64,6 +64,14 @@ l'amministratore vede la lista dei disponibili e (dal passo 2) compone e pubblic
 - Nei giorni/fasce senza allenamento gli atleti non vedono il giorno (niente conto alla rovescia)
   e il database non accetta presenze.
 
+## Promemoria automatico
+
+- **Impostazioni → Promemoria automatico**: quanto tempo prima della scadenza avvisare gli atleti
+  (facoltativo: solo chi non ha ancora segnato la presenza).
+- Funziona con `pg_cron` + `pg_net` di Supabase che chiamano ogni 5 minuti `POST /api/promemoria`
+  con l'intestazione `Authorization: Bearer CRON_SECRET`. Variabili su Vercel: `CRON_SECRET`,
+  `SUPABASE_SECRET_KEY` (entrambe Sensitive) e le chiavi VAPID.
+
 ## Aggiornare il database
 
 Su un'installazione esistente esegui nel SQL Editor, in ordine, i file in `supabase/migrations/`
