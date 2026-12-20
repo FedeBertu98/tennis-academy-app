@@ -34,7 +34,7 @@ export function NavMenu({
             href={l.href}
             className={
               isActive(pathname, l.href, links)
-                ? "font-semibold underline underline-offset-4"
+                ? "font-semibold text-gold-200 underline decoration-gold-500 decoration-2 underline-offset-[6px]"
                 : "hover:underline"
             }
           >
@@ -68,7 +68,7 @@ export function NavMenu({
               onClick={() => setOpen(false)}
               aria-hidden
             />
-            <nav className="absolute inset-x-0 top-full z-50 border-t border-brand-700 bg-brand-800 shadow-lg">
+            <nav className="absolute inset-x-0 top-full z-50 border-t border-brand-600 bg-brand-700 shadow-lg">
               <ul className="mx-auto max-w-3xl px-2 py-2">
                 {links.map((l) => (
                   <li key={l.href}>
@@ -77,17 +77,17 @@ export function NavMenu({
                       onClick={() => setOpen(false)}
                       className={`block rounded-md px-3 py-3 text-base ${
                         isActive(pathname, l.href, links)
-                          ? "bg-brand-900 font-semibold"
-                          : "hover:bg-brand-700"
+                          ? "bg-brand-900 font-semibold text-gold-200 border-l-4 border-gold-500"
+                          : "hover:bg-brand-600"
                       }`}
                     >
                       {l.label}
                     </Link>
                   </li>
                 ))}
-                <li className="mt-1 border-t border-brand-700 pt-2">
+                <li className="mt-1 border-t border-brand-600 pt-2">
                   <form action={signOut}>
-                    <button className="block w-full rounded-md px-3 py-3 text-left text-base text-brand-100 hover:bg-brand-700">
+                    <button className="block w-full rounded-md px-3 py-3 text-left text-base text-brand-200 hover:bg-brand-600">
                       Esci
                     </button>
                   </form>
