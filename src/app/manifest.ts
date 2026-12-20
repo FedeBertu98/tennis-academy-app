@@ -2,8 +2,8 @@ import type { MetadataRoute } from "next";
 
 export default function manifest(): MetadataRoute.Manifest {
   return {
-    name: "Tennis Academy – Presenze e orari",
-    short_name: "Academy",
+    name: "Galimberti Tennis Academy",
+    short_name: "Galimberti TA",
     description: "Presenze giornaliere e orari di allenamento",
     start_url: "/",
     display: "standalone",

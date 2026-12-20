@@ -5,7 +5,7 @@ import { Nav } from "@/components/nav";
 import "./globals.css";
 
 export const metadata: Metadata = {
-  title: "Academy – Presenze e orari",
+  title: "Galimberti Tennis Academy – Presenze e orari",
   description: "Presenze giornaliere e orari di allenamento della tennis academy",
 };
 
@@ -30,8 +30,8 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
       <body className="min-h-full flex flex-col bg-paper font-sans text-stone-900">
         <header className="relative z-30 border-b-4 border-gold-500 bg-brand-700 text-white print:hidden">
           <div className="mx-auto flex max-w-3xl items-center justify-between gap-4 px-4 py-3">
-            <Link href="/" className="font-display text-lg font-bold uppercase tracking-wide">
-              Galimberti <span className="text-gold-500">Academy</span>
+            <Link href="/" className="font-display text-base leading-tight font-bold uppercase tracking-wide sm:text-lg">
+              Galimberti <span className="text-gold-500">Tennis Academy</span>
             </Link>
             <Suspense fallback={null}>
               <Nav />
