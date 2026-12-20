@@ -1,0 +1,146 @@
+import { PDFDocument, StandardFonts, rgb, type PDFFont, type PDFPage } from "pdf-lib";
+import { slotOf, type PublishedSession } from "@/lib/types";
+
+const hex = (h: string) => rgb(parseInt(h.slice(1, 3), 16) / 255, parseInt(h.slice(3, 5), 16) / 255, parseInt(h.slice(5, 7), 16) / 255);
+const C = {
+  ink: hex("#525456"),
+  gold: hex("#caa036"),
+  text: hex("#222222"),
+  muted: hex("#777777"),
+  line: hex("#d5d2ca"),
+  clay: hex("#e07b39"),
+  hard: hex("#9a9c9e"),
+  part: hex("#f0dda6"),
+  blocked: hex("#f3c6ef"),
+  blockedText: hex("#7a1f72"),
+  time: hex("#a3241a"),
+  white: rgb(1, 1, 1),
+};
+
+// I font standard del PDF supportano solo l'alfabeto latino: togliamo emoji e simboli strani
+function safe(s: string) {
+  return s
+    .normalize("NFC")
+    .replace(/[‘’]/g, "'")
+    .replace(/[“”]/g, '"')
+    .replace(/[^\x20-\x7E\xA0-\xFF–—€…•]/g, "");
+}
+
+function fit(text: string, font: PDFFont, size: number, width: number) {
+  let t = safe(text);
+  if (font.widthOfTextAtSize(t, size) <= width) return t;
+  while (t.length > 1 && font.widthOfTextAtSize(t + "…", size) > width) t = t.slice(0, -1);
+  return t + "…";
+}
+
+type Line = { text: string; bold?: boolean; color?: ReturnType<typeof rgb> };
+
+function cellLines(list: PublishedSession[]): { lines: Line[]; blocked: boolean } {
+  const lines: Line[] = [];
+  let blocked = false;
+  for (const s of list) {
+    if (s.kind === "blocked") {
+      blocked = true;
+      lines.push({ text: `Occupato${s.label ? ` · ${s.label}` : ""}`, bold: true, color: C.blockedText });
+      continue;
+    }
+    if (s.end) lines.push({ text: `fino ${s.end}`, color: C.muted });
+    if (s.label) lines.push({ text: s.label, color: C.muted });
+    for (const a of s.athletes) lines.push({ text: a.note ? `${a.name}  (${a.note})` : a.name });
+    if (s.coaches.length) lines.push({ text: s.coaches.map((c) => c.name).join(", "), bold: true });
+  }
+  return { lines, blocked };
+}
+
+export async function schedulePdf(dayLabel: string, sessions: PublishedSession[], academy = "Galimberti Tennis Academy") {
+  const pdf = await PDFDocument.create();
+  pdf.setTitle(`Orario ${dayLabel}`);
+  const font = await pdf.embedFont(StandardFonts.Helvetica);
+  const bold = await pdf.embedFont(StandardFonts.HelveticaBold);
+
+  const W = 842,
+    H = 595,
+    M = 24; // A4 orizzontale
+  const courts = [...new Map(sessions.map((s) => [s.court.id, s.court])).values()];
+  const starts = [...new Set(sessions.map((s) => s.start))].sort();
+  const parts = [
+    { title: "MATTINA", rows: starts.filter((t) => slotOf(t) === "mattina") },
+    { title: "POMERIGGIO", rows: starts.filter((t) => slotOf(t) === "pomeriggio") },
+  ].filter((p) => p.rows.length);
+
+  const timeW = 44;
+  const colW = courts.length ? (W - 2 * M - timeW) / courts.length : 0;
+
+  // righe con le relative altezze, per capire se serve rimpicciolire
+  const build = (size: number) => {
+    const lh = size * 1.25;
+    const out: ({ kind: "part"; title: string; h: number } | { kind: "row"; t: string; h: number; cells: ReturnType<typeof cellLines>[] })[] = [];
+    for (const p of parts) {
+      out.push({ kind: "part", title: p.title, h: size + 8 });
+      for (const t of p.rows) {
+        const cells = courts.map((c) => cellLines(sessions.filter((s) => s.court.id === c.id && s.start === t)));
+        const n = Math.max(1, ...cells.map((c) => c.lines.length));
+        out.push({ kind: "row", t, h: n * lh + 6, cells });
+      }
+    }
+    return { out, lh };
+  };
+
+  const headerH = 44,
+    courtH = 18;
+  const avail = H - 2 * M - headerH - courtH - 14;
+  let size = 9;
+  let layout = build(size);
+  while (size > 6 && layout.out.reduce((a, r) => a + r.h, 0) > avail) layout = build((size -= 0.5));
+
+  let page: PDFPage = pdf.addPage([W, H]);
+  let y = H - M;
+
+  const drawHeader = () => {
+    page.drawRectangle({ x: 0, y: H - headerH - 8, width: W, height: headerH + 8, color: C.ink });
+    page.drawRectangle({ x: 0, y: H - headerH - 12, width: W, height: 4, color: C.gold });
+    page.drawText(safe(academy.toUpperCase()), { x: M, y: H - 22, size: 9, font: bold, color: C.gold });
+    page.drawText(fit(`Orario allenamenti · ${dayLabel}`, bold, 18, W - 2 * M), { x: M, y: H - 44, size: 18, font: bold, color: C.white });
+    y = H - headerH - 22;
+    // intestazione campi
+    page.drawRectangle({ x: M, y: y - courtH, width: timeW, height: courtH, color: C.ink });
+    courts.forEach((c, i) => {
+      const x = M + timeW + i * colW;
+      page.drawRectangle({ x, y: y - courtH, width: colW, height: courtH, color: c.surface === "terra_rossa" ? C.clay : C.hard, borderColor: C.white, borderWidth: 0.5 });
+      const label = fit(c.name, bold, 9, colW - 6);
+      page.drawText(label, { x: x + (colW - bold.widthOfTextAtSize(label, 9)) / 2, y: y - courtH + 5.5, size: 9, font: bold, color: C.white });
+    });
+    y -= courtH;
+  };
+  drawHeader();
+
+  for (const r of layout.out) {
+    if (y - r.h < M + 12) {
+      page = pdf.addPage([W, H]);
+      drawHeader();
+    }
+    if (r.kind === "part") {
+      page.drawRectangle({ x: M, y: y - r.h, width: W - 2 * M, height: r.h, color: C.part });
+      const tw = bold.widthOfTextAtSize(r.title, size);
+      page.drawText(r.title, { x: (W - tw) / 2, y: y - r.h + 4.5, size, font: bold, color: C.ink });
+    } else {
+      page.drawRectangle({ x: M, y: y - r.h, width: timeW, height: r.h, borderColor: C.line, borderWidth: 0.5 });
+      page.drawText(r.t, { x: M + 4, y: y - size - 3, size: size + 1, font: bold, color: C.time });
+      r.cells.forEach((cell, i) => {
+        const x = M + timeW + i * colW;
+        page.drawRectangle({ x, y: y - r.h, width: colW, height: r.h, color: cell.blocked ? C.blocked : undefined, borderColor: C.line, borderWidth: 0.5 });
+        cell.lines.forEach((l, k) => {
+          const f = l.bold ? bold : font;
+          page.drawText(fit(l.text, f, size, colW - 6), { x: x + 3, y: y - 3 - size - k * layout.lh, size, font: f, color: l.color ?? C.text });
+        });
+      });
+    }
+    y -= r.h;
+  }
+
+  const pages = pdf.getPages();
+  pages.forEach((p, i) => {
+    p.drawText(safe(`${academy} · pagina ${i + 1}/${pages.length}`), { x: M, y: 12, size: 7, font, color: C.muted });
+  });
+  return pdf.save();
+}

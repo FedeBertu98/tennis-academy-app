@@ -90,7 +90,7 @@ async function Content({ searchParams }: Pick<PageProps<"/orario">, "searchParam
         <>
           <div className="flex items-center justify-between text-xs text-stone-500">
             <span>Pubblicato {data?.published_at ? formatDeadline(data.published_at) : ""}</span>
-            <PrintButton />
+            <PrintButton day={day} />
           </div>
 
           {me.role !== "admin" && (
