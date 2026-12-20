@@ -26,6 +26,7 @@ export async function notifyPublished(supabase: Supa, day: string, title: string
 export async function sendTo(supabase: Supa, targets: Target[], msg: { title: string; body: string; url: string }) {
   const payload = JSON.stringify(msg);
   let sent = 0;
+  const errors: string[] = [];
   await Promise.all(
     targets.map(async (t) => {
       try {
@@ -35,10 +36,11 @@ export async function sendTo(supabase: Supa, targets: Target[], msg: { title: st
         sent++;
       } catch (e) {
         const code = (e as { statusCode?: number }).statusCode;
+        errors.push(`${code ?? "?"}: ${String((e as { body?: string; message?: string }).body || (e as Error).message).slice(0, 150)}`);
         // dispositivo non più valido: lo rimuoviamo
         if (code === 404 || code === 410) await supabase.from("push_subscriptions").delete().eq("id", t.id);
       }
     }),
   );
-  return { sent };
+  return { sent, errors };
 }

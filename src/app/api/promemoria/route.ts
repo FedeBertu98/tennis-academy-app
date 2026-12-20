@@ -33,17 +33,19 @@ export async function POST(request: NextRequest) {
     return (d.slots ?? []).length > 0 && now >= deadline - minutes * 60_000 && now < deadline;
   });
 
-  const results: { day: string; sent: number }[] = [];
+  const results: { day: string; sent: number; atleti?: number; dispositivi?: number; errori?: string[] }[] = [];
   for (const d of due) {
-    // già inviato per questo giorno?
-    const { data: log } = await db.from("reminder_log").select("day").eq("day", d.day).maybeSingle();
-    if (log) {
+    // già inviato (ad almeno un dispositivo) per questo giorno?
+    const { data: log } = await db.from("reminder_log").select("sent").eq("day", d.day).maybeSingle();
+    if (log && (log.sent as number) > 0) {
       results.push({ day: d.day, sent: -1 });
       continue;
     }
-    // registra subito, così due chiamate ravvicinate non inviano due volte
-    const { error: lockErr } = await db.from("reminder_log").insert({ day: d.day });
-    if (lockErr) continue;
+    if (!log) {
+      // registra subito, così due chiamate ravvicinate non inviano due volte
+      const { error: lockErr } = await db.from("reminder_log").insert({ day: d.day });
+      if (lockErr) continue;
+    }
 
     const { data: athletes } = await db.from("profiles").select("id").eq("role", "athlete");
     let ids = (athletes ?? []).map((a) => a.id as string);
@@ -53,6 +55,8 @@ export async function POST(request: NextRequest) {
       ids = ids.filter((id) => !answered.has(id));
     }
     let sent = 0;
+    let errors: string[] = [];
+    let devices = 0;
     if (ids.length) {
       const { data: subs } = await db
         .from("push_subscriptions")
@@ -63,14 +67,15 @@ export async function POST(request: NextRequest) {
         hour: "2-digit",
         minute: "2-digit",
       });
-      ({ sent } = await sendTo(db, (subs ?? []) as Target[], {
+      devices = (subs ?? []).length;
+      ({ sent, errors } = await sendTo(db, (subs ?? []) as Target[], {
         title: "⏰ Presenze in scadenza",
         body: `Hai tempo fino alle ${time} per segnare la presenza di ${formatDay(d.day)}.`,
         url: "/presenze",
       }));
     }
-    await db.from("reminder_log").update({ sent }).eq("day", d.day);
-    results.push({ day: d.day, sent });
+    await db.from("reminder_log").update({ sent, sent_at: new Date().toISOString() }).eq("day", d.day);
+    results.push({ day: d.day, sent, atleti: ids.length, dispositivi: devices, errori: errors });
   }
   const next = ((days ?? []) as { day: string; deadline_at: string; slots: string[] | null }[])
     .filter((d) => (d.slots ?? []).length > 0 && new Date(d.deadline_at).getTime() > now)
