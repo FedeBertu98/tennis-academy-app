@@ -290,11 +290,11 @@ function Pool({
   onSelect: (id: string) => void;
 }) {
   const [query, setQuery] = useState("");
-  const [sex, setSex] = useState<"" | "M" | "F">("");
+  const [tab, setTab] = useState<Slot>("mattina");
   const groups: { slot: Slot; list: PoolAthlete[] }[] = (["mattina", "pomeriggio"] as Slot[]).map((slot) => ({
     slot,
     list: athletes
-      .filter((a) => a.slots[slot] && (!sex || a.sex === sex))
+      .filter((a) => a.slots[slot])
       .sort((a, b) => a.sortKey - b.sortKey || a.name.localeCompare(b.name, "it")),
   }));
   const others = athletes.filter(
@@ -303,19 +303,19 @@ function Pool({
 
   return (
     <aside className="card max-h-[80vh] space-y-4 overflow-y-auto lg:sticky lg:top-2">
-      <div className="grid grid-cols-3 rounded-lg bg-stone-100 p-0.5 text-xs">
-        {([["", "M + F"], ["M", "Maschile"], ["F", "Femminile"]] as const).map(([v, l]) => (
+      <div className="grid grid-cols-2 rounded-lg bg-stone-100 p-0.5 text-sm">
+        {groups.map(({ slot, list }) => (
           <button
-            key={v}
+            key={slot}
             type="button"
-            onClick={() => setSex(v)}
-            className={`rounded-md py-1 ${sex === v ? "bg-white font-medium shadow-sm" : "text-stone-600"}`}
+            onClick={() => setTab(slot)}
+            className={`rounded-md py-1.5 capitalize ${tab === slot ? "bg-white font-medium shadow-sm" : "text-stone-600"}`}
           >
-            {l}
+            {slot} ({list.length})
           </button>
         ))}
       </div>
-      {groups.map(({ slot, list }) => {
+      {groups.filter((g) => g.slot === tab).map(({ slot, list }) => {
         const todo = list.filter((a) => !(assigned.get(a.id)?.[slot])).length;
         return (
           <div key={slot}>
