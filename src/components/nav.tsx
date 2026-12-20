@@ -1,4 +1,4 @@
-import Link from "next/link";
+import { NavMenu } from "./nav-menu";
 import { createClient } from "@/lib/supabase/server";
 import { signOut } from "@/app/actions";
 import type { Role } from "@/lib/types";
@@ -38,18 +38,5 @@ export async function Nav() {
             { href: "/profilo", label: "Profilo" },
           ];
 
-  return (
-    <nav className="flex flex-wrap items-center justify-end gap-x-3 gap-y-1 text-sm">
-      {links.map((l) => (
-        <Link key={l.href} href={l.href} className="hover:underline">
-          {l.label}
-        </Link>
-      ))}
-      <form action={signOut}>
-        <button className="rounded-md bg-green-900/60 px-2 py-1 hover:bg-green-900">
-          Esci
-        </button>
-      </form>
-    </nav>
-  );
+  return <NavMenu links={links} signOut={signOut} />;
 }

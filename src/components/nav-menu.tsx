@@ -1,0 +1,102 @@
+"use client";
+
+import Link from "next/link";
+import { usePathname } from "next/navigation";
+import { useState } from "react";
+
+type NavLink = { href: string; label: string };
+
+function isActive(pathname: string, href: string, all: NavLink[]) {
+  if (pathname === href) return true;
+  if (!pathname.startsWith(href + "/")) return false;
+  // evita che "/admin" risulti attivo anche su "/admin/orario"
+  return !all.some((l) => l.href !== href && l.href.startsWith(href) && pathname.startsWith(l.href));
+}
+
+export function NavMenu({
+  links,
+  signOut,
+}: {
+  links: NavLink[];
+  signOut: () => Promise<void>;
+}) {
+  const pathname = usePathname();
+  const [open, setOpen] = useState(false);
+  const current = links.find((l) => isActive(pathname, l.href, links));
+
+  return (
+    <>
+      {/* Schermi larghi: menu in riga */}
+      <nav className="hidden items-center gap-4 text-sm md:flex">
+        {links.map((l) => (
+          <Link
+            key={l.href}
+            href={l.href}
+            className={
+              isActive(pathname, l.href, links)
+                ? "font-semibold underline underline-offset-4"
+                : "hover:underline"
+            }
+          >
+            {l.label}
+          </Link>
+        ))}
+        <form action={signOut}>
+          <button className="rounded-md bg-green-900/60 px-2 py-1 hover:bg-green-900">
+            Esci
+          </button>
+        </form>
+      </nav>
+
+      {/* Cellulare: bottone che apre/chiude il menu */}
+      <div className="md:hidden">
+        <button
+          type="button"
+          onClick={() => setOpen((o) => !o)}
+          aria-expanded={open}
+          aria-label={open ? "Chiudi menu" : "Apri menu"}
+          className="flex items-center gap-2 rounded-md bg-green-900/60 px-3 py-1.5 text-sm"
+        >
+          {current && <span>{current.label}</span>}
+          <span className="text-lg leading-none">{open ? "✕" : "☰"}</span>
+        </button>
+
+        {open && (
+          <>
+            <div
+              className="fixed inset-0 z-40 bg-black/30"
+              onClick={() => setOpen(false)}
+              aria-hidden
+            />
+            <nav className="absolute inset-x-0 top-full z-50 border-t border-green-700 bg-green-800 shadow-lg">
+              <ul className="mx-auto max-w-3xl px-2 py-2">
+                {links.map((l) => (
+                  <li key={l.href}>
+                    <Link
+                      href={l.href}
+                      onClick={() => setOpen(false)}
+                      className={`block rounded-md px-3 py-3 text-base ${
+                        isActive(pathname, l.href, links)
+                          ? "bg-green-900 font-semibold"
+                          : "hover:bg-green-700"
+                      }`}
+                    >
+                      {l.label}
+                    </Link>
+                  </li>
+                ))}
+                <li className="mt-1 border-t border-green-700 pt-2">
+                  <form action={signOut}>
+                    <button className="block w-full rounded-md px-3 py-3 text-left text-base text-green-100 hover:bg-green-700">
+                      Esci
+                    </button>
+                  </form>
+                </li>
+              </ul>
+            </nav>
+          </>
+        )}
+      </div>
+    </>
+  );
+}

@@ -19,7 +19,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
     <html lang="it" className="h-full antialiased">
       <body className="min-h-full flex flex-col bg-stone-50 text-stone-900">
-        <header className="bg-green-800 text-white print:hidden">
+        <header className="relative z-30 bg-green-800 text-white print:hidden">
           <div className="mx-auto flex max-w-3xl items-center justify-between gap-4 px-4 py-3">
             <Link href="/" className="font-semibold tracking-tight">
               🎾 Academy
