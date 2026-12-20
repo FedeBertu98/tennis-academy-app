@@ -47,6 +47,16 @@ l'amministratore vede la lista dei disponibili e (dal passo 2) compone e pubblic
   Variabili d'ambiente su Vercel: `NEXT_PUBLIC_VAPID_PUBLIC_KEY` (Config), `VAPID_PRIVATE_KEY`
   (Sensitive), `VAPID_SUBJECT` (es. `mailto:tua-email`). Chiavi: `npx web-push generate-vapid-keys`.
 
+## Utenti e password
+
+- **Admin → Utenti**: "＋ Nuovo utente" crea atleti, allenatori o admin con password temporanea
+  (account subito attivo). Toccando un utente: dati, sesso, classifica, ruolo, password temporanea,
+  eliminazione. Serve la variabile `SUPABASE_SECRET_KEY` su Vercel (tipo Sensitive).
+- **Password dimenticata?** dal login: link via email per sceglierne una nuova (`/nuova-password`).
+  In Supabase → Authentication → URL Configuration aggiungi `https://TUO-INDIRIZZO/**` ai Redirect URLs.
+- **Profilo**: ogni utente può cambiare la propria password. Il sesso è obbligatorio per gli atleti.
+- **Fasce standard** (Impostazioni): formato `09:00-11:00, 11:00-13:00, 14:00-15:30, …` (durate libere).
+
 ## Aggiornare il database
 
 Su un'installazione esistente esegui nel SQL Editor, in ordine, i file in `supabase/migrations/`

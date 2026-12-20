@@ -1,6 +1,7 @@
 "use client";
 
 import { useActionState, useState } from "react";
+import Link from "next/link";
 import { signIn, signUp, type AuthState } from "./actions";
 
 export default function LoginPage() {
@@ -73,6 +74,11 @@ export default function LoginPage() {
         <button className="btn w-full" disabled={pending}>
           {pending ? "Attendi…" : mode === "login" ? "Accedi" : "Crea account"}
         </button>
+        {mode === "login" && (
+          <Link href="/password-dimenticata" className="block text-center text-sm text-green-800 underline">
+            Password dimenticata?
+          </Link>
+        )}
       </form>
     </div>
   );

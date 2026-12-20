@@ -41,8 +41,7 @@ export function Editor({
   coaches,
   publishedAt,
   upToDate,
-  standardStarts,
-  sessionMinutes,
+  standardSlots,
 }: {
   day: string;
   courts: Court[];
@@ -51,8 +50,7 @@ export function Editor({
   coaches: Person[];
   publishedAt: string | null;
   upToDate: boolean;
-  standardStarts: string[];
-  sessionMinutes: number;
+  standardSlots: { start: string; end: string }[];
 }) {
   const [selected, setSelected] = useState<string | null>(null);
   const [message, setMessage] = useState<{ kind: "error" | "ok"; text: string } | null>(null);
@@ -197,9 +195,9 @@ export function Editor({
                 className="btn-secondary py-1"
                 disabled={pending}
                 onClick={() => run(() => createStandardGrid(day), "Fasce standard create")}
-                title={`Crea le sessioni delle ${standardStarts.join(", ")} (${sessionMinutes} min) su tutti i campi attivi`}
+                title="Crea queste sessioni su tutti i campi attivi (le modifichi in Impostazioni)"
               >
-                ＋ Fasce standard ({standardStarts.join(" · ")})
+                ＋ Fasce standard ({standardSlots.map((t) => `${t.start}-${t.end}`).join(" · ")})
               </button>
               {sessions.some((s) => s.kind === "training" && s.athletes.length === 0) && (
                 <button
@@ -239,8 +237,8 @@ export function Editor({
                       />
                     ))}
                     <NewSession
-                      defaultStart={list.length ? list[list.length - 1].end : (standardStarts[0] ?? "09:00")}
-                      minutes={sessionMinutes}
+                      defaultStart={list.length ? list[list.length - 1].end : (standardSlots[0]?.start ?? "09:00")}
+                      slots={standardSlots}
                       onCreate={(start, end, kind) => run(() => createSession(day, court.id, start, end, kind))}
                       pending={pending}
                     />
@@ -273,10 +271,11 @@ function Pool({
   onSelect: (id: string) => void;
 }) {
   const [query, setQuery] = useState("");
+  const [sex, setSex] = useState<"" | "M" | "F">("");
   const groups: { slot: Slot; list: PoolAthlete[] }[] = (["mattina", "pomeriggio"] as Slot[]).map((slot) => ({
     slot,
     list: athletes
-      .filter((a) => a.slots[slot])
+      .filter((a) => a.slots[slot] && (!sex || a.sex === sex))
       .sort((a, b) => a.sortKey - b.sortKey || a.name.localeCompare(b.name, "it")),
   }));
   const others = athletes.filter(
@@ -285,6 +284,18 @@ function Pool({
 
   return (
     <aside className="card max-h-[80vh] space-y-4 overflow-y-auto lg:sticky lg:top-2">
+      <div className="grid grid-cols-3 rounded-lg bg-stone-100 p-0.5 text-xs">
+        {([["", "M + F"], ["M", "Maschile"], ["F", "Femminile"]] as const).map(([v, l]) => (
+          <button
+            key={v}
+            type="button"
+            onClick={() => setSex(v)}
+            className={`rounded-md py-1 ${sex === v ? "bg-white font-medium shadow-sm" : "text-stone-600"}`}
+          >
+            {l}
+          </button>
+        ))}
+      </div>
       {groups.map(({ slot, list }) => {
         const todo = list.filter((a) => !(assigned.get(a.id)?.[slot])).length;
         return (
@@ -313,7 +324,7 @@ function Pool({
                     >
                       <div className="flex items-center justify-between gap-1">
                         <span className="truncate">{n > 0 ? "✓ " : ""}{a.name}</span>
-                        <span className="shrink-0 text-xs opacity-75">{a.ranking}</span>
+                        <span className="shrink-0 text-xs opacity-75">{a.sex ? `${a.sex} · ` : ""}{a.ranking}</span>
                       </div>
                       {(p.surface !== "indifferente" || time || p.note) && (
                         <div className="mt-0.5 truncate text-xs opacity-80">
@@ -549,26 +560,27 @@ function SessionCard({
 
 function NewSession({
   defaultStart,
-  minutes,
+  slots,
   onCreate,
   pending,
 }: {
   defaultStart: string;
-  minutes: number;
+  slots: { start: string; end: string }[];
   onCreate: (start: string, end: string, kind: "training" | "blocked") => void;
   pending: boolean;
 }) {
   const [open, setOpen] = useState(false);
   const [kind, setKind] = useState<"training" | "blocked">("training");
   const [start, setStart] = useState(defaultStart);
-  const [end, setEnd] = useState(addMinutes(defaultStart, minutes));
+  const endFor = (st: string) => slots.find((t) => t.start === st)?.end ?? addMinutes(st, 90);
+  const [end, setEnd] = useState(endFor(defaultStart));
   if (!open)
     return (
       <button
         className="w-full rounded-lg border border-dashed border-stone-300 py-2 text-sm text-stone-600 hover:bg-white"
         onClick={() => {
           setStart(defaultStart);
-          setEnd(addMinutes(defaultStart, minutes));
+          setEnd(endFor(defaultStart));
           setKind("training");
           setOpen(true);
         }}
@@ -591,7 +603,16 @@ function NewSession({
         ))}
       </div>
       <div className="flex gap-1">
-        <input type="time" className="input py-1" value={start} onChange={(e) => setStart(e.target.value)} />
+        <input
+          type="time"
+          className="input py-1"
+          value={start}
+          onChange={(e) => {
+            setStart(e.target.value);
+            const std = slots.find((t) => t.start === e.target.value);
+            if (std) setEnd(std.end);
+          }}
+        />
         <input type="time" className="input py-1" value={end} onChange={(e) => setEnd(e.target.value)} />
       </div>
       <div className="flex gap-2">

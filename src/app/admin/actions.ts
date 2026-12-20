@@ -56,18 +56,22 @@ export async function saveSettings(formData: FormData) {
 }
 
 export async function saveScheduleSettings(formData: FormData) {
-  const starts = String(formData.get("standard_starts") ?? "")
-    .split(/[\s,;]+/)
-    .map((t) => t.trim().replace(".", ":"))
+  const norm = (t: string) => {
+    const x = t.trim().replace(".", ":");
+    return /^\d:\d{2}$/.test(x) ? `0${x}` : x;
+  };
+  const valid = (t: string) => /^([01]\d|2[0-3]):[0-5]\d$/.test(t);
+  const slots = String(formData.get("standard_slots") ?? "")
+    .split(/[,;\n]+/)
+    .map((p) => p.trim())
     .filter(Boolean)
-    .map((t) => (/^\d:\d{2}$/.test(t) ? `0${t}` : t));
-  const minutes = Number(formData.get("session_minutes"));
-  if (!starts.length || starts.some((t) => !/^([01]\d|2[0-3]):[0-5]\d$/.test(t))) return;
-  if (!Number.isInteger(minutes) || minutes < 15 || minutes > 300) return;
+    .map((p) => {
+      const [a, b] = p.split(/\s*[-–]\s*/);
+      return { start: norm(a ?? ""), end: norm(b ?? "") };
+    });
+  if (!slots.length || slots.some((t) => !valid(t.start) || !valid(t.end) || t.start >= t.end)) return;
+  slots.sort((a, b) => a.start.localeCompare(b.start));
   const supabase = await createClient();
-  await supabase
-    .from("settings")
-    .update({ standard_starts: [...new Set(starts)].sort(), session_minutes: minutes })
-    .eq("id", 1);
+  await supabase.from("settings").update({ standard_slots: slots }).eq("id", 1);
   revalidatePath("/admin", "layout");
 }

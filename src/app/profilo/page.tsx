@@ -2,6 +2,7 @@ import { Suspense } from "react";
 import { getCurrentProfile } from "@/lib/auth";
 import { ROLE_LABEL } from "@/lib/types";
 import { ProfileForm } from "./profile-form";
+import { PasswordForm } from "@/components/password-form";
 
 export default function ProfiloPage({ searchParams }: PageProps<"/profilo">) {
   return (
@@ -27,6 +28,7 @@ async function Content({ searchParams }: Pick<PageProps<"/profilo">, "searchPara
         {profile.email} · {ROLE_LABEL[profile.role]}
       </p>
       <ProfileForm profile={profile} />
+      <PasswordForm />
     </>
   );
 }

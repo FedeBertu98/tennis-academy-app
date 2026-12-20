@@ -22,7 +22,7 @@ import { CopyButton } from "@/components/copy-button";
 import { Countdown } from "@/components/countdown";
 import { adminAddAvailability, adminRemoveAvailability, setDayDeadline } from "./actions";
 
-type Athlete = Pick<Profile, "id" | "first_name" | "last_name" | "ranking_type" | "ranking_value">;
+type Athlete = Pick<Profile, "id" | "first_name" | "last_name" | "ranking_type" | "ranking_value" | "sex">;
 type Row = Preferences & { slot: Slot; profiles: Athlete };
 
 export default function AdminPage({ searchParams }: PageProps<"/admin">) {
@@ -39,13 +39,14 @@ async function Content({ searchParams }: Pick<PageProps<"/admin">, "searchParams
   const sp = await searchParams;
   const day = isISODate(sp.giorno) ? sp.giorno : todayISO();
   const level = RANKING_GROUPS.some((g) => g.id === sp.livello) ? (sp.livello as RankingGroup) : null;
+  const sex = sp.sesso === "M" || sp.sesso === "F" ? sp.sesso : null;
 
   const supabase = await createClient();
   const [{ data, error }, { data: dl }, { data: athletes }] = await Promise.all([
     supabase
       .from("availability")
       .select(
-        "slot, surface, time_pref, time_from, time_to, note, profiles!inner(id, first_name, last_name, ranking_type, ranking_value)",
+        "slot, surface, time_pref, time_from, time_to, note, profiles!inner(id, first_name, last_name, ranking_type, ranking_value, sex)",
       )
       .eq("day", day)
       .returns<Row[]>(),
@@ -53,7 +54,7 @@ async function Content({ searchParams }: Pick<PageProps<"/admin">, "searchParams
     isAdmin
       ? supabase
           .from("profiles")
-          .select("id, first_name, last_name, ranking_type, ranking_value")
+          .select("id, first_name, last_name, ranking_type, ranking_value, sex")
           .eq("role", "athlete")
           .order("last_name")
           .returns<Athlete[]>()
@@ -62,7 +63,9 @@ async function Content({ searchParams }: Pick<PageProps<"/admin">, "searchParams
 
   const deadline = (dl as { deadline_at: string; is_custom: boolean }[] | null)?.[0];
   const allRows = data ?? [];
-  const rows = allRows.filter((r) => !level || rankingGroup(r.profiles) === level);
+  const rows = allRows.filter(
+    (r) => (!level || rankingGroup(r.profiles) === level) && (!sex || r.profiles.sex === sex),
+  );
   const bySlot = Object.fromEntries(
     SLOTS.map((s) => [
       s,
@@ -80,11 +83,13 @@ async function Content({ searchParams }: Pick<PageProps<"/admin">, "searchParams
   const both = new Set(bySlot.pomeriggio.filter((r) => morningIds.has(r.profiles.id)).map((r) => r.profiles.id));
   const uniqueCount = new Set(rows.map((r) => r.profiles.id)).size;
 
-  const href = (params: { giorno?: string; livello?: string | null }) => {
+  const href = (params: { giorno?: string; livello?: string | null; sesso?: string | null }) => {
     const q = new URLSearchParams();
     q.set("giorno", params.giorno ?? day);
     const l = params.livello === undefined ? level : params.livello;
     if (l) q.set("livello", l);
+    const x = params.sesso === undefined ? sex : params.sesso;
+    if (x) q.set("sesso", x);
     return `/admin?${q}`;
   };
 
@@ -142,6 +147,11 @@ async function Content({ searchParams }: Pick<PageProps<"/admin">, "searchParams
           <FilterChip key={g.id} href={href({ livello: g.id })} active={level === g.id} label={g.label} />
         ))}
       </div>
+      <div className="flex justify-center gap-2 text-sm">
+        <FilterChip href={href({ sesso: null })} active={!sex} label="M + F" />
+        <FilterChip href={href({ sesso: "M" })} active={sex === "M"} label="Maschile" />
+        <FilterChip href={href({ sesso: "F" })} active={sex === "F"} label="Femminile" />
+      </div>
 
       {error && <p className="text-sm text-red-700">Errore nel caricamento: {error.message}</p>}
 
@@ -182,6 +192,7 @@ async function Content({ searchParams }: Pick<PageProps<"/admin">, "searchParams
                           </span>
                           <span className="flex shrink-0 items-center gap-2">
                             <span className="rounded bg-stone-100 px-2 py-0.5 text-xs text-stone-700">
+                              {p.sex ? `${p.sex} · ` : ""}
                               {rankingLabel(p.ranking_type, p.ranking_value)}
                             </span>
                             {isAdmin && (
@@ -223,7 +234,7 @@ async function Content({ searchParams }: Pick<PageProps<"/admin">, "searchParams
                     <option value="" disabled>Aggiungi atleta…</option>
                     {addable.map((a) => (
                       <option key={a.id} value={a.id}>
-                        {a.last_name} {a.first_name} ({rankingLabel(a.ranking_type, a.ranking_value)})
+                        {a.last_name} {a.first_name} ({a.sex ? `${a.sex} · ` : ""}{rankingLabel(a.ranking_type, a.ranking_value)})
                       </option>
                     ))}
                   </select>

@@ -14,7 +14,7 @@ export async function getCurrentProfile(): Promise<Profile> {
   const { data: profile } = await supabase
     .from("profiles")
     .select(
-      "id, role, first_name, last_name, email, phone, birth_date, ranking_type, ranking_value",
+      "id, role, first_name, last_name, email, phone, birth_date, ranking_type, ranking_value, sex",
     )
     .eq("id", user.id)
     .single<Profile>();
@@ -34,6 +34,7 @@ export function isProfileComplete(p: Profile) {
     p.first_name &&
       p.last_name &&
       p.birth_date &&
+      (p.role !== "athlete" || p.sex) &&
       (p.ranking_type === "nc" || p.ranking_value),
   );
 }

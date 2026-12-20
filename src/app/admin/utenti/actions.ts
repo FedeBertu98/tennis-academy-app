@@ -1,8 +1,15 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
+import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
+import { createAdminClient } from "@/lib/supabase/admin";
+import { requireRole } from "@/lib/auth";
+import { parseProfileForm } from "@/lib/profile-form";
 import type { Role } from "@/lib/types";
+
+const NO_KEY =
+  "Manca la chiave segreta di Supabase (SUPABASE_SECRET_KEY) su Vercel: senza, non posso creare o eliminare account né impostare password.";
 
 export async function changeRole(formData: FormData) {
   const id = String(formData.get("id") ?? "");
@@ -11,5 +18,84 @@ export async function changeRole(formData: FormData) {
   const supabase = await createClient();
   // La funzione nel database controlla che chi chiama sia admin
   await supabase.rpc("set_user_role", { target: id, new_role: role });
-  revalidatePath("/admin/utenti");
+  revalidatePath("/admin/utenti", "layout");
+}
+
+export type AdminState = { error?: string; ok?: string };
+
+/** L'admin modifica dati anagrafici e classifica di un utente. */
+export async function adminUpdateProfile(
+  _: { error?: string; ok?: boolean },
+  formData: FormData,
+): Promise<{ error?: string; ok?: boolean }> {
+  await requireRole("admin");
+  const id = String(formData.get("id") ?? "");
+  const parsed = parseProfileForm(formData, false);
+  if ("error" in parsed) return parsed;
+  const supabase = await createClient();
+  const { error, count } = await supabase.from("profiles").update(parsed.values, { count: "exact" }).eq("id", id);
+  if (error || !count) return { error: "Salvataggio non riuscito" + (error ? ": " + error.message : "") };
+  revalidatePath("/admin", "layout");
+  return { ok: true };
+}
+
+export async function adminCreateUser(_: AdminState, formData: FormData): Promise<AdminState> {
+  await requireRole("admin");
+  const admin = createAdminClient();
+  if (!admin) return { error: NO_KEY };
+
+  const email = String(formData.get("email") ?? "").trim().toLowerCase();
+  const password = String(formData.get("password") ?? "");
+  const role = String(formData.get("role") ?? "athlete") as Role;
+  if (!/^\S+@\S+\.\S+$/.test(email)) return { error: "Email non valida." };
+  if (password.length < 8) return { error: "La password temporanea deve avere almeno 8 caratteri." };
+  if (!["athlete", "coach", "admin"].includes(role)) return { error: "Ruolo non valido." };
+  const parsed = parseProfileForm(formData, false);
+  if ("error" in parsed) return parsed;
+
+  const { data, error } = await admin.auth.admin.createUser({
+    email,
+    password,
+    email_confirm: true,
+    user_metadata: { first_name: parsed.values.first_name, last_name: parsed.values.last_name },
+  });
+  if (error || !data.user) {
+    if (/already/i.test(error?.message ?? "")) return { error: "Esiste già un account con questa email." };
+    return { error: "Creazione non riuscita: " + (error?.message ?? "") };
+  }
+  // il profilo viene creato dal database; completiamo dati e ruolo con la sessione dell'admin
+  const supabase = await createClient();
+  const { error: pe } = await supabase.from("profiles").update(parsed.values).eq("id", data.user.id);
+  if (pe) return { error: "Account creato, ma dati non salvati: " + pe.message };
+  if (role !== "athlete") {
+    const { error: re } = await supabase.rpc("set_user_role", { target: data.user.id, new_role: role });
+    if (re) return { error: "Account creato, ma ruolo non impostato: " + re.message };
+  }
+
+  revalidatePath("/admin", "layout");
+  return {
+    ok: `Account creato ✓ Comunica a ${parsed.values.first_name}: email ${email} e password temporanea ${password} (potrà cambiarla dal Profilo).`,
+  };
+}
+
+export async function adminSetPassword(_: AdminState, formData: FormData): Promise<AdminState> {
+  await requireRole("admin");
+  const admin = createAdminClient();
+  if (!admin) return { error: NO_KEY };
+  const id = String(formData.get("id") ?? "");
+  const password = String(formData.get("password") ?? "");
+  if (password.length < 8) return { error: "La password deve avere almeno 8 caratteri." };
+  const { error } = await admin.auth.admin.updateUserById(id, { password });
+  if (error) return { error: "Non riuscito: " + error.message };
+  return { ok: `Password impostata ✓ Comunicala all'utente: ${password}` };
+}
+
+export async function adminDeleteUser(formData: FormData) {
+  const me = await requireRole("admin");
+  const admin = createAdminClient();
+  const id = String(formData.get("id") ?? "");
+  if (!admin || !id || id === me.id) return;
+  await admin.auth.admin.deleteUser(id); // il profilo e le sue presenze vengono eliminati a cascata
+  revalidatePath("/admin", "layout");
+  redirect("/admin/utenti");
 }

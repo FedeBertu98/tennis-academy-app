@@ -15,7 +15,7 @@ export default function OrarioAdminPage({ searchParams }: PageProps<"/admin/orar
   );
 }
 
-type AthleteRow = Pick<Profile, "id" | "first_name" | "last_name" | "ranking_type" | "ranking_value">;
+type AthleteRow = Pick<Profile, "id" | "first_name" | "last_name" | "ranking_type" | "ranking_value" | "sex">;
 
 async function Content({ searchParams }: Pick<PageProps<"/admin/orario">, "searchParams">) {
   await requireRole("admin");
@@ -36,13 +36,13 @@ async function Content({ searchParams }: Pick<PageProps<"/admin/orario">, "searc
       .eq("day", day),
     supabase
       .from("profiles")
-      .select("id, first_name, last_name, ranking_type, ranking_value")
+      .select("id, first_name, last_name, ranking_type, ranking_value, sex")
       .eq("role", "athlete")
       .order("last_name")
       .returns<AthleteRow[]>(),
     supabase.from("profiles").select("id, first_name, last_name").in("role", ["coach", "admin"]).order("last_name"),
     supabase.from("training_days").select("published_at, published_snapshot").eq("day", day).maybeSingle(),
-    supabase.from("settings").select("standard_starts, session_minutes").eq("id", 1).maybeSingle(),
+    supabase.from("settings").select("standard_slots").eq("id", 1).maybeSingle(),
   ]);
 
   const sessions: DraftSession[] = (sessionsRes.data ?? []).map((s) => ({
@@ -65,6 +65,7 @@ async function Content({ searchParams }: Pick<PageProps<"/admin/orario">, "searc
     id: a.id,
     name: `${a.last_name} ${a.first_name}`.trim(),
     ranking: rankingLabel(a.ranking_type, a.ranking_value),
+    sex: a.sex,
     sortKey: rankingSortKey(a),
     slots: {},
   }));
@@ -116,8 +117,7 @@ async function Content({ searchParams }: Pick<PageProps<"/admin/orario">, "searc
       coaches={(coachesRes.data ?? []).map((c) => ({ id: c.id, name: `${c.last_name} ${c.first_name}`.trim() }))}
       publishedAt={dayRes.data?.published_at ?? null}
       upToDate={publishedFp !== null && publishedFp === draftFp}
-      standardStarts={settingsRes.data?.standard_starts ?? ["09:00", "11:00", "14:00", "15:30", "17:00", "18:30"]}
-      sessionMinutes={settingsRes.data?.session_minutes ?? 90}
+      standardSlots={(settingsRes.data?.standard_slots as { start: string; end: string }[] | undefined) ?? []}
     />
   );
 }

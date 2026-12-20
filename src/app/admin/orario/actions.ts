@@ -74,33 +74,23 @@ export async function setAthleteNote(sessionId: number, athleteId: string, note:
   return error ? { error: "Nota non salvata" } : done();
 }
 
-function plusMinutes(t: string, min: number) {
-  const [h, m] = t.split(":").map(Number);
-  const tot = Math.min(h * 60 + m + min, 23 * 60 + 59);
-  return `${String(Math.floor(tot / 60)).padStart(2, "0")}:${String(tot % 60).padStart(2, "0")}`;
-}
-
 /** Crea le fasce standard su tutti i campi attivi (salta quelle già presenti). */
 export async function createStandardGrid(day: string): Promise<Result> {
   if (!isISODate(day)) return { error: "Data non valida" };
   const supabase = await createClient();
   const [{ data: settings }, { data: courts }, { data: existing }] = await Promise.all([
-    supabase.from("settings").select("standard_starts, session_minutes").eq("id", 1).single(),
+    supabase.from("settings").select("standard_slots").eq("id", 1).single(),
     supabase.from("courts").select("id").eq("active", true),
     supabase.from("sessions").select("court_id, start_time").eq("day", day),
   ]);
-  if (!settings || !courts?.length) return { error: "Nessun campo attivo" };
+  if (!courts?.length) return { error: "Nessun campo attivo" };
+  const slots = (settings?.standard_slots as { start: string; end: string }[] | undefined) ?? [];
+  if (!slots.length) return { error: "Imposta prima le fasce standard in Impostazioni" };
   const have = new Set((existing ?? []).map((s) => `${s.court_id}|${String(s.start_time).slice(0, 5)}`));
   const rows = courts.flatMap((c) =>
-    (settings.standard_starts as string[])
-      .filter((t) => !have.has(`${c.id}|${t}`))
-      .map((t) => ({
-        day,
-        court_id: c.id,
-        start_time: t,
-        end_time: plusMinutes(t, settings.session_minutes),
-        kind: "training",
-      })),
+    slots
+      .filter((t) => !have.has(`${c.id}|${t.start}`))
+      .map((t) => ({ day, court_id: c.id, start_time: t.start, end_time: t.end, kind: "training" })),
   );
   if (!rows.length) return { error: "Le fasce standard ci sono già" };
   const { error } = await supabase.from("sessions").insert(rows);

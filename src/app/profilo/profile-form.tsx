@@ -6,12 +6,24 @@ import { updateProfile, type ProfileState } from "./actions";
 import { FITP_RANKINGS } from "@/lib/ranking";
 import type { Profile, RankingType } from "@/lib/types";
 
-export function ProfileForm({ profile }: { profile: Profile }) {
-  const [state, action, pending] = useActionState<ProfileState, FormData>(updateProfile, {});
+type Action = (state: ProfileState, formData: FormData) => Promise<ProfileState>;
+
+export function ProfileForm({
+  profile,
+  action: serverAction = updateProfile,
+  forAdmin = false,
+}: {
+  profile: Profile;
+  action?: Action;
+  forAdmin?: boolean;
+}) {
+  const [state, action, pending] = useActionState<ProfileState, FormData>(serverAction, {});
+  const sexRequired = profile.role === "athlete" && !forAdmin;
   const [type, setType] = useState<RankingType>(profile.ranking_type);
 
   return (
     <form action={action} className="card space-y-4">
+      {forAdmin && <input type="hidden" name="id" value={profile.id} />}
       <div className="grid gap-3 sm:grid-cols-2">
         <div>
           <label className="label" htmlFor="first_name">Nome</label>
@@ -23,13 +35,25 @@ export function ProfileForm({ profile }: { profile: Profile }) {
         </div>
         <div>
           <label className="label" htmlFor="birth_date">Data di nascita</label>
-          <input id="birth_date" name="birth_date" type="date" className="input" required defaultValue={profile.birth_date ?? ""} />
+          <input id="birth_date" name="birth_date" type="date" className="input" required={!forAdmin && profile.role === "athlete"} defaultValue={profile.birth_date ?? ""} />
         </div>
         <div>
           <label className="label" htmlFor="phone">Telefono</label>
           <input id="phone" name="phone" type="tel" className="input" defaultValue={profile.phone ?? ""} />
         </div>
       </div>
+
+      <fieldset>
+        <legend className="label">Sesso{sexRequired ? "" : " (facoltativo)"}</legend>
+        <div className="flex gap-4 text-sm">
+          {(["M", "F"] as const).map((v) => (
+            <label key={v} className="flex items-center gap-1.5">
+              <input type="radio" name="sex" value={v} defaultChecked={profile.sex === v} required={sexRequired} />
+              {v === "M" ? "Maschile" : "Femminile"}
+            </label>
+          ))}
+        </div>
+      </fieldset>
 
       <fieldset>
         <legend className="label">Classifica</legend>
@@ -86,7 +110,7 @@ export function ProfileForm({ profile }: { profile: Profile }) {
       {state.ok && (
         <p className="text-sm text-green-800">
           Profilo salvato.{" "}
-          {profile.role === "athlete" && (
+          {profile.role === "athlete" && !forAdmin && (
             <Link href="/presenze" className="font-medium underline">Vai alle presenze</Link>
           )}
         </p>

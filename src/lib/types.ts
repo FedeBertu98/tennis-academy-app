@@ -14,7 +14,11 @@ export type Profile = {
   birth_date: string | null;
   ranking_type: RankingType;
   ranking_value: string | null;
+  sex: Sex | null;
 };
+
+export type Sex = "M" | "F";
+export const SEX_LABEL: Record<Sex, string> = { M: "Maschile", F: "Femminile" };
 
 export const ROLE_LABEL: Record<Role, string> = {
   athlete: "Atleta",

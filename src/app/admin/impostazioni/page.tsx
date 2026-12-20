@@ -19,7 +19,7 @@ async function Content() {
   const supabase = await createClient();
   const { data } = await supabase
     .from("settings")
-    .select("deadline_time, days_before, standard_starts, session_minutes")
+    .select("deadline_time, days_before, standard_slots")
     .eq("id", 1)
     .single();
   const time = (data?.deadline_time ?? "20:00").slice(0, 5);
@@ -56,38 +56,26 @@ async function Content() {
       <div>
         <h2 className="font-semibold">Fasce standard dell&apos;orario</h2>
         <p className="text-sm text-stone-600">
-          Usate dal pulsante &quot;＋ Fasce standard&quot; nella pagina Orario, che crea queste sessioni su
-          tutti i campi attivi.
+          Ogni fascia ha il suo inizio e la sua fine, quindi puoi avere durate diverse (es. 2 ore al mattino e
+          1h30 al pomeriggio). Il pulsante &quot;＋ Fasce standard&quot; nella pagina Orario le crea su tutti i
+          campi attivi.
         </p>
       </div>
-      <div className="flex flex-wrap items-end gap-3 text-sm">
-        <div className="min-w-64 flex-1">
-          <label className="label" htmlFor="standard_starts">Orari di inizio (separati da virgola)</label>
-          <input
-            id="standard_starts"
-            name="standard_starts"
-            className="input"
-            defaultValue={((data?.standard_starts as string[] | undefined) ?? []).join(", ")}
-            placeholder="09:00, 11:00, 14:00, 15:30, 17:00, 18:30"
-            required
-          />
-        </div>
-        <div>
-          <label className="label" htmlFor="session_minutes">Durata (minuti)</label>
-          <input
-            id="session_minutes"
-            name="session_minutes"
-            type="number"
-            min={15}
-            max={300}
-            step={5}
-            className="input w-28"
-            defaultValue={data?.session_minutes ?? 90}
-            required
-          />
-        </div>
-        <button className="btn">Salva</button>
+      <div className="text-sm">
+        <label className="label" htmlFor="standard_slots">Fasce (inizio-fine, separate da virgola)</label>
+        <input
+          id="standard_slots"
+          name="standard_slots"
+          className="input font-mono"
+          defaultValue={((data?.standard_slots as { start: string; end: string }[] | undefined) ?? [])
+            .map((t) => `${t.start}-${t.end}`)
+            .join(", ")}
+          placeholder="09:00-11:00, 11:00-13:00, 14:00-15:30, 15:30-17:00, 17:00-18:30, 18:30-20:00"
+          required
+        />
+        <p className="mt-1 text-xs text-stone-500">Esempio: 09:00-11:00, 11:00-13:00, 14:00-15:30, 15:30-17:00</p>
       </div>
+      <button className="btn">Salva fasce</button>
     </form>
     </>
   );
