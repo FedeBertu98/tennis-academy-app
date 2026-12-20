@@ -66,7 +66,7 @@ export function ReminderForm({ minutes, onlyMissing }: { minutes: number | null;
       </label>
       <div className="flex items-center gap-3">
         <button className="btn" disabled={pending}>{pending ? "Salvo…" : "Salva promemoria"}</button>
-        {state?.ok && <span className="text-sm text-green-700">✓ {state.ok}</span>}
+        {state?.ok && <span className="text-sm text-brand-700">✓ {state.ok}</span>}
         {state?.error && <span className="text-sm text-red-700">{state.error}</span>}
       </div>
     </form>

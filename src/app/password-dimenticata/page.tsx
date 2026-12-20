@@ -24,7 +24,7 @@ export default function PasswordDimenticataPage() {
           <button className="btn w-full" disabled={pending}>{pending ? "Invio…" : "Inviami il link"}</button>
         </form>
       )}
-      <Link href="/login" className="block text-center text-sm text-green-800 underline">Torna al login</Link>
+      <Link href="/login" className="block text-center text-sm text-brand-800 underline">Torna al login</Link>
     </div>
   );
 }

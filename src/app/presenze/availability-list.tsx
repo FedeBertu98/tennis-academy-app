@@ -113,7 +113,7 @@ function DayCard({
               onClick={() => toggle(slot)}
               className={`flex-1 rounded-lg border px-3 py-2 text-sm font-medium transition disabled:cursor-not-allowed sm:flex-none ${
                 on
-                  ? "border-green-700 bg-green-700 text-white"
+                  ? "border-brand-700 bg-brand-700 text-white"
                   : "border-stone-300 bg-white text-stone-700 hover:bg-stone-100"
               }`}
             >
@@ -209,7 +209,7 @@ function SlotPreferences({
           {!closed && (
             <button
               type="button"
-              className="text-xs font-medium text-green-800 underline"
+              className="text-xs font-medium text-brand-800 underline"
               onClick={() => {
                 setDraft(prefs);
                 setEditing(true);

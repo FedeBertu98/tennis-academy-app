@@ -67,7 +67,7 @@ export function ProfileForm({
           ).map(([value, label]) => (
             <label
               key={value}
-              className={`cursor-pointer rounded-lg border px-3 py-2 text-sm ${type === value ? "border-green-700 bg-green-50 text-green-900" : "border-stone-300 bg-white"}`}
+              className={`cursor-pointer rounded-lg border px-3 py-2 text-sm ${type === value ? "border-brand-700 bg-brand-50 text-brand-900" : "border-stone-300 bg-white"}`}
             >
               <input
                 type="radio"
@@ -108,7 +108,7 @@ export function ProfileForm({
 
       {state.error && <p className="text-sm text-red-700">{state.error}</p>}
       {state.ok && (
-        <p className="text-sm text-green-800">
+        <p className="text-sm text-brand-800">
           Profilo salvato.{" "}
           {profile.role === "athlete" && !forAdmin && (
             <Link href="/presenze" className="font-medium underline">Vai alle presenze</Link>

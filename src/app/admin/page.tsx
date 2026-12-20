@@ -296,7 +296,7 @@ function FilterChip({ href, active, label }: { href: string; active: boolean; la
   return (
     <Link
       href={href}
-      className={`rounded-full border px-3 py-1 ${active ? "border-green-700 bg-green-700 text-white" : "border-stone-300 bg-white"}`}
+      className={`rounded-full border px-3 py-1 ${active ? "border-brand-700 bg-brand-700 text-white" : "border-stone-300 bg-white"}`}
     >
       {label}
     </Link>

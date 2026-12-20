@@ -12,7 +12,7 @@ import { ConfirmButton } from "@/components/confirm-button";
 export default function UtentePage({ params }: PageProps<"/admin/utenti/[id]">) {
   return (
     <div className="mx-auto max-w-3xl space-y-4">
-      <Link href="/admin/utenti" className="text-sm text-green-800 underline">← Utenti</Link>
+      <Link href="/admin/utenti" className="text-sm text-brand-800 underline">← Utenti</Link>
       <Suspense fallback={<p className="text-stone-500">Caricamento…</p>}>
         <Content params={params} />
       </Suspense>

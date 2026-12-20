@@ -93,7 +93,7 @@ export function Editor({
   const status = !publishedAt
     ? { text: "Bozza, non pubblicato", cls: "bg-stone-200 text-stone-800" }
     : upToDate
-      ? { text: `Pubblicato ${formatDeadline(publishedAt)}`, cls: "bg-green-100 text-green-900" }
+      ? { text: `Pubblicato ${formatDeadline(publishedAt)}`, cls: "bg-brand-100 text-brand-900" }
       : { text: "Pubblicato, con modifiche non ancora pubblicate", cls: "bg-amber-100 text-amber-900" };
 
   return (
@@ -154,7 +154,7 @@ export function Editor({
       {message && (
         <div
           className={`sticky top-2 z-20 flex items-start justify-between gap-2 rounded-lg p-3 text-sm shadow ${
-            message.kind === "error" ? "bg-red-50 text-red-800" : "bg-green-50 text-green-900"
+            message.kind === "error" ? "bg-red-50 text-red-800" : "bg-brand-50 text-brand-900"
           }`}
         >
           <span>{message.text}</span>
@@ -179,7 +179,7 @@ export function Editor({
       {courts.length === 0 ? (
         <div className="card text-sm">
           Prima di comporre l&apos;orario aggiungi i tuoi campi in{" "}
-          <Link href="/admin/campi" className="font-medium text-green-800 underline">Campi</Link>.
+          <Link href="/admin/campi" className="font-medium text-brand-800 underline">Campi</Link>.
         </div>
       ) : (
         <div className={`grid gap-4 ${readOnly ? "" : "lg:grid-cols-[280px_1fr]"}`}>
@@ -195,7 +195,7 @@ export function Editor({
 
           <div className="min-w-0 space-y-3">
             {selectedAthlete && (
-              <div className="sticky top-2 z-10 flex items-center justify-between gap-2 rounded-lg bg-green-800 px-3 py-2 text-sm text-white shadow">
+              <div className="sticky top-2 z-10 flex items-center justify-between gap-2 rounded-lg bg-brand-800 px-3 py-2 text-sm text-white shadow">
                 <span>
                   <strong>{selectedAthlete.name}</strong> selezionato: tocca &quot;＋ Aggiungi&quot; su una sessione
                 </span>
@@ -335,7 +335,7 @@ function Pool({
                       onClick={() => onSelect(a.id)}
                       className={`w-full rounded-lg border px-2 py-1.5 text-left text-sm ${
                         selected === a.id
-                          ? "border-green-800 bg-green-800 text-white"
+                          ? "border-brand-800 bg-brand-800 text-white"
                           : n > 0
                             ? "border-stone-200 bg-stone-50 text-stone-500"
                             : "border-stone-300 bg-white"
@@ -376,7 +376,7 @@ function Pool({
                 type="button"
                 onClick={() => onSelect(a.id)}
                 className={`w-full rounded-lg border px-2 py-1 text-left text-sm ${
-                  selected === a.id ? "border-green-800 bg-green-800 text-white" : "border-dashed border-stone-300"
+                  selected === a.id ? "border-brand-800 bg-brand-800 text-white" : "border-dashed border-stone-300"
                 }`}
               >
                 {a.name} <span className="text-xs opacity-75">{a.ranking}</span>
@@ -565,7 +565,7 @@ function SessionCard({
         </ul>
         {!readOnly && selected && !s.athletes.includes(selected.id) && (
           <button
-            className="mt-1 w-full rounded-lg border border-dashed border-green-700 py-1 text-xs font-medium text-green-800 hover:bg-green-50"
+            className="mt-1 w-full rounded-lg border border-dashed border-brand-700 py-1 text-xs font-medium text-brand-800 hover:bg-brand-50"
             disabled={pending}
             onClick={() => run(() => assignAthlete(s.id, selected.id, true))}
           >

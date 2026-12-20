@@ -42,7 +42,7 @@ export function NavMenu({
           </Link>
         ))}
         <form action={signOut}>
-          <button className="rounded-md bg-green-900/60 px-2 py-1 hover:bg-green-900">
+          <button className="rounded-md bg-brand-900/60 px-2 py-1 hover:bg-brand-900">
             Esci
           </button>
         </form>
@@ -55,7 +55,7 @@ export function NavMenu({
           onClick={() => setOpen((o) => !o)}
           aria-expanded={open}
           aria-label={open ? "Chiudi menu" : "Apri menu"}
-          className="flex items-center gap-2 rounded-md bg-green-900/60 px-3 py-1.5 text-sm"
+          className="flex items-center gap-2 rounded-md bg-brand-900/60 px-3 py-1.5 text-sm"
         >
           {current && <span>{current.label}</span>}
           <span className="text-lg leading-none">{open ? "✕" : "☰"}</span>
@@ -68,7 +68,7 @@ export function NavMenu({
               onClick={() => setOpen(false)}
               aria-hidden
             />
-            <nav className="absolute inset-x-0 top-full z-50 border-t border-green-700 bg-green-800 shadow-lg">
+            <nav className="absolute inset-x-0 top-full z-50 border-t border-brand-700 bg-brand-800 shadow-lg">
               <ul className="mx-auto max-w-3xl px-2 py-2">
                 {links.map((l) => (
                   <li key={l.href}>
@@ -77,17 +77,17 @@ export function NavMenu({
                       onClick={() => setOpen(false)}
                       className={`block rounded-md px-3 py-3 text-base ${
                         isActive(pathname, l.href, links)
-                          ? "bg-green-900 font-semibold"
-                          : "hover:bg-green-700"
+                          ? "bg-brand-900 font-semibold"
+                          : "hover:bg-brand-700"
                       }`}
                     >
                       {l.label}
                     </Link>
                   </li>
                 ))}
-                <li className="mt-1 border-t border-green-700 pt-2">
+                <li className="mt-1 border-t border-brand-700 pt-2">
                   <form action={signOut}>
-                    <button className="block w-full rounded-md px-3 py-3 text-left text-base text-green-100 hover:bg-green-700">
+                    <button className="block w-full rounded-md px-3 py-3 text-left text-base text-brand-100 hover:bg-brand-700">
                       Esci
                     </button>
                   </form>

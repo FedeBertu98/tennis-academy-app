@@ -6,7 +6,7 @@ import { CreateUserForm } from "../admin-forms";
 export default function NuovoUtentePage() {
   return (
     <div className="mx-auto max-w-3xl space-y-4">
-      <Link href="/admin/utenti" className="text-sm text-green-800 underline">← Utenti</Link>
+      <Link href="/admin/utenti" className="text-sm text-brand-800 underline">← Utenti</Link>
       <h1 className="text-xl font-semibold">Nuovo utente</h1>
       <p className="text-sm text-stone-600">
         L&apos;account è subito attivo, senza email di conferma. Comunica all&apos;utente email e password

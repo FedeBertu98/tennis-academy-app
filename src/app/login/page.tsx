@@ -69,13 +69,13 @@ export default function LoginPage() {
         </div>
 
         {state.error && <p className="text-sm text-red-700">{state.error}</p>}
-        {state.message && <p className="text-sm text-green-800">{state.message}</p>}
+        {state.message && <p className="text-sm text-brand-800">{state.message}</p>}
 
         <button className="btn w-full" disabled={pending}>
           {pending ? "Attendi…" : mode === "login" ? "Accedi" : "Crea account"}
         </button>
         {mode === "login" && (
-          <Link href="/password-dimenticata" className="block text-center text-sm text-green-800 underline">
+          <Link href="/password-dimenticata" className="block text-center text-sm text-brand-800 underline">
             Password dimenticata?
           </Link>
         )}

@@ -21,7 +21,7 @@ export function PasswordForm({ title = "Cambia password", afterOk }: { title?: s
       </div>
       {state.error && <p className="text-sm text-red-700">{state.error}</p>}
       {state.ok && (
-        <p className="text-sm text-green-800">
+        <p className="text-sm text-brand-800">
           Password aggiornata ✓{" "}
           {afterOk && <Link href="/" className="font-medium underline">Vai all&apos;app</Link>}
         </p>

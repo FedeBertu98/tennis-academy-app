@@ -20,7 +20,7 @@ async function Content({ searchParams }: Pick<PageProps<"/profilo">, "searchPara
   return (
     <>
       {sp.benvenuto && (
-        <p className="rounded-lg bg-green-50 p-3 text-sm text-green-900">
+        <p className="rounded-lg bg-brand-50 p-3 text-sm text-brand-900">
           Benvenuto! Completa i tuoi dati per iniziare a segnare le presenze.
         </p>
       )}

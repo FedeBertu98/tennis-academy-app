@@ -74,7 +74,7 @@ async function Content({ searchParams }: Pick<PageProps<"/orario">, "searchParam
             <Link
               key={d}
               href={`/orario?giorno=${d}`}
-              className={`rounded-full border px-3 py-1 capitalize ${d === day ? "border-green-700 bg-green-700 text-white" : "border-stone-300 bg-white"}`}
+              className={`rounded-full border px-3 py-1 capitalize ${d === day ? "border-brand-700 bg-brand-700 text-white" : "border-stone-300 bg-white"}`}
             >
               {formatDay(d, { weekday: "short", month: "short" })}
             </Link>
@@ -94,7 +94,7 @@ async function Content({ searchParams }: Pick<PageProps<"/orario">, "searchParam
           </div>
 
           {me.role !== "admin" && (
-            <section className="card border-green-300 bg-green-50 print:hidden">
+            <section className="card border-brand-300 bg-brand-50 print:hidden">
               <h2 className="mb-2 font-semibold">I miei allenamenti</h2>
               {mine.length === 0 ? (
                 <p className="text-sm text-stone-600">Oggi non sei in programma.</p>
@@ -158,7 +158,7 @@ function SessionBox({ s, meId, showTime }: { s: PublishedSession; meId: string; 
       {s.label && <div className="text-xs text-stone-600">{s.label}</div>}
       <ul>
         {s.athletes.map((a) => (
-          <li key={a.id} className={a.id === meId ? "font-semibold text-green-800" : ""}>
+          <li key={a.id} className={a.id === meId ? "font-semibold text-brand-800" : ""}>
             {a.name}
             {a.note && <span className="ml-1 text-xs text-stone-500">{a.note}</span>}
           </li>
