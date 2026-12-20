@@ -1,7 +1,8 @@
 import { Suspense } from "react";
 import { requireRole } from "@/lib/auth";
 import { createClient } from "@/lib/supabase/server";
-import { saveReminder, saveScheduleSettings, saveSettings, saveWeeklySlots } from "../actions";
+import { ReminderForm } from "./reminder-form";
+import { saveScheduleSettings, saveSettings, saveWeeklySlots } from "../actions";
 
 export default function ImpostazioniPage() {
   return (
@@ -91,37 +92,7 @@ async function Content() {
       </div>
     </form>
 
-    <form action={saveReminder} className="card space-y-4">
-      <div>
-        <h2 className="font-semibold">Promemoria automatico</h2>
-        <p className="text-sm text-stone-600">
-          Una notifica agli atleti quando manca il tempo indicato alla scadenza delle presenze di ogni giorno di
-          allenamento (arriva a chi ha attivato le notifiche).
-        </p>
-      </div>
-      <label className="flex items-center gap-2 text-sm">
-        <input type="checkbox" name="enabled" defaultChecked={data?.reminder_minutes != null} className="h-4 w-4" />
-        Attiva il promemoria
-      </label>
-      <div className="flex flex-wrap items-end gap-3 text-sm">
-        <div>
-          <label className="label" htmlFor="hours">Ore prima</label>
-          <input id="hours" name="hours" type="number" min={0} max={48} className="input w-24" defaultValue={Math.floor((data?.reminder_minutes ?? 120) / 60)} />
-        </div>
-        <div>
-          <label className="label" htmlFor="minutes">Minuti</label>
-          <select id="minutes" name="minutes" className="input w-24" defaultValue={String((data?.reminder_minutes ?? 120) % 60 - ((data?.reminder_minutes ?? 120) % 60) % 5)}>
-            {[0, 5, 10, 15, 20, 25, 30, 35, 40, 45, 50, 55].map((m) => <option key={m} value={m}>{m}</option>)}
-          </select>
-        </div>
-        <span className="pb-2 text-stone-600">dalla scadenza</span>
-      </div>
-      <label className="flex items-center gap-2 text-sm">
-        <input type="checkbox" name="only_missing" defaultChecked={data?.reminder_only_missing ?? true} className="h-4 w-4" />
-        Solo a chi non ha ancora segnato la presenza per quel giorno
-      </label>
-      <button className="btn">Salva promemoria</button>
-    </form>
+    <ReminderForm minutes={(data?.reminder_minutes as number | null) ?? null} onlyMissing={data?.reminder_only_missing ?? true} />
 
     <form action={saveScheduleSettings} className="card space-y-4">
       <div>

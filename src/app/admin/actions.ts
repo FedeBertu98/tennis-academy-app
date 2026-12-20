@@ -125,19 +125,29 @@ export async function saveWeeklySlots(formData: FormData) {
   revalidatePath("/presenze");
 }
 
-export async function saveReminder(formData: FormData) {
+export type ReminderState = { ok?: string; error?: string } | null;
+
+export async function saveReminder(_prev: ReminderState, formData: FormData): Promise<ReminderState> {
   const enabled = formData.get("enabled") === "on";
-  const hours = Number(formData.get("hours") ?? 0);
-  const mins = Number(formData.get("minutes") ?? 0);
+  const hours = Number(formData.get("hours") || 0);
+  const mins = Number(formData.get("minutes") || 0);
   const total = Math.round(hours * 60 + mins);
-  if (enabled && (!Number.isFinite(total) || total < 5 || total > 2880)) return;
+  if (enabled && (!Number.isFinite(total) || total < 5 || total > 2880))
+    return { error: "Scegli un anticipo tra 5 minuti e 48 ore." };
   const supabase = await createClient();
-  await supabase
+  const { data, error } = await supabase
     .from("settings")
     .update({
       reminder_minutes: enabled ? total : null,
       reminder_only_missing: formData.get("only_missing") === "on",
     })
-    .eq("id", 1);
+    .eq("id", 1)
+    .select("reminder_minutes");
+  if (error) return { error: `Non salvato: ${error.message}` };
+  if (!data?.length) return { error: "Non salvato: permesso negato." };
   revalidatePath("/admin/impostazioni");
+  if (!enabled) return { ok: "Promemoria disattivato" };
+  const h = Math.floor(total / 60);
+  const m = total % 60;
+  return { ok: `Salvato: ${h ? `${h} h ` : ""}${m ? `${m} min ` : ""}prima della scadenza` };
 }
