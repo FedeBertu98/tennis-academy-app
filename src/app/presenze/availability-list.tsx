@@ -2,7 +2,7 @@
 
 import { useCallback, useState, useTransition } from "react";
 import { savePreferences, setAvailability } from "./actions";
-import { formatDay, formatDeadline } from "@/lib/dates";
+import { addDays, formatDay, formatDeadline, todayISO } from "@/lib/dates";
 import { Countdown } from "@/components/countdown";
 import {
   SLOTS,
@@ -16,7 +16,7 @@ import {
   type TimePref,
 } from "@/lib/types";
 
-export type DayInfo = { day: string; deadline: string };
+export type DayInfo = { day: string; deadline: string; slots: Slot[] };
 
 const SLOT_LABEL: Record<Slot, string> = { mattina: "☀️ Mattina", pomeriggio: "🌇 Pomeriggio" };
 
@@ -33,11 +33,10 @@ export function AvailabilityList({
   return (
     <div className="space-y-3">
       {error && <p className="sticky top-2 z-10 rounded-lg bg-red-50 p-3 text-sm text-red-800 shadow">{error}</p>}
-      {days.map((d, i) => (
+      {days.map((d) => (
         <DayCard
           key={d.day}
           info={d}
-          index={i}
           entries={entries}
           setEntries={setEntries}
           setError={setError}
@@ -49,13 +48,11 @@ export function AvailabilityList({
 
 function DayCard({
   info,
-  index,
   entries,
   setEntries,
   setError,
 }: {
   info: DayInfo;
-  index: number;
   entries: Record<string, Preferences>;
   setEntries: React.Dispatch<React.SetStateAction<Record<string, Preferences>>>;
   setError: (e: string | null) => void;
@@ -94,8 +91,9 @@ function DayCard({
     <div className={`card space-y-3 ${closed ? "opacity-70" : ""}`}>
       <div className="flex flex-wrap items-baseline justify-between gap-2">
         <div className="font-medium capitalize">
-          {index === 0 ? "Oggi · " : index === 1 ? "Domani · " : ""}
+          {info.day === todayISO() ? "Oggi · " : info.day === addDays(todayISO(), 1) ? "Domani · " : ""}
           {formatDay(info.day)}
+          {info.slots.length === 1 && <span className="ml-1 text-xs font-normal text-stone-500">(solo {info.slots[0]})</span>}
         </div>
         <div className="text-right text-xs">
           <Countdown deadline={info.deadline} onExpire={onExpire} />
@@ -104,7 +102,7 @@ function DayCard({
       </div>
 
       <div className="flex gap-2">
-        {SLOTS.map((slot) => {
+        {info.slots.map((slot) => {
           const on = Boolean(entries[`${info.day}|${slot}`]);
           return (
             <button

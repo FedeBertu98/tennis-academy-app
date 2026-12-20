@@ -3,7 +3,7 @@ import { redirect } from "next/navigation";
 import { getCurrentProfile, isProfileComplete } from "@/lib/auth";
 import { createClient } from "@/lib/supabase/server";
 import { addDays, todayISO } from "@/lib/dates";
-import type { Preferences, Slot } from "@/lib/types";
+import { SLOTS, type Preferences, type Slot } from "@/lib/types";
 import { AvailabilityList, type DayInfo } from "./availability-list";
 import { PushToggle } from "@/components/push-toggle";
 
@@ -44,10 +44,9 @@ async function Content() {
       .lte("day", last),
   ]);
 
-  const days: DayInfo[] = ((deadlines ?? []) as { day: string; deadline_at: string }[]).map((d) => ({
-    day: d.day,
-    deadline: d.deadline_at,
-  }));
+  const days: DayInfo[] = ((deadlines ?? []) as { day: string; deadline_at: string; slots: Slot[] | null }[])
+    .map((d) => ({ day: d.day, deadline: d.deadline_at, slots: (d.slots ?? []).filter((s) => SLOTS.includes(s)) }))
+    .filter((d) => d.slots.length > 0);
 
   const entries: Record<string, Preferences> = {};
   for (const r of (rows ?? []) as (Preferences & { day: string; slot: Slot })[]) {
@@ -63,6 +62,9 @@ async function Content() {
   return (
     <>
       <PushToggle />
+      {days.length === 0 && (
+        <p className="card text-sm text-stone-600">Nei prossimi giorni non sono previsti allenamenti.</p>
+      )}
       <AvailabilityList days={days} initial={entries} />
     </>
   );

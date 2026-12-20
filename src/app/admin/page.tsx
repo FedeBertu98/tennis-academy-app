@@ -20,7 +20,7 @@ import {
 } from "@/lib/types";
 import { CopyButton } from "@/components/copy-button";
 import { Countdown } from "@/components/countdown";
-import { adminAddAvailability, adminRemoveAvailability, setDayDeadline } from "./actions";
+import { adminAddAvailability, adminRemoveAvailability, setDayDeadline, setDaySlots } from "./actions";
 
 type Athlete = Pick<Profile, "id" | "first_name" | "last_name" | "ranking_type" | "ranking_value" | "sex">;
 type Row = Preferences & { slot: Slot; profiles: Athlete };
@@ -61,7 +61,10 @@ async function Content({ searchParams }: Pick<PageProps<"/admin">, "searchParams
       : Promise.resolve({ data: [] as Athlete[] }),
   ]);
 
-  const deadline = (dl as { deadline_at: string; is_custom: boolean }[] | null)?.[0];
+  const deadline = (dl as { deadline_at: string; is_custom: boolean; slots: string[] | null }[] | null)?.[0];
+  const { data: td } = await supabase.from("training_days").select("slots").eq("day", day).maybeSingle();
+  const customSlots = td?.slots != null;
+  const daySlots = deadline?.slots ?? [];
   const allRows = data ?? [];
   const rows = allRows.filter(
     (r) => (!level || rankingGroup(r.profiles) === level) && (!sex || r.profiles.sex === sex),
@@ -112,7 +115,32 @@ async function Content({ searchParams }: Pick<PageProps<"/admin">, "searchParams
         <button className="btn-secondary py-1">Vai</button>
       </form>
 
-      {deadline && (
+      <div className="card flex flex-wrap items-center justify-between gap-3 text-sm">
+        <div>
+          Allenamenti:{" "}
+          <strong>
+            {daySlots.length === 0 ? "nessuno (giorno libero)" : daySlots.length === 2 ? "mattina e pomeriggio" : `solo ${daySlots[0]}`}
+          </strong>{" "}
+          <span className="text-xs text-stone-500">{customSlots ? "(eccezione per questo giorno)" : "(regola settimanale)"}</span>
+        </div>
+        {isAdmin && (
+          <form action={setDaySlots} className="flex flex-wrap items-center gap-3">
+            <input type="hidden" name="day" value={day} />
+            <label className="flex items-center gap-1">
+              <input type="checkbox" name="mattina" defaultChecked={daySlots.includes("mattina")} /> Mattina
+            </label>
+            <label className="flex items-center gap-1">
+              <input type="checkbox" name="pomeriggio" defaultChecked={daySlots.includes("pomeriggio")} /> Pomeriggio
+            </label>
+            <button className="btn-secondary py-1">Salva per questo giorno</button>
+            {customSlots && (
+              <button name="reset" value="1" className="text-xs text-stone-600 underline">Ripristina regola</button>
+            )}
+          </form>
+        )}
+      </div>
+
+      {deadline && daySlots.length > 0 && (
         <div className="card flex flex-wrap items-center justify-between gap-3 text-sm">
           <div>
             <div>

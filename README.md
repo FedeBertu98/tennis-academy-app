@@ -57,6 +57,13 @@ l'amministratore vede la lista dei disponibili e (dal passo 2) compone e pubblic
 - **Profilo**: ogni utente può cambiare la propria password. Il sesso è obbligatorio per gli atleti.
 - **Fasce standard** (Impostazioni): formato `09:00-11:00, 11:00-13:00, 14:00-15:30, …` (durate libere).
 
+## Giorni di allenamento
+
+- **Impostazioni → Giorni di allenamento**: per ogni giorno della settimana, mattina e/o pomeriggio.
+- **Disponibili**: eccezione per un singolo giorno (chiuso, solo mattina, solo pomeriggio).
+- Nei giorni/fasce senza allenamento gli atleti non vedono il giorno (niente conto alla rovescia)
+  e il database non accetta presenze.
+
 ## Aggiornare il database
 
 Su un'installazione esistente esegui nel SQL Editor, in ordine, i file in `supabase/migrations/`

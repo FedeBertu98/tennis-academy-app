@@ -1,7 +1,7 @@
 import { Suspense } from "react";
 import { requireRole } from "@/lib/auth";
 import { createClient } from "@/lib/supabase/server";
-import { saveScheduleSettings, saveSettings } from "../actions";
+import { saveScheduleSettings, saveSettings, saveWeeklySlots } from "../actions";
 
 export default function ImpostazioniPage() {
   return (
@@ -19,14 +19,53 @@ async function Content() {
   const supabase = await createClient();
   const { data } = await supabase
     .from("settings")
-    .select("deadline_time, days_before, standard_slots")
+    .select("deadline_time, days_before, standard_slots, weekly_slots")
     .eq("id", 1)
     .single();
   const time = (data?.deadline_time ?? "20:00").slice(0, 5);
   const before = data?.days_before ?? 1;
 
+  const weekly = (data?.weekly_slots as Record<string, string[]> | undefined) ?? {};
+  const DAYS = ["Lunedì", "Martedì", "Mercoledì", "Giovedì", "Venerdì", "Sabato", "Domenica"];
+
   return (
     <>
+    <form action={saveWeeklySlots} className="card space-y-4">
+      <div>
+        <h2 className="font-semibold">Giorni di allenamento</h2>
+        <p className="text-sm text-stone-600">
+          Nei giorni e nelle fasce non spuntate gli atleti non possono segnare la presenza e non compare il
+          conto alla rovescia. Per un singolo giorno (festività, eventi) puoi fare un&apos;eccezione dalla
+          pagina Disponibili.
+        </p>
+      </div>
+      <table className="text-sm">
+        <thead>
+          <tr className="text-left text-stone-500">
+            <th className="pr-6 font-medium" />
+            <th className="px-3 font-medium">Mattina</th>
+            <th className="px-3 font-medium">Pomeriggio</th>
+          </tr>
+        </thead>
+        <tbody>
+          {DAYS.map((name, i) => {
+            const d = String(i + 1);
+            return (
+              <tr key={d}>
+                <td className="py-1 pr-6">{name}</td>
+                {["mattina", "pomeriggio"].map((s) => (
+                  <td key={s} className="px-3 text-center">
+                    <input type="checkbox" name={`${d}-${s}`} defaultChecked={(weekly[d] ?? []).includes(s)} className="h-4 w-4" />
+                  </td>
+                ))}
+              </tr>
+            );
+          })}
+        </tbody>
+      </table>
+      <button className="btn">Salva giorni</button>
+    </form>
+
     <form action={saveSettings} className="card space-y-4">
       <div>
         <h2 className="font-semibold">Scadenza per comunicare la presenza</h2>

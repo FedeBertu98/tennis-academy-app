@@ -75,3 +75,30 @@ export async function saveScheduleSettings(formData: FormData) {
   await supabase.from("settings").update({ standard_slots: slots }).eq("id", 1);
   revalidatePath("/admin", "layout");
 }
+
+const ALL_SLOTS = ["mattina", "pomeriggio"];
+
+/** Fasce di allenamento per un giorno specifico (eccezione alla regola settimanale). */
+export async function setDaySlots(formData: FormData) {
+  const day = String(formData.get("day") ?? "");
+  if (!isISODate(day)) return;
+  const supabase = await createClient();
+  if (formData.get("reset") != null) {
+    await supabase.from("training_days").update({ slots: null }).eq("day", day);
+  } else {
+    const slots = ALL_SLOTS.filter((s) => formData.get(s) === "on");
+    await supabase.from("training_days").upsert({ day, slots }, { onConflict: "day" });
+  }
+  revalidatePath("/admin", "layout");
+  revalidatePath("/presenze");
+}
+
+/** Regola settimanale: quali fasce ci sono in ogni giorno della settimana. */
+export async function saveWeeklySlots(formData: FormData) {
+  const weekly: Record<string, string[]> = {};
+  for (let d = 1; d <= 7; d++) weekly[String(d)] = ALL_SLOTS.filter((s) => formData.get(`${d}-${s}`) === "on");
+  const supabase = await createClient();
+  await supabase.from("settings").update({ weekly_slots: weekly }).eq("id", 1);
+  revalidatePath("/admin", "layout");
+  revalidatePath("/presenze");
+}
