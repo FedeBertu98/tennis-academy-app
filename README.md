@@ -24,10 +24,28 @@ l'amministratore vede la lista dei disponibili e (dal passo 2) compone e pubblic
 - Permessi garantiti dal database (Row Level Security): un atleta vede e modifica solo i propri dati
   e non può cambiarsi il ruolo.
 
+## Passo 2: orario
+
+- **Campi** (admin): nome, superficie (terra rossa/cemento), ordine, attivo/non attivo.
+- **Orario** (admin): per ogni giorno crei le sessioni per campo (orari liberi, diversi da campo a campo),
+  tocchi un atleta nella lista dei disponibili e poi "＋ Aggiungi" sulla sessione; aggiungi gli allenatori.
+  Avvisi (non bloccanti) se una preferenza non è rispettata o l'atleta non aveva dato disponibilità;
+  blocchi se manca l'allenatore, se un atleta è in due sessioni sovrapposte o se due sessioni
+  si sovrappongono sullo stesso campo. Si può copiare la struttura da un altro giorno.
+  Le sessioni prima delle 14:00 contano come "mattina".
+- **Pubblica**: salva una "fotografia" dell'orario che atleti e allenatori vedono in **Orario**
+  (con "I miei allenamenti" e pulsante Stampa/PDF). Le modifiche successive restano in bozza
+  finché non premi "Pubblica aggiornamento".
+
+## Aggiornare il database
+
+Su un'installazione esistente esegui nel SQL Editor, in ordine, i file in `supabase/migrations/`
+non ancora applicati (es. `02-orario.sql`).
+
 ## Messa online (una volta sola)
 
 1. **Supabase** – crea un account gratuito su supabase.com e un nuovo progetto (regione EU).
-   - SQL Editor → incolla ed esegui `supabase/schema.sql`.
+   - SQL Editor → incolla ed esegui `supabase/schema.sql`, poi i file in `supabase/migrations/` in ordine.
    - Authentication → URL Configuration: imposta *Site URL* con l'indirizzo dell'app
      e aggiungi `https://TUO-INDIRIZZO/auth/callback` tra i *Redirect URLs*.
    - Project Settings → API: copia *Project URL* e *anon public key*.

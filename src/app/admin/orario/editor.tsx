@@ -1,0 +1,527 @@
+"use client";
+
+import { useMemo, useState, useTransition } from "react";
+import Link from "next/link";
+import { addDays, formatDay, formatDeadline } from "@/lib/dates";
+import { analyze, type DraftSession, type PoolAthlete } from "@/lib/schedule";
+import { SURFACE_LABEL, slotOf, timePrefText, type Court, type Slot } from "@/lib/types";
+import {
+  assignAthlete,
+  assignCoach,
+  copyStructure,
+  createSession,
+  deleteSession,
+  publishDay,
+  unpublishDay,
+  updateSession,
+} from "./actions";
+
+type Person = { id: string; name: string };
+type Result = { ok: true } | { error: string };
+
+const SURFACE_STYLE = {
+  terra_rossa: "bg-orange-700",
+  cemento: "bg-sky-700",
+} as const;
+
+function addMinutes(t: string, min: number) {
+  const [h, m] = t.split(":").map(Number);
+  const tot = Math.min(h * 60 + m + min, 23 * 60 + 59);
+  return `${String(Math.floor(tot / 60)).padStart(2, "0")}:${String(tot % 60).padStart(2, "0")}`;
+}
+
+export function Editor({
+  day,
+  courts,
+  sessions,
+  athletes,
+  coaches,
+  publishedAt,
+  upToDate,
+}: {
+  day: string;
+  courts: Court[];
+  sessions: DraftSession[];
+  athletes: PoolAthlete[];
+  coaches: Person[];
+  publishedAt: string | null;
+  upToDate: boolean;
+}) {
+  const [selected, setSelected] = useState<string | null>(null);
+  const [message, setMessage] = useState<{ kind: "error" | "ok"; text: string } | null>(null);
+  const [pending, startTransition] = useTransition();
+
+  const run = (fn: () => Promise<Result>, ok?: string) =>
+    startTransition(async () => {
+      const res = await fn();
+      if ("error" in res) setMessage({ kind: "error", text: res.error });
+      else if (ok) setMessage({ kind: "ok", text: ok });
+      else setMessage(null);
+    });
+
+  const courtMap = useMemo(() => new Map(courts.map((c) => [c.id, c])), [courts]);
+  const athleteMap = useMemo(() => new Map(athletes.map((a) => [a.id, a])), [athletes]);
+  const names = useMemo(
+    () => new Map([...athletes.map((a) => [a.id, a.name] as const), ...coaches.map((c) => [c.id, c.name] as const)]),
+    [athletes, coaches],
+  );
+  const issues = useMemo(() => analyze(sessions, courtMap, athleteMap, names), [sessions, courtMap, athleteMap, names]);
+  const warningCount = Object.values(issues.athleteWarnings).reduce((n, w) => n + w.length, 0);
+
+  // quante sessioni ha ogni atleta, per fascia
+  const assigned = useMemo(() => {
+    const m = new Map<string, Record<Slot, number>>();
+    for (const s of sessions)
+      for (const a of s.athletes) {
+        const r = m.get(a) ?? { mattina: 0, pomeriggio: 0 };
+        r[slotOf(s.start)]++;
+        m.set(a, r);
+      }
+    return m;
+  }, [sessions]);
+
+  const visibleCourts = courts.filter((c) => c.active || sessions.some((s) => s.court_id === c.id));
+  const selectedAthlete = selected ? athleteMap.get(selected) : null;
+  const status = !publishedAt
+    ? { text: "Bozza, non pubblicato", cls: "bg-stone-200 text-stone-800" }
+    : upToDate
+      ? { text: `Pubblicato ${formatDeadline(publishedAt)}`, cls: "bg-green-100 text-green-900" }
+      : { text: "Pubblicato, con modifiche non ancora pubblicate", cls: "bg-amber-100 text-amber-900" };
+
+  return (
+    <div className="space-y-4">
+      {/* Intestazione */}
+      <div className="flex items-center justify-between gap-2">
+        <Link href={`/admin/orario?giorno=${addDays(day, -1)}`} className="btn-secondary">←</Link>
+        <div className="text-center">
+          <h1 className="text-xl font-semibold capitalize">Orario · {formatDay(day)}</h1>
+          <span className={`mt-1 inline-block rounded-full px-2 py-0.5 text-xs ${status.cls}`}>{status.text}</span>
+        </div>
+        <Link href={`/admin/orario?giorno=${addDays(day, 1)}`} className="btn-secondary">→</Link>
+      </div>
+
+      <div className="flex flex-wrap items-center justify-center gap-2 text-sm">
+        <form action="/admin/orario" className="flex items-center gap-2">
+          <input type="date" name="giorno" defaultValue={day} className="input w-auto py-1" />
+          <button className="btn-secondary py-1">Vai</button>
+        </form>
+        <button
+          className="btn"
+          disabled={pending || sessions.length === 0 || issues.blocking.length > 0 || (Boolean(publishedAt) && upToDate)}
+          onClick={() => run(() => publishDay(day), "Orario pubblicato ✓")}
+          title={issues.blocking.length ? "Risolvi prima i problemi in rosso" : undefined}
+        >
+          {publishedAt ? "Pubblica aggiornamento" : "Pubblica orario"}
+        </button>
+        {publishedAt && (
+          <>
+            <Link href={`/orario?giorno=${day}`} className="btn-secondary">Vedi / stampa</Link>
+            <button
+              className="text-xs text-stone-600 underline"
+              disabled={pending}
+              onClick={() => {
+                if (confirm("Ritirare l'orario pubblicato? Atleti e allenatori non lo vedranno più.")) run(() => unpublishDay(day));
+              }}
+            >
+              Ritira
+            </button>
+          </>
+        )}
+      </div>
+
+      {message && (
+        <div
+          className={`sticky top-2 z-20 flex items-start justify-between gap-2 rounded-lg p-3 text-sm shadow ${
+            message.kind === "error" ? "bg-red-50 text-red-800" : "bg-green-50 text-green-900"
+          }`}
+        >
+          <span>{message.text}</span>
+          <button onClick={() => setMessage(null)} aria-label="Chiudi">×</button>
+        </div>
+      )}
+
+      {issues.blocking.length > 0 && (
+        <div className="rounded-lg border border-red-200 bg-red-50 p-3 text-sm text-red-900">
+          <div className="font-medium">Da sistemare prima di pubblicare:</div>
+          <ul className="ml-4 list-disc">
+            {issues.blocking.map((b, i) => <li key={i}>{b}</li>)}
+          </ul>
+        </div>
+      )}
+      {warningCount > 0 && (
+        <p className="text-center text-xs text-amber-800">
+          ⚠ {warningCount} preferenze non rispettate (non bloccano la pubblicazione)
+        </p>
+      )}
+
+      {courts.length === 0 ? (
+        <div className="card text-sm">
+          Prima di comporre l&apos;orario aggiungi i tuoi campi in{" "}
+          <Link href="/admin/campi" className="font-medium text-green-800 underline">Campi</Link>.
+        </div>
+      ) : (
+        <div className="grid gap-4 lg:grid-cols-[280px_1fr]">
+          {/* Atleti disponibili */}
+          <Pool
+            athletes={athletes}
+            assigned={assigned}
+            selected={selected}
+            onSelect={(id) => setSelected((cur) => (cur === id ? null : id))}
+          />
+
+          <div className="min-w-0 space-y-3">
+            {selectedAthlete && (
+              <div className="sticky top-2 z-10 flex items-center justify-between gap-2 rounded-lg bg-green-800 px-3 py-2 text-sm text-white shadow">
+                <span>
+                  <strong>{selectedAthlete.name}</strong> selezionato: tocca &quot;＋ Aggiungi&quot; su una sessione
+                </span>
+                <button className="underline" onClick={() => setSelected(null)}>Annulla</button>
+              </div>
+            )}
+
+            {sessions.length === 0 && <CopyStructure day={day} pending={pending} run={run} />}
+
+            <div className="flex gap-3 overflow-x-auto pb-2">
+              {visibleCourts.map((court) => {
+                const list = sessions.filter((s) => s.court_id === court.id).sort((a, b) => a.start.localeCompare(b.start));
+                return (
+                  <div key={court.id} className="w-64 shrink-0 space-y-2">
+                    <div className="flex items-center gap-2 rounded-lg bg-white px-3 py-2 shadow-sm">
+                      <span className={`h-3 w-3 rounded-full ${SURFACE_STYLE[court.surface]}`} />
+                      <span className="font-semibold">{court.name}</span>
+                      <span className="text-xs text-stone-500">{SURFACE_LABEL[court.surface]}</span>
+                    </div>
+                    {list.map((s) => (
+                      <SessionCard
+                        key={s.id}
+                        session={s}
+                        names={names}
+                        coaches={coaches}
+                        selected={selectedAthlete ?? null}
+                        warnings={issues.athleteWarnings}
+                        problems={issues.sessionProblems[s.id]}
+                        pending={pending}
+                        run={run}
+                      />
+                    ))}
+                    <NewSession
+                      defaultStart={list.length ? list[list.length - 1].end : "09:00"}
+                      onCreate={(start, end) => run(() => createSession(day, court.id, start, end))}
+                      pending={pending}
+                    />
+                  </div>
+                );
+              })}
+            </div>
+            {sessions.length > 0 && (
+              <details className="text-sm">
+                <summary className="cursor-pointer text-stone-600">Copia campi e orari da un altro giorno</summary>
+                <div className="mt-2"><CopyStructure day={day} pending={pending} run={run} /></div>
+              </details>
+            )}
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}
+
+function Pool({
+  athletes,
+  assigned,
+  selected,
+  onSelect,
+}: {
+  athletes: PoolAthlete[];
+  assigned: Map<string, Record<Slot, number>>;
+  selected: string | null;
+  onSelect: (id: string) => void;
+}) {
+  const [query, setQuery] = useState("");
+  const groups: { slot: Slot; list: PoolAthlete[] }[] = (["mattina", "pomeriggio"] as Slot[]).map((slot) => ({
+    slot,
+    list: athletes
+      .filter((a) => a.slots[slot])
+      .sort((a, b) => a.sortKey - b.sortKey || a.name.localeCompare(b.name, "it")),
+  }));
+  const others = athletes.filter(
+    (a) => !a.slots.mattina && !a.slots.pomeriggio && query && a.name.toLowerCase().includes(query.toLowerCase()),
+  );
+
+  return (
+    <aside className="card max-h-[80vh] space-y-4 overflow-y-auto lg:sticky lg:top-2">
+      {groups.map(({ slot, list }) => {
+        const todo = list.filter((a) => !(assigned.get(a.id)?.[slot])).length;
+        return (
+          <div key={slot}>
+            <h2 className="mb-2 text-sm font-semibold capitalize">
+              {slot} <span className="font-normal text-stone-500">({list.length}, da assegnare {todo})</span>
+            </h2>
+            {list.length === 0 && <p className="text-xs text-stone-500">Nessuno disponibile.</p>}
+            <ul className="space-y-1">
+              {list.map((a) => {
+                const p = a.slots[slot]!;
+                const n = assigned.get(a.id)?.[slot] ?? 0;
+                const time = timePrefText(p);
+                return (
+                  <li key={a.id}>
+                    <button
+                      type="button"
+                      onClick={() => onSelect(a.id)}
+                      className={`w-full rounded-lg border px-2 py-1.5 text-left text-sm ${
+                        selected === a.id
+                          ? "border-green-800 bg-green-800 text-white"
+                          : n > 0
+                            ? "border-stone-200 bg-stone-50 text-stone-500"
+                            : "border-stone-300 bg-white"
+                      }`}
+                    >
+                      <div className="flex items-center justify-between gap-1">
+                        <span className="truncate">{n > 0 ? "✓ " : ""}{a.name}</span>
+                        <span className="shrink-0 text-xs opacity-75">{a.ranking}</span>
+                      </div>
+                      {(p.surface !== "indifferente" || time || p.note) && (
+                        <div className="mt-0.5 truncate text-xs opacity-80">
+                          {p.surface !== "indifferente" && SURFACE_LABEL[p.surface]}
+                          {p.surface !== "indifferente" && time && " · "}
+                          {time && `⏰ ${time}`}
+                          {p.note && ` · “${p.note}”`}
+                        </div>
+                      )}
+                    </button>
+                  </li>
+                );
+              })}
+            </ul>
+          </div>
+        );
+      })}
+      <div>
+        <h2 className="mb-1 text-sm font-semibold">Altri atleti</h2>
+        <input
+          className="input py-1 text-sm"
+          placeholder="Cerca per aggiungere chi non ha segnato…"
+          value={query}
+          onChange={(e) => setQuery(e.target.value)}
+        />
+        <ul className="mt-1 space-y-1">
+          {others.slice(0, 8).map((a) => (
+            <li key={a.id}>
+              <button
+                type="button"
+                onClick={() => onSelect(a.id)}
+                className={`w-full rounded-lg border px-2 py-1 text-left text-sm ${
+                  selected === a.id ? "border-green-800 bg-green-800 text-white" : "border-dashed border-stone-300"
+                }`}
+              >
+                {a.name} <span className="text-xs opacity-75">{a.ranking}</span>
+              </button>
+            </li>
+          ))}
+        </ul>
+      </div>
+    </aside>
+  );
+}
+
+function SessionCard({
+  session: s,
+  names,
+  coaches,
+  selected,
+  warnings,
+  problems,
+  pending,
+  run,
+}: {
+  session: DraftSession;
+  names: Map<string, string>;
+  coaches: Person[];
+  selected: PoolAthlete | null;
+  warnings: Record<string, string[]>;
+  problems?: { blocking: string[]; warnings: string[] };
+  pending: boolean;
+  run: (fn: () => Promise<Result>, ok?: string) => void;
+}) {
+  const [editing, setEditing] = useState(false);
+  const [start, setStart] = useState(s.start);
+  const [end, setEnd] = useState(s.end);
+  const [label, setLabel] = useState(s.label ?? "");
+  const freeCoaches = coaches.filter((c) => !s.coaches.includes(c.id));
+  const hasBlocking = Boolean(problems?.blocking.length);
+
+  return (
+    <div className={`card space-y-2 p-3 text-sm ${hasBlocking ? "border-red-300" : ""}`}>
+      {editing ? (
+        <div className="space-y-2">
+          <div className="flex gap-1">
+            <input type="time" className="input py-1" value={start} onChange={(e) => setStart(e.target.value)} />
+            <input type="time" className="input py-1" value={end} onChange={(e) => setEnd(e.target.value)} />
+          </div>
+          <input className="input py-1" placeholder="Nota (es. Agonisti U14)" value={label} onChange={(e) => setLabel(e.target.value)} />
+          <div className="flex gap-2">
+            <button
+              className="btn py-1"
+              disabled={pending}
+              onClick={() => {
+                run(() => updateSession(s.id, start, end, label));
+                setEditing(false);
+              }}
+            >
+              Salva
+            </button>
+            <button className="btn-secondary py-1" onClick={() => setEditing(false)}>Annulla</button>
+            <button
+              className="ml-auto text-xs text-red-700 underline"
+              onClick={() => {
+                if (confirm("Eliminare questa sessione?")) run(() => deleteSession(s.id));
+              }}
+            >
+              Elimina
+            </button>
+          </div>
+        </div>
+      ) : (
+        <div className="flex items-start justify-between gap-2">
+          <div>
+            <div className="font-semibold tabular-nums">{s.start}–{s.end}</div>
+            {s.label && <div className="text-xs text-stone-600">{s.label}</div>}
+          </div>
+          <button className="text-xs text-stone-500 underline" onClick={() => setEditing(true)}>Modifica</button>
+        </div>
+      )}
+
+      {problems && (problems.blocking.length > 0 || problems.warnings.length > 0) && (
+        <ul className="space-y-0.5 text-xs">
+          {problems.blocking.map((p, i) => <li key={`b${i}`} className="text-red-700">⛔ {p}</li>)}
+          {problems.warnings.map((p, i) => <li key={`w${i}`} className="text-amber-800">⚠ {p}</li>)}
+        </ul>
+      )}
+
+      {/* Allenatori */}
+      <div>
+        <div className="text-xs font-medium text-stone-500">Allenatori</div>
+        <ul>
+          {s.coaches.map((c) => (
+            <li key={c} className="flex items-center justify-between">
+              <span>🧢 {names.get(c) ?? "?"}</span>
+              <button className="text-stone-400 hover:text-red-700" aria-label="Togli allenatore" onClick={() => run(() => assignCoach(s.id, c, false))}>×</button>
+            </li>
+          ))}
+        </ul>
+        {freeCoaches.length > 0 && (
+          <select
+            className="input mt-1 py-1 text-xs"
+            value=""
+            disabled={pending}
+            onChange={(e) => e.target.value && run(() => assignCoach(s.id, e.target.value, true))}
+          >
+            <option value="">＋ allenatore…</option>
+            {freeCoaches.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
+          </select>
+        )}
+      </div>
+
+      {/* Atleti */}
+      <div>
+        <div className="text-xs font-medium text-stone-500">Atleti ({s.athletes.length})</div>
+        <ul className="space-y-0.5">
+          {s.athletes.map((a) => {
+            const w = warnings[`${s.id}|${a}`];
+            return (
+              <li key={a}>
+                <div className="flex items-center justify-between">
+                  <span>{names.get(a) ?? "?"}{w && <span title={w.join("\n")}> ⚠</span>}</span>
+                  <button className="text-stone-400 hover:text-red-700" aria-label="Togli atleta" onClick={() => run(() => assignAthlete(s.id, a, false))}>×</button>
+                </div>
+                {w && <div className="text-xs text-amber-800">{w.join(" · ")}</div>}
+              </li>
+            );
+          })}
+        </ul>
+        {selected && !s.athletes.includes(selected.id) && (
+          <button
+            className="mt-1 w-full rounded-lg border border-dashed border-green-700 py-1 text-xs font-medium text-green-800 hover:bg-green-50"
+            disabled={pending}
+            onClick={() => run(() => assignAthlete(s.id, selected.id, true))}
+          >
+            ＋ Aggiungi {selected.name}
+          </button>
+        )}
+      </div>
+    </div>
+  );
+}
+
+function NewSession({
+  defaultStart,
+  onCreate,
+  pending,
+}: {
+  defaultStart: string;
+  onCreate: (start: string, end: string) => void;
+  pending: boolean;
+}) {
+  const [open, setOpen] = useState(false);
+  const [start, setStart] = useState(defaultStart);
+  const [end, setEnd] = useState(addMinutes(defaultStart, 90));
+  if (!open)
+    return (
+      <button
+        className="w-full rounded-lg border border-dashed border-stone-300 py-2 text-sm text-stone-600 hover:bg-white"
+        onClick={() => {
+          setStart(defaultStart);
+          setEnd(addMinutes(defaultStart, 90));
+          setOpen(true);
+        }}
+      >
+        ＋ Sessione
+      </button>
+    );
+  return (
+    <div className="card space-y-2 p-3 text-sm">
+      <div className="flex gap-1">
+        <input type="time" className="input py-1" value={start} onChange={(e) => setStart(e.target.value)} />
+        <input type="time" className="input py-1" value={end} onChange={(e) => setEnd(e.target.value)} />
+      </div>
+      <div className="flex gap-2">
+        <button
+          className="btn py-1"
+          disabled={pending}
+          onClick={() => {
+            onCreate(start, end);
+            setOpen(false);
+          }}
+        >
+          Crea
+        </button>
+        <button className="btn-secondary py-1" onClick={() => setOpen(false)}>Annulla</button>
+      </div>
+    </div>
+  );
+}
+
+function CopyStructure({
+  day,
+  pending,
+  run,
+}: {
+  day: string;
+  pending: boolean;
+  run: (fn: () => Promise<Result>, ok?: string) => void;
+}) {
+  const [from, setFrom] = useState(addDays(day, -7));
+  const [withCoaches, setWithCoaches] = useState(true);
+  return (
+    <div className="card flex flex-wrap items-center gap-2 text-sm">
+      <span>Copia campi e orari da</span>
+      <input type="date" className="input w-auto py-1" value={from} onChange={(e) => setFrom(e.target.value)} />
+      <label className="flex items-center gap-1">
+        <input type="checkbox" checked={withCoaches} onChange={(e) => setWithCoaches(e.target.checked)} /> con gli allenatori
+      </label>
+      <button className="btn-secondary py-1" disabled={pending} onClick={() => run(() => copyStructure(from, day, withCoaches), "Struttura copiata")}>
+        Copia
+      </button>
+    </div>
+  );
+}

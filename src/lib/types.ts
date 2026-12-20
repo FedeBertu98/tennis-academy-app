@@ -60,3 +60,32 @@ export function timePrefText(p: Pick<Preferences, "time_pref" | "time_from" | "t
       return null;
   }
 }
+
+export type CourtSurface = Exclude<Surface, "indifferente">;
+
+export type Court = {
+  id: number;
+  name: string;
+  surface: CourtSurface;
+  active: boolean;
+  sort_order: number;
+};
+
+/** Le sessioni che iniziano prima di quest'ora contano come "mattina". */
+export const MORNING_END = "14:00";
+
+export function slotOf(start: string): Slot {
+  return start.slice(0, 5) < MORNING_END ? "mattina" : "pomeriggio";
+}
+
+/** Orario pubblicato (fotografia salvata al momento della pubblicazione). */
+export type PublishedSession = {
+  id: number;
+  court: { id: number; name: string; surface: CourtSurface };
+  start: string;
+  end: string;
+  label: string | null;
+  athletes: { id: string; name: string }[];
+  coaches: { id: string; name: string }[];
+};
+export type PublishedSnapshot = { sessions: PublishedSession[] };

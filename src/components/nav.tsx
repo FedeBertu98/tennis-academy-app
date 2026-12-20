@@ -21,14 +21,20 @@ export async function Nav() {
     role === "admin"
       ? [
           { href: "/admin", label: "Disponibili" },
+          { href: "/admin/orario", label: "Orario" },
+          { href: "/admin/campi", label: "Campi" },
           { href: "/admin/utenti", label: "Utenti" },
           { href: "/admin/impostazioni", label: "Impostazioni" },
           { href: "/profilo", label: "Profilo" },
         ]
       : role === "coach"
-        ? [{ href: "/profilo", label: "Profilo" }]
+        ? [
+            { href: "/orario", label: "Orario" },
+            { href: "/profilo", label: "Profilo" },
+          ]
         : [
             { href: "/presenze", label: "Presenze" },
+            { href: "/orario", label: "Orario" },
             { href: "/profilo", label: "Profilo" },
           ];
 

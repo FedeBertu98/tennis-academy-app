@@ -1,0 +1,105 @@
+import { Suspense } from "react";
+import { requireRole } from "@/lib/auth";
+import { createClient } from "@/lib/supabase/server";
+import { isISODate, todayISO } from "@/lib/dates";
+import { rankingLabel, rankingSortKey } from "@/lib/ranking";
+import { fingerprint, type DraftSession, type PoolAthlete } from "@/lib/schedule";
+import type { Court, Preferences, Profile, PublishedSnapshot, Slot } from "@/lib/types";
+import { Editor } from "./editor";
+
+export default function OrarioAdminPage({ searchParams }: PageProps<"/admin/orario">) {
+  return (
+    <Suspense fallback={<p className="text-stone-500">Caricamento…</p>}>
+      <Content searchParams={searchParams} />
+    </Suspense>
+  );
+}
+
+type AthleteRow = Pick<Profile, "id" | "first_name" | "last_name" | "ranking_type" | "ranking_value">;
+
+async function Content({ searchParams }: Pick<PageProps<"/admin/orario">, "searchParams">) {
+  await requireRole("admin");
+  const sp = await searchParams;
+  const day = isISODate(sp.giorno) ? sp.giorno : todayISO();
+  const supabase = await createClient();
+
+  const [courtsRes, sessionsRes, availRes, athletesRes, coachesRes, dayRes] = await Promise.all([
+    supabase.from("courts").select("id, name, surface, active, sort_order").order("sort_order").order("id").returns<Court[]>(),
+    supabase
+      .from("sessions")
+      .select("id, court_id, start_time, end_time, label, session_athletes(athlete_id), session_coaches(coach_id)")
+      .eq("day", day)
+      .order("start_time"),
+    supabase
+      .from("availability")
+      .select("athlete_id, slot, surface, time_pref, time_from, time_to, note")
+      .eq("day", day),
+    supabase
+      .from("profiles")
+      .select("id, first_name, last_name, ranking_type, ranking_value")
+      .eq("role", "athlete")
+      .order("last_name")
+      .returns<AthleteRow[]>(),
+    supabase.from("profiles").select("id, first_name, last_name").in("role", ["coach", "admin"]).order("last_name"),
+    supabase.from("training_days").select("published_at, published_snapshot").eq("day", day).maybeSingle(),
+  ]);
+
+  const sessions: DraftSession[] = (sessionsRes.data ?? []).map((s) => ({
+    id: s.id,
+    court_id: s.court_id,
+    start: String(s.start_time).slice(0, 5),
+    end: String(s.end_time).slice(0, 5),
+    label: s.label,
+    athletes: ((s.session_athletes as { athlete_id: string }[]) ?? []).map((a) => a.athlete_id),
+    coaches: ((s.session_coaches as { coach_id: string }[]) ?? []).map((c) => c.coach_id),
+  }));
+
+  const athletes: PoolAthlete[] = (athletesRes.data ?? []).map((a) => ({
+    id: a.id,
+    name: `${a.last_name} ${a.first_name}`.trim(),
+    ranking: rankingLabel(a.ranking_type, a.ranking_value),
+    sortKey: rankingSortKey(a),
+    slots: {},
+  }));
+  const byId = new Map(athletes.map((a) => [a.id, a]));
+  for (const r of (availRes.data ?? []) as (Preferences & { athlete_id: string; slot: Slot })[]) {
+    const a = byId.get(r.athlete_id);
+    if (a)
+      a.slots[r.slot] = {
+        surface: r.surface,
+        time_pref: r.time_pref,
+        time_from: r.time_from,
+        time_to: r.time_to,
+        note: r.note,
+      };
+  }
+
+  const published = dayRes.data?.published_snapshot as PublishedSnapshot | null | undefined;
+  const draftFp = fingerprint(
+    sessions.map((s) => ({ court: s.court_id, start: s.start, end: s.end, label: s.label, athletes: s.athletes, coaches: s.coaches })),
+  );
+  const publishedFp = published
+    ? fingerprint(
+        published.sessions.map((s) => ({
+          court: s.court.id,
+          start: s.start,
+          end: s.end,
+          label: s.label,
+          athletes: s.athletes.map((a) => a.id),
+          coaches: s.coaches.map((c) => c.id),
+        })),
+      )
+    : null;
+
+  return (
+    <Editor
+      day={day}
+      courts={courtsRes.data ?? []}
+      sessions={sessions}
+      athletes={athletes}
+      coaches={(coachesRes.data ?? []).map((c) => ({ id: c.id, name: `${c.last_name} ${c.first_name}`.trim() }))}
+      publishedAt={dayRes.data?.published_at ?? null}
+      upToDate={publishedFp !== null && publishedFp === draftFp}
+    />
+  );
+}
