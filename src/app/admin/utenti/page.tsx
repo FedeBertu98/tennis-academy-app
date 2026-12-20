@@ -2,6 +2,7 @@ import { Suspense } from "react";
 import Link from "next/link";
 import { requireRole } from "@/lib/auth";
 import { createClient } from "@/lib/supabase/server";
+import { createAdminClient } from "@/lib/supabase/admin";
 import { rankingLabel } from "@/lib/ranking";
 import type { Profile, Role } from "@/lib/types";
 
@@ -12,6 +13,7 @@ export default function UtentiPage() {
         <div>
           <h1 className="text-xl font-semibold">Utenti</h1>
           <p className="text-sm text-stone-600">Tocca un nome per modificarne dati, classifica, ruolo o password.</p>
+          <p className="text-xs text-stone-500">🔔 notifiche attive · 🔕 notifiche non attive (non riceve promemoria né avvisi di pubblicazione)</p>
         </div>
         <Link href="/admin/utenti/nuovo" className="btn">＋ Nuovo utente</Link>
       </div>
@@ -31,6 +33,10 @@ async function Content() {
     .order("last_name")
     .returns<Profile[]>();
   const users = data ?? [];
+  // chi ha attivato le notifiche (lettura con chiave di servizio: ognuno vede solo le proprie)
+  const admin = createAdminClient();
+  const { data: subs } = admin ? await admin.from("push_subscriptions").select("user_id") : { data: null };
+  const withPush = subs ? new Set(subs.map((s) => s.user_id as string)) : null;
   const groups: { role: Role; title: string }[] = [
     { role: "athlete", title: "Atleti" },
     { role: "coach", title: "Allenatori" },
@@ -45,6 +51,11 @@ async function Content() {
           <section key={role} className="card">
             <h2 className="mb-2 font-semibold">
               {title} <span className="text-stone-500">({list.length})</span>
+              {withPush && list.length > 0 && (
+                <span className="ml-2 text-xs font-normal text-stone-500">
+                  🔔 {list.filter((u) => withPush.has(u.id)).length}/{list.length}
+                </span>
+              )}
             </h2>
             <ul className="divide-y divide-stone-100">
               {list.map((u) => (
@@ -58,6 +69,11 @@ async function Content() {
                       <div className="text-xs text-stone-500">{u.email}{u.phone ? ` · ${u.phone}` : ""}</div>
                     </div>
                     <div className="flex shrink-0 items-center gap-1 text-xs">
+                      {withPush && (
+                        <span title={withPush.has(u.id) ? "Notifiche attive" : "Notifiche non attive"}>
+                          {withPush.has(u.id) ? "🔔" : "🔕"}
+                        </span>
+                      )}
                       {u.sex && <span className="rounded bg-stone-100 px-1.5 py-0.5">{u.sex}</span>}
                       {role === "athlete" && (
                         <span className="rounded bg-stone-100 px-1.5 py-0.5">{rankingLabel(u.ranking_type, u.ranking_value)}</span>
