@@ -3,7 +3,8 @@
 import { revalidatePath } from "next/cache";
 import { createClient } from "@/lib/supabase/server";
 import { isISODate, romeLocalToDate } from "@/lib/dates";
-import { SLOTS, type Slot } from "@/lib/types";
+import { SLOTS, type Slot, type Surface, type TimePref } from "@/lib/types";
+import { parsePreferences } from "@/lib/preferences";
 
 /** Imposta (o rimuove, se vuoto) una scadenza personalizzata per un giorno. */
 export async function setDayDeadline(formData: FormData) {
@@ -22,17 +23,36 @@ export async function setDayDeadline(formData: FormData) {
   revalidatePath("/admin");
 }
 
-/** L'admin aggiunge un atleta a una sessione, anche dopo la scadenza. */
-export async function adminAddAvailability(formData: FormData) {
+/** L'admin aggiunge un atleta (o ne modifica le preferenze), anche dopo la scadenza. */
+export async function adminSaveAvailability(
+  _: { error?: string; ok?: boolean },
+  formData: FormData,
+): Promise<{ error?: string; ok?: boolean }> {
   const day = String(formData.get("day") ?? "");
   const slot = String(formData.get("slot") ?? "") as Slot;
   const athlete_id = String(formData.get("athlete_id") ?? "");
-  if (!isISODate(day) || !SLOTS.includes(slot) || !athlete_id) return;
+  if (!isISODate(day) || !SLOTS.includes(slot) || !athlete_id) return { error: "Scegli un atleta" };
+  const parsed = parsePreferences({
+    surface: String(formData.get("surface") ?? "indifferente") as Surface,
+    time_pref: String(formData.get("time_pref") ?? "nessuna") as TimePref,
+    time_from: String(formData.get("time_from") ?? "") || null,
+    time_to: String(formData.get("time_to") ?? "") || null,
+    note: String(formData.get("note") ?? ""),
+  });
+  if ("error" in parsed) return { error: parsed.error };
+
   const supabase = await createClient();
-  await supabase
+  const { data: existing } = await supabase
     .from("availability")
-    .upsert({ athlete_id, day, slot }, { onConflict: "athlete_id,day,slot", ignoreDuplicates: true });
-  revalidatePath("/admin");
+    .select("id")
+    .match({ athlete_id, day, slot })
+    .maybeSingle();
+  const { error } = existing
+    ? await supabase.from("availability").update(parsed.value).eq("id", existing.id)
+    : await supabase.from("availability").insert({ athlete_id, day, slot, ...parsed.value });
+  if (error) return { error: "Salvataggio non riuscito: " + error.message };
+  revalidatePath("/admin", "layout");
+  return { ok: true };
 }
 
 export async function adminRemoveAvailability(formData: FormData) {

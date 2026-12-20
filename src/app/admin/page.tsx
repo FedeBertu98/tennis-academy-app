@@ -20,7 +20,8 @@ import {
 } from "@/lib/types";
 import { CopyButton } from "@/components/copy-button";
 import { Countdown } from "@/components/countdown";
-import { adminAddAvailability, adminRemoveAvailability, setDayDeadline, setDaySlots } from "./actions";
+import { adminRemoveAvailability, setDayDeadline, setDaySlots } from "./actions";
+import { AdminAvailabilityForm, EditAvailability } from "./availability-form";
 
 type Athlete = Pick<Profile, "id" | "first_name" | "last_name" | "ranking_type" | "ranking_value" | "sex">;
 type Row = Preferences & { slot: Slot; profiles: Athlete };
@@ -248,6 +249,14 @@ async function Content({ searchParams }: Pick<PageProps<"/admin">, "searchParams
                             {r.note && <span className="text-stone-500">“{r.note}”</span>}
                           </div>
                         )}
+                        {isAdmin && (
+                          <EditAvailability
+                            day={day}
+                            slot={slot}
+                            athleteId={p.id}
+                            initial={{ surface: r.surface, time_pref: r.time_pref, time_from: r.time_from, time_to: r.time_to, note: r.note }}
+                          />
+                        )}
                       </li>
                     );
                   })}
@@ -255,19 +264,16 @@ async function Content({ searchParams }: Pick<PageProps<"/admin">, "searchParams
               )}
 
               {isAdmin && addable.length > 0 && (
-                <form action={adminAddAvailability} className="mt-3 flex gap-2 border-t border-stone-100 pt-3">
-                  <input type="hidden" name="day" value={day} />
-                  <input type="hidden" name="slot" value={slot} />
-                  <select name="athlete_id" className="input py-1 text-sm" required defaultValue="">
-                    <option value="" disabled>Aggiungi atleta…</option>
-                    {addable.map((a) => (
-                      <option key={a.id} value={a.id}>
-                        {a.last_name} {a.first_name} ({a.sex ? `${a.sex} · ` : ""}{rankingLabel(a.ranking_type, a.ranking_value)})
-                      </option>
-                    ))}
-                  </select>
-                  <button className="btn-secondary py-1">Aggiungi</button>
-                </form>
+                <div className="mt-3 border-t border-stone-100 pt-3">
+                  <AdminAvailabilityForm
+                    day={day}
+                    slot={slot}
+                    athletes={addable.map((a) => ({
+                      id: a.id,
+                      label: `${a.last_name} ${a.first_name} (${a.sex ? `${a.sex} · ` : ""}${rankingLabel(a.ranking_type, a.ranking_value)})`,
+                    }))}
+                  />
+                </div>
               )}
             </section>
           );
