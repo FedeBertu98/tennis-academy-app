@@ -1,5 +1,6 @@
 import "server-only";
 import * as webpush from "web-push";
+import { createECDH } from "node:crypto";
 import type { SupabaseClient } from "@supabase/supabase-js";
 
 type Supa = SupabaseClient;
@@ -9,8 +10,39 @@ export function configured() {
   const pub = process.env.NEXT_PUBLIC_VAPID_PUBLIC_KEY?.trim();
   const priv = process.env.VAPID_PRIVATE_KEY?.trim();
   if (!pub || !priv) return false;
-  webpush.setVapidDetails(process.env.VAPID_SUBJECT?.trim() || "mailto:noreply@example.com", pub, priv);
+  webpush.setVapidDetails(vapidSubject(), pub, priv);
   return true;
+}
+
+/**
+ * Apple rifiuta (BadJwtToken) un "subject" non valido: deve essere una vera email
+ * (mailto:nome@dominio.it) o un indirizzo https pubblico. Se quello impostato non va
+ * bene, usiamo l'indirizzo dell'app.
+ */
+function vapidSubject() {
+  const s = process.env.VAPID_SUBJECT?.trim().replace(/^mailto:\s+/i, "mailto:");
+  if (s && /^mailto:[^\s@]+@[^\s@]+\.[a-z]{2,}$/i.test(s) && !/example\.(com|org)$/i.test(s)) return s;
+  if (s && /^https:\/\/[^\s]+\.[a-z]{2,}/i.test(s) && !/localhost/i.test(s)) return s;
+  const host = process.env.VERCEL_PROJECT_PRODUCTION_URL?.trim();
+  return `https://${host || "tennis-academy-app-nine.vercel.app"}`;
+}
+
+/** Controlla che la chiave privata corrisponda a quella pubblica (errore tipico di copia-incolla). */
+export function vapidKeysMatch() {
+  const pub = process.env.NEXT_PUBLIC_VAPID_PUBLIC_KEY?.trim();
+  const priv = process.env.VAPID_PRIVATE_KEY?.trim();
+  if (!pub || !priv) return false;
+  try {
+    const ecdh = createECDH("prime256v1");
+    ecdh.setPrivateKey(Buffer.from(priv, "base64url"));
+    return ecdh.getPublicKey().toString("base64url") === pub.replace(/=+$/, "");
+  } catch {
+    return false;
+  }
+}
+
+export function vapidInfo() {
+  return { subject: vapidSubject(), chiavi_corrispondono: vapidKeysMatch() };
 }
 
 /** Avvisa atleti e allenatori presenti nell'orario pubblicato di un giorno. */

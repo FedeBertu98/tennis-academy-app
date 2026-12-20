@@ -1,6 +1,6 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { createAdminClient } from "@/lib/supabase/admin";
-import { configured, sendTo, type Target } from "@/lib/push";
+import { configured, sendTo, vapidInfo, type Target } from "@/lib/push";
 import { addDays, formatDay, todayISO } from "@/lib/dates";
 
 /**
@@ -80,5 +80,5 @@ export async function POST(request: NextRequest) {
   const next = ((days ?? []) as { day: string; deadline_at: string; slots: string[] | null }[])
     .filter((d) => (d.slots ?? []).length > 0 && new Date(d.deadline_at).getTime() > now)
     .map((d) => ({ day: d.day, scadenza: d.deadline_at, promemoria_da: new Date(new Date(d.deadline_at).getTime() - minutes * 60_000).toISOString() }))[0];
-  return NextResponse.json({ ok: true, minuti_prima: minutes, prossimo: next ?? null, results });
+  return NextResponse.json({ ok: true, vapid: vapidInfo(), minuti_prima: minutes, prossimo: next ?? null, results });
 }
