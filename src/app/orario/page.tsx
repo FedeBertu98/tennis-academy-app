@@ -99,18 +99,51 @@ async function Content({ searchParams }: Pick<PageProps<"/orario">, "searchParam
               {mine.length === 0 ? (
                 <p className="text-sm text-stone-600">Oggi non sei in programma.</p>
               ) : (
-                <ul className="space-y-1 text-sm">
-                  {mine.map((s) => (
-                    <li key={s.id} className="flex flex-wrap items-center gap-2">
-                      <strong className="tabular-nums">{s.start}–{s.end}</strong>
-                      <span className={`h-2.5 w-2.5 rounded-full ${DOT[s.court.surface]}`} />
-                      <span>{s.court.name}</span>
-                      {s.athletes.find((a) => a.id === me.id)?.note && (
-                        <span className="rounded bg-amber-100 px-1 text-xs">{s.athletes.find((a) => a.id === me.id)?.note}</span>
-                      )}
-                      <span className="text-stone-600">con {s.coaches.map((c) => c.name).join(", ")}</span>
-                    </li>
-                  ))}
+                <ul className="space-y-2 text-sm">
+                  {mine.map((s) => {
+                    const isCoach = s.coaches.some((c) => c.id === me.id);
+                    const myNote = s.athletes.find((a) => a.id === me.id)?.note;
+                    const others = s.athletes.filter((a) => a.id !== me.id);
+                    const otherCoaches = s.coaches.filter((c) => c.id !== me.id);
+                    return (
+                      <li key={s.id} className="rounded-lg bg-white p-2">
+                        <div className="flex flex-wrap items-center gap-2">
+                          <strong className="tabular-nums">{s.start}–{s.end}</strong>
+                          <span className={`h-2.5 w-2.5 rounded-full ${DOT[s.court.surface]}`} />
+                          <span>{s.court.name}</span>
+                          {myNote && <span className="rounded bg-amber-100 px-1 text-xs">{myNote}</span>}
+                          {s.label && <span className="text-xs text-stone-500">{s.label}</span>}
+                        </div>
+                        {isCoach ? (
+                          <div className="mt-1 text-stone-700">
+                            <span className="text-stone-500">Giocatori: </span>
+                            {s.athletes.length
+                              ? s.athletes.map((a, i) => (
+                                  <span key={a.id}>
+                                    {i > 0 && ", "}
+                                    {a.name}
+                                    {a.note && <span className="ml-1 rounded bg-amber-100 px-1 text-xs">{a.note}</span>}
+                                  </span>
+                                ))
+                              : "nessuno"}
+                          </div>
+                        ) : (
+                          others.length > 0 && (
+                            <div className="mt-1 text-stone-700">
+                              <span className="text-stone-500">Con: </span>
+                              {others.map((a) => a.name).join(", ")}
+                            </div>
+                          )
+                        )}
+                        {(isCoach ? otherCoaches : s.coaches).length > 0 && (
+                          <div className="text-stone-600">
+                            <span className="text-stone-500">{isCoach ? "Insieme a: " : "Allenatore: "}</span>
+                            {(isCoach ? otherCoaches : s.coaches).map((c) => c.name).join(", ")}
+                          </div>
+                        )}
+                      </li>
+                    );
+                  })}
                 </ul>
               )}
             </section>
