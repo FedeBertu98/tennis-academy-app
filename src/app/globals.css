@@ -17,3 +17,13 @@
     @apply mb-1 block text-sm font-medium text-stone-700;
   }
 }
+
+@page {
+  size: A4 landscape;
+  margin: 8mm;
+}
+@media print {
+  body {
+    background: white;
+  }
+}

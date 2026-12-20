@@ -2,6 +2,7 @@ import {
   SURFACE_LABEL,
   slotOf,
   timePrefText,
+  type SessionKind,
   type CourtSurface,
   type Preferences,
   type Slot,
@@ -9,11 +10,14 @@ import {
 
 export type DraftSession = {
   id: number;
+  kind: SessionKind;
   court_id: number;
   start: string; // HH:MM
   end: string;
   label: string | null;
   athletes: string[];
+  /** note per atleta: athleteId -> nota */
+  notes: Record<string, string>;
   coaches: string[];
 };
 
@@ -49,7 +53,7 @@ export function analyze(
   const fmt = (s: DraftSession) => `${courts.get(s.court_id)?.name ?? "Campo"} ${s.start}-${s.end}`;
 
   for (const s of sessions) {
-    if (s.coaches.length === 0) {
+    if (s.kind === "training" && s.coaches.length === 0) {
       prob(s.id).blocking.push("Manca l'allenatore");
       blocking.push(`${fmt(s)}: manca l'allenatore`);
     }
@@ -60,9 +64,11 @@ export function analyze(
     for (let j = i + 1; j < sessions.length; j++) {
       const a = sessions[i], b = sessions[j];
       if (a.court_id === b.court_id && overlaps(a, b)) {
-        prob(a.id).blocking.push(`Si sovrappone a ${b.start}-${b.end} sullo stesso campo`);
-        prob(b.id).blocking.push(`Si sovrappone a ${a.start}-${a.end} sullo stesso campo`);
-        blocking.push(`${fmt(a)} e ${fmt(b)} si sovrappongono sullo stesso campo`);
+        if (a.kind === "blocked" && b.kind === "blocked") continue;
+        const why = a.kind === "blocked" || b.kind === "blocked" ? "il campo è occupato" : "si sovrappongono sullo stesso campo";
+        prob(a.id).blocking.push(`In conflitto con ${b.start}-${b.end}: ${why}`);
+        prob(b.id).blocking.push(`In conflitto con ${a.start}-${a.end}: ${why}`);
+        blocking.push(`${fmt(a)} e ${fmt(b)}: ${why}`);
       }
     }
 
@@ -117,7 +123,15 @@ export function analyze(
 
 /** Rappresentazione normalizzata per confrontare bozza e versione pubblicata. */
 export function fingerprint(
-  sessions: { court: number; start: string; end: string; label: string | null; athletes: string[]; coaches: string[] }[],
+  sessions: {
+    kind: string;
+    court: number;
+    start: string;
+    end: string;
+    label: string | null;
+    athletes: string[]; // "id|nota"
+    coaches: string[];
+  }[],
 ) {
   return JSON.stringify(
     sessions

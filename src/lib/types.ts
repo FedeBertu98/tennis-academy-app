@@ -79,13 +79,16 @@ export function slotOf(start: string): Slot {
 }
 
 /** Orario pubblicato (fotografia salvata al momento della pubblicazione). */
+export type SessionKind = "training" | "blocked";
+
 export type PublishedSession = {
   id: number;
+  kind?: SessionKind;
   court: { id: number; name: string; surface: CourtSurface };
   start: string;
   end: string;
   label: string | null;
-  athletes: { id: string; name: string }[];
+  athletes: { id: string; name: string; note?: string | null }[];
   coaches: { id: string; name: string }[];
 };
 export type PublishedSnapshot = { sessions: PublishedSession[] };

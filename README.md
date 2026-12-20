@@ -37,6 +37,16 @@ l'amministratore vede la lista dei disponibili e (dal passo 2) compone e pubblic
   (con "I miei allenamenti" e pulsante Stampa/PDF). Le modifiche successive restano in bozza
   finché non premi "Pubblica aggiornamento".
 
+- **Campo occupato**: blocco viola su un campo in un orario (nessun allenatore richiesto).
+- **Nota per atleta** nella sessione (es. "h.10", "1H", "30min"), visibile nell'orario pubblicato.
+- **Fasce standard** (Impostazioni): orari di inizio e durata; il pulsante "＋ Fasce standard" le crea
+  su tutti i campi attivi, "Elimina sessioni vuote" toglie quelle rimaste senza atleti.
+- **Stampa**: tabella campi × orari divisa in mattina/pomeriggio, A4 orizzontale.
+- **Notifiche push**: atleti e allenatori attivano le notifiche da Presenze/Orario; alla pubblicazione
+  (o all'aggiornamento) ricevono un avviso. Su iPhone serve aggiungere l'app alla schermata Home.
+  Variabili d'ambiente su Vercel: `NEXT_PUBLIC_VAPID_PUBLIC_KEY` (Config), `VAPID_PRIVATE_KEY`
+  (Sensitive), `VAPID_SUBJECT` (es. `mailto:tua-email`). Chiavi: `npx web-push generate-vapid-keys`.
+
 ## Aggiornare il database
 
 Su un'installazione esistente esegui nel SQL Editor, in ordine, i file in `supabase/migrations/`

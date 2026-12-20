@@ -1,10 +1,11 @@
-import { Suspense } from "react";
+import { Fragment, Suspense } from "react";
 import Link from "next/link";
 import { getCurrentProfile } from "@/lib/auth";
 import { createClient } from "@/lib/supabase/server";
 import { addDays, formatDay, formatDeadline, isISODate, todayISO } from "@/lib/dates";
-import { SURFACE_LABEL, type PublishedSession, type PublishedSnapshot } from "@/lib/types";
+import { SURFACE_LABEL, slotOf, type PublishedSession, type PublishedSnapshot } from "@/lib/types";
 import { PrintButton } from "@/components/print-button";
+import { PushToggle } from "@/components/push-toggle";
 
 export default function OrarioPage({ searchParams }: PageProps<"/orario">) {
   return (
@@ -45,7 +46,9 @@ async function Content({ searchParams }: Pick<PageProps<"/orario">, "searchParam
   const sessions = snapshot?.sessions ?? [];
 
   const mine = sessions.filter(
-    (s) => s.athletes.some((a) => a.id === me.id) || s.coaches.some((c) => c.id === me.id),
+    (s) =>
+      s.kind !== "blocked" &&
+      (s.athletes.some((a) => a.id === me.id) || s.coaches.some((c) => c.id === me.id)),
   );
   const byCourt = new Map<number, { court: PublishedSession["court"]; list: PublishedSession[] }>();
   for (const s of sessions) {
@@ -62,6 +65,8 @@ async function Content({ searchParams }: Pick<PageProps<"/orario">, "searchParam
         <Link href={`/orario?giorno=${addDays(day, 1)}`} className="btn-secondary">→</Link>
       </div>
       <h1 className="hidden text-2xl font-bold capitalize print:block">Orario allenamenti · {formatDay(day)}</h1>
+
+      {me.role !== "admin" && <PushToggle />}
 
       {publishedDays.length > 0 && (
         <div className="flex flex-wrap justify-center gap-2 text-sm print:hidden">
@@ -100,6 +105,9 @@ async function Content({ searchParams }: Pick<PageProps<"/orario">, "searchParam
                       <strong className="tabular-nums">{s.start}–{s.end}</strong>
                       <span className={`h-2.5 w-2.5 rounded-full ${DOT[s.court.surface]}`} />
                       <span>{s.court.name}</span>
+                      {s.athletes.find((a) => a.id === me.id)?.note && (
+                        <span className="rounded bg-amber-100 px-1 text-xs">{s.athletes.find((a) => a.id === me.id)?.note}</span>
+                      )}
                       <span className="text-stone-600">con {s.coaches.map((c) => c.name).join(", ")}</span>
                     </li>
                   ))}
@@ -108,9 +116,11 @@ async function Content({ searchParams }: Pick<PageProps<"/orario">, "searchParam
             </section>
           )}
 
-          <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3 print:grid-cols-3 print:gap-2">
+          <ScheduleTable sessions={sessions} meId={me.id} />
+
+          <div className="grid gap-3 sm:grid-cols-2 md:hidden print:hidden">
             {[...byCourt.values()].map(({ court, list }) => (
-              <section key={court.id} className="card break-inside-avoid p-3 print:shadow-none">
+              <section key={court.id} className="card p-3">
                 <h2 className="mb-2 flex items-center gap-2 font-semibold">
                   <span className={`h-3 w-3 rounded-full ${DOT[court.surface]}`} />
                   {court.name}
@@ -118,20 +128,7 @@ async function Content({ searchParams }: Pick<PageProps<"/orario">, "searchParam
                 </h2>
                 <div className="space-y-2">
                   {list.map((s) => (
-                    <div key={s.id} className="rounded-lg bg-stone-50 p-2 text-sm">
-                      <div className="font-semibold tabular-nums">
-                        {s.start}–{s.end}
-                        {s.label && <span className="ml-1 font-normal text-stone-600">· {s.label}</span>}
-                      </div>
-                      <div className="text-xs text-stone-600">🧢 {s.coaches.map((c) => c.name).join(", ")}</div>
-                      <ul className="mt-1">
-                        {s.athletes.map((a) => (
-                          <li key={a.id} className={a.id === me.id ? "font-semibold text-green-800" : ""}>
-                            {a.name}
-                          </li>
-                        ))}
-                      </ul>
-                    </div>
+                    <SessionBox key={s.id} s={s} meId={me.id} showTime />
                   ))}
                 </div>
               </section>
@@ -139,6 +136,98 @@ async function Content({ searchParams }: Pick<PageProps<"/orario">, "searchParam
           </div>
         </>
       )}
+    </div>
+  );
+}
+
+function SessionBox({ s, meId, showTime }: { s: PublishedSession; meId: string; showTime?: boolean }) {
+  if (s.kind === "blocked")
+    return (
+      <div className="h-full rounded bg-fuchsia-200 p-1.5 text-xs text-fuchsia-900 print:bg-fuchsia-300">
+        {showTime && <span className="font-semibold">{s.start}–{s.end} · </span>}
+        Occupato{s.label ? ` · ${s.label}` : ""}
+      </div>
+    );
+  return (
+    <div className="rounded bg-stone-50 p-1.5 text-sm print:bg-transparent print:p-0 print:text-[10px]">
+      {showTime && (
+        <div className="font-semibold tabular-nums">
+          {s.start}–{s.end}
+        </div>
+      )}
+      {s.label && <div className="text-xs text-stone-600">{s.label}</div>}
+      <ul>
+        {s.athletes.map((a) => (
+          <li key={a.id} className={a.id === meId ? "font-semibold text-green-800" : ""}>
+            {a.name}
+            {a.note && <span className="ml-1 text-xs text-stone-500">{a.note}</span>}
+          </li>
+        ))}
+      </ul>
+      <div className="mt-1 text-xs font-semibold text-stone-700 print:text-[10px]">
+        {s.coaches.map((c) => c.name).join(", ")}
+      </div>
+    </div>
+  );
+}
+
+/** Tabella come il foglio cartaceo: campi in colonna, orari in riga, mattina e pomeriggio. */
+function ScheduleTable({ sessions, meId }: { sessions: PublishedSession[]; meId: string }) {
+  const courts = [...new Map(sessions.map((s) => [s.court.id, s.court])).values()];
+  const starts = [...new Set(sessions.map((s) => s.start))].sort();
+  const parts = [
+    { title: "Mattina", rows: starts.filter((t) => slotOf(t) === "mattina") },
+    { title: "Pomeriggio", rows: starts.filter((t) => slotOf(t) === "pomeriggio") },
+  ].filter((p) => p.rows.length);
+
+  return (
+    <div className="hidden overflow-x-auto md:block print:block">
+      <table className="w-full table-fixed border-collapse text-left text-sm print:text-[10px]">
+        <thead>
+          <tr>
+            <th className="w-16 border border-stone-200 bg-stone-100 p-1" />
+            {courts.map((c) => (
+              <th
+                key={c.id}
+                className={`border border-stone-200 p-1 text-center text-xs font-bold text-white ${
+                  c.surface === "terra_rossa" ? "bg-orange-500" : "bg-stone-400"
+                }`}
+              >
+                {c.name}
+              </th>
+            ))}
+          </tr>
+        </thead>
+        <tbody>
+          {parts.map((part) => (
+            <Fragment key={part.title}>
+              <tr>
+                <td colSpan={courts.length + 1} className="bg-yellow-200 p-1 text-center text-xs font-bold uppercase tracking-wide">
+                  {part.title}
+                </td>
+              </tr>
+              {part.rows.map((t) => (
+                <tr key={t} className="break-inside-avoid">
+                  <td className="border border-stone-200 p-1 align-top font-semibold tabular-nums text-red-700">{t}</td>
+                  {courts.map((c) => {
+                    const here = sessions.filter((s) => s.court.id === c.id && s.start === t);
+                    return (
+                      <td key={c.id} className="border border-stone-200 p-1 align-top">
+                        {here.map((s) => (
+                          <div key={s.id} className="space-y-0.5">
+                            {s.end && <div className="text-[10px] text-stone-400">fino {s.end}</div>}
+                            <SessionBox s={s} meId={meId} />
+                          </div>
+                        ))}
+                      </td>
+                    );
+                  })}
+                </tr>
+              ))}
+            </Fragment>
+          ))}
+        </tbody>
+      </table>
     </div>
   );
 }

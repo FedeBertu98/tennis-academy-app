@@ -10,14 +10,17 @@ import {
   assignCoach,
   copyStructure,
   createSession,
+  createStandardGrid,
+  deleteEmptySessions,
   deleteSession,
   publishDay,
+  setAthleteNote,
   unpublishDay,
   updateSession,
 } from "./actions";
 
 type Person = { id: string; name: string };
-type Result = { ok: true } | { error: string };
+type Result = { ok: true; info?: string } | { error: string };
 
 const SURFACE_STYLE = {
   terra_rossa: "bg-orange-700",
@@ -38,6 +41,8 @@ export function Editor({
   coaches,
   publishedAt,
   upToDate,
+  standardStarts,
+  sessionMinutes,
 }: {
   day: string;
   courts: Court[];
@@ -46,6 +51,8 @@ export function Editor({
   coaches: Person[];
   publishedAt: string | null;
   upToDate: boolean;
+  standardStarts: string[];
+  sessionMinutes: number;
 }) {
   const [selected, setSelected] = useState<string | null>(null);
   const [message, setMessage] = useState<{ kind: "error" | "ok"; text: string } | null>(null);
@@ -55,7 +62,7 @@ export function Editor({
     startTransition(async () => {
       const res = await fn();
       if ("error" in res) setMessage({ kind: "error", text: res.error });
-      else if (ok) setMessage({ kind: "ok", text: ok });
+      else if (res.info || ok) setMessage({ kind: "ok", text: res.info ?? ok! });
       else setMessage(null);
     });
 
@@ -73,6 +80,7 @@ export function Editor({
     const m = new Map<string, Record<Slot, number>>();
     for (const s of sessions)
       for (const a of s.athletes) {
+        if (s.kind !== "training") continue;
         const r = m.get(a) ?? { mattina: 0, pomeriggio: 0 };
         r[slotOf(s.start)]++;
         m.set(a, r);
@@ -107,7 +115,12 @@ export function Editor({
         </form>
         <button
           className="btn"
-          disabled={pending || sessions.length === 0 || issues.blocking.length > 0 || (Boolean(publishedAt) && upToDate)}
+          disabled={
+            pending ||
+            !sessions.some((s) => s.kind === "training") ||
+            issues.blocking.length > 0 ||
+            (Boolean(publishedAt) && upToDate)
+          }
           onClick={() => run(() => publishDay(day), "Orario pubblicato ✓")}
           title={issues.blocking.length ? "Risolvi prima i problemi in rosso" : undefined}
         >
@@ -179,6 +192,27 @@ export function Editor({
               </div>
             )}
 
+            <div className="flex flex-wrap items-center gap-2 text-sm">
+              <button
+                className="btn-secondary py-1"
+                disabled={pending}
+                onClick={() => run(() => createStandardGrid(day), "Fasce standard create")}
+                title={`Crea le sessioni delle ${standardStarts.join(", ")} (${sessionMinutes} min) su tutti i campi attivi`}
+              >
+                ＋ Fasce standard ({standardStarts.join(" · ")})
+              </button>
+              {sessions.some((s) => s.kind === "training" && s.athletes.length === 0) && (
+                <button
+                  className="btn-secondary py-1"
+                  disabled={pending}
+                  onClick={() => {
+                    if (confirm("Eliminare tutte le sessioni senza atleti?")) run(() => deleteEmptySessions(day), "Sessioni vuote eliminate");
+                  }}
+                >
+                  🧹 Elimina sessioni vuote
+                </button>
+              )}
+            </div>
             {sessions.length === 0 && <CopyStructure day={day} pending={pending} run={run} />}
 
             <div className="flex gap-3 overflow-x-auto pb-2">
@@ -205,8 +239,9 @@ export function Editor({
                       />
                     ))}
                     <NewSession
-                      defaultStart={list.length ? list[list.length - 1].end : "09:00"}
-                      onCreate={(start, end) => run(() => createSession(day, court.id, start, end))}
+                      defaultStart={list.length ? list[list.length - 1].end : (standardStarts[0] ?? "09:00")}
+                      minutes={sessionMinutes}
+                      onCreate={(start, end, kind) => run(() => createSession(day, court.id, start, end, kind))}
                       pending={pending}
                     />
                   </div>
@@ -349,6 +384,20 @@ function SessionCard({
   const [label, setLabel] = useState(s.label ?? "");
   const freeCoaches = coaches.filter((c) => !s.coaches.includes(c.id));
   const hasBlocking = Boolean(problems?.blocking.length);
+  const [noteFor, setNoteFor] = useState<string | null>(null);
+  const [noteText, setNoteText] = useState("");
+
+  if (s.kind === "blocked" && !editing)
+    return (
+      <div className="rounded-xl border border-fuchsia-300 bg-fuchsia-100 p-3 text-sm text-fuchsia-900">
+        <div className="flex items-center justify-between">
+          <span className="font-semibold tabular-nums">{s.start}–{s.end} · Occupato</span>
+          <button className="text-xs underline" onClick={() => setEditing(true)}>Modifica</button>
+        </div>
+        {s.label && <div className="text-xs">{s.label}</div>}
+        {problems?.blocking.map((p, i) => <div key={i} className="mt-1 text-xs text-red-700">⛔ {p}</div>)}
+      </div>
+    );
 
   return (
     <div className={`card space-y-2 p-3 text-sm ${hasBlocking ? "border-red-300" : ""}`}>
@@ -358,7 +407,12 @@ function SessionCard({
             <input type="time" className="input py-1" value={start} onChange={(e) => setStart(e.target.value)} />
             <input type="time" className="input py-1" value={end} onChange={(e) => setEnd(e.target.value)} />
           </div>
-          <input className="input py-1" placeholder="Nota (es. Agonisti U14)" value={label} onChange={(e) => setLabel(e.target.value)} />
+          <input
+            className="input py-1"
+            placeholder={s.kind === "blocked" ? "Motivo (facoltativo)" : "Nota (es. Agonisti U14)"}
+            value={label}
+            onChange={(e) => setLabel(e.target.value)}
+          />
           <div className="flex gap-2">
             <button
               className="btn py-1"
@@ -398,6 +452,8 @@ function SessionCard({
         </ul>
       )}
 
+      {s.kind === "training" && (
+      <>
       {/* Allenatori */}
       <div>
         <div className="text-xs font-medium text-stone-500">Allenatori</div>
@@ -430,10 +486,46 @@ function SessionCard({
             const w = warnings[`${s.id}|${a}`];
             return (
               <li key={a}>
-                <div className="flex items-center justify-between">
-                  <span>{names.get(a) ?? "?"}{w && <span title={w.join("\n")}> ⚠</span>}</span>
-                  <button className="text-stone-400 hover:text-red-700" aria-label="Togli atleta" onClick={() => run(() => assignAthlete(s.id, a, false))}>×</button>
+                <div className="flex items-center justify-between gap-1">
+                  <span>
+                    {names.get(a) ?? "?"}
+                    {s.notes[a] && <span className="ml-1 rounded bg-stone-100 px-1 text-xs">{s.notes[a]}</span>}
+                    {w && <span title={w.join("\n")}> ⚠</span>}
+                  </span>
+                  <span className="flex shrink-0 items-center gap-1">
+                    <button
+                      className="text-xs text-stone-400 hover:text-stone-700"
+                      title="Nota (es. h.10, 1H, 30min)"
+                      onClick={() => {
+                        setNoteFor(a);
+                        setNoteText(s.notes[a] ?? "");
+                      }}
+                    >
+                      ✎
+                    </button>
+                    <button className="text-stone-400 hover:text-red-700" aria-label="Togli atleta" onClick={() => run(() => assignAthlete(s.id, a, false))}>×</button>
+                  </span>
                 </div>
+                {noteFor === a && (
+                  <form
+                    className="mt-1 flex gap-1"
+                    onSubmit={(e) => {
+                      e.preventDefault();
+                      run(() => setAthleteNote(s.id, a, noteText));
+                      setNoteFor(null);
+                    }}
+                  >
+                    <input
+                      autoFocus
+                      className="input py-0.5 text-xs"
+                      maxLength={40}
+                      placeholder="es. h.10, 1H, 30min"
+                      value={noteText}
+                      onChange={(e) => setNoteText(e.target.value)}
+                    />
+                    <button className="btn-secondary px-2 py-0.5 text-xs">OK</button>
+                  </form>
+                )}
                 {w && <div className="text-xs text-amber-800">{w.join(" · ")}</div>}
               </li>
             );
@@ -449,37 +541,55 @@ function SessionCard({
           </button>
         )}
       </div>
+      </>
+      )}
     </div>
   );
 }
 
 function NewSession({
   defaultStart,
+  minutes,
   onCreate,
   pending,
 }: {
   defaultStart: string;
-  onCreate: (start: string, end: string) => void;
+  minutes: number;
+  onCreate: (start: string, end: string, kind: "training" | "blocked") => void;
   pending: boolean;
 }) {
   const [open, setOpen] = useState(false);
+  const [kind, setKind] = useState<"training" | "blocked">("training");
   const [start, setStart] = useState(defaultStart);
-  const [end, setEnd] = useState(addMinutes(defaultStart, 90));
+  const [end, setEnd] = useState(addMinutes(defaultStart, minutes));
   if (!open)
     return (
       <button
         className="w-full rounded-lg border border-dashed border-stone-300 py-2 text-sm text-stone-600 hover:bg-white"
         onClick={() => {
           setStart(defaultStart);
-          setEnd(addMinutes(defaultStart, 90));
+          setEnd(addMinutes(defaultStart, minutes));
+          setKind("training");
           setOpen(true);
         }}
       >
-        ＋ Sessione
+        ＋ Sessione / occupato
       </button>
     );
   return (
     <div className="card space-y-2 p-3 text-sm">
+      <div className="grid grid-cols-2 rounded-lg bg-stone-100 p-0.5 text-xs">
+        {(["training", "blocked"] as const).map((k) => (
+          <button
+            key={k}
+            type="button"
+            onClick={() => setKind(k)}
+            className={`rounded-md py-1 ${kind === k ? "bg-white font-medium shadow-sm" : "text-stone-600"}`}
+          >
+            {k === "training" ? "Sessione" : "Campo occupato"}
+          </button>
+        ))}
+      </div>
       <div className="flex gap-1">
         <input type="time" className="input py-1" value={start} onChange={(e) => setStart(e.target.value)} />
         <input type="time" className="input py-1" value={end} onChange={(e) => setEnd(e.target.value)} />
@@ -489,7 +599,7 @@ function NewSession({
           className="btn py-1"
           disabled={pending}
           onClick={() => {
-            onCreate(start, end);
+            onCreate(start, end, kind);
             setOpen(false);
           }}
         >

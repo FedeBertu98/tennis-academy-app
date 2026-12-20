@@ -54,3 +54,20 @@ export async function saveSettings(formData: FormData) {
   await supabase.from("settings").update({ deadline_time, days_before }).eq("id", 1);
   revalidatePath("/admin", "layout");
 }
+
+export async function saveScheduleSettings(formData: FormData) {
+  const starts = String(formData.get("standard_starts") ?? "")
+    .split(/[\s,;]+/)
+    .map((t) => t.trim().replace(".", ":"))
+    .filter(Boolean)
+    .map((t) => (/^\d:\d{2}$/.test(t) ? `0${t}` : t));
+  const minutes = Number(formData.get("session_minutes"));
+  if (!starts.length || starts.some((t) => !/^([01]\d|2[0-3]):[0-5]\d$/.test(t))) return;
+  if (!Number.isInteger(minutes) || minutes < 15 || minutes > 300) return;
+  const supabase = await createClient();
+  await supabase
+    .from("settings")
+    .update({ standard_starts: [...new Set(starts)].sort(), session_minutes: minutes })
+    .eq("id", 1);
+  revalidatePath("/admin", "layout");
+}

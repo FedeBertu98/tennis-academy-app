@@ -23,11 +23,11 @@ async function Content({ searchParams }: Pick<PageProps<"/admin/orario">, "searc
   const day = isISODate(sp.giorno) ? sp.giorno : todayISO();
   const supabase = await createClient();
 
-  const [courtsRes, sessionsRes, availRes, athletesRes, coachesRes, dayRes] = await Promise.all([
+  const [courtsRes, sessionsRes, availRes, athletesRes, coachesRes, dayRes, settingsRes] = await Promise.all([
     supabase.from("courts").select("id, name, surface, active, sort_order").order("sort_order").order("id").returns<Court[]>(),
     supabase
       .from("sessions")
-      .select("id, court_id, start_time, end_time, label, session_athletes(athlete_id), session_coaches(coach_id)")
+      .select("id, kind, court_id, start_time, end_time, label, session_athletes(athlete_id, note), session_coaches(coach_id)")
       .eq("day", day)
       .order("start_time"),
     supabase
@@ -42,15 +42,22 @@ async function Content({ searchParams }: Pick<PageProps<"/admin/orario">, "searc
       .returns<AthleteRow[]>(),
     supabase.from("profiles").select("id, first_name, last_name").in("role", ["coach", "admin"]).order("last_name"),
     supabase.from("training_days").select("published_at, published_snapshot").eq("day", day).maybeSingle(),
+    supabase.from("settings").select("standard_starts, session_minutes").eq("id", 1).maybeSingle(),
   ]);
 
   const sessions: DraftSession[] = (sessionsRes.data ?? []).map((s) => ({
     id: s.id,
+    kind: s.kind === "blocked" ? "blocked" : "training",
     court_id: s.court_id,
     start: String(s.start_time).slice(0, 5),
     end: String(s.end_time).slice(0, 5),
     label: s.label,
     athletes: ((s.session_athletes as { athlete_id: string }[]) ?? []).map((a) => a.athlete_id),
+    notes: Object.fromEntries(
+      ((s.session_athletes as { athlete_id: string; note: string | null }[]) ?? [])
+        .filter((a) => a.note)
+        .map((a) => [a.athlete_id, a.note as string]),
+    ),
     coaches: ((s.session_coaches as { coach_id: string }[]) ?? []).map((c) => c.coach_id),
   }));
 
@@ -76,16 +83,25 @@ async function Content({ searchParams }: Pick<PageProps<"/admin/orario">, "searc
 
   const published = dayRes.data?.published_snapshot as PublishedSnapshot | null | undefined;
   const draftFp = fingerprint(
-    sessions.map((s) => ({ court: s.court_id, start: s.start, end: s.end, label: s.label, athletes: s.athletes, coaches: s.coaches })),
+    sessions.map((s) => ({
+      kind: s.kind,
+      court: s.court_id,
+      start: s.start,
+      end: s.end,
+      label: s.label,
+      athletes: s.athletes.map((a) => `${a}|${s.notes[a] ?? ""}`),
+      coaches: s.coaches,
+    })),
   );
   const publishedFp = published
     ? fingerprint(
         published.sessions.map((s) => ({
+          kind: s.kind ?? "training",
           court: s.court.id,
           start: s.start,
           end: s.end,
           label: s.label,
-          athletes: s.athletes.map((a) => a.id),
+          athletes: s.athletes.map((a) => `${a.id}|${a.note ?? ""}`),
           coaches: s.coaches.map((c) => c.id),
         })),
       )
@@ -100,6 +116,8 @@ async function Content({ searchParams }: Pick<PageProps<"/admin/orario">, "searc
       coaches={(coachesRes.data ?? []).map((c) => ({ id: c.id, name: `${c.last_name} ${c.first_name}`.trim() }))}
       publishedAt={dayRes.data?.published_at ?? null}
       upToDate={publishedFp !== null && publishedFp === draftFp}
+      standardStarts={settingsRes.data?.standard_starts ?? ["09:00", "11:00", "14:00", "15:30", "17:00", "18:30"]}
+      sessionMinutes={settingsRes.data?.session_minutes ?? 90}
     />
   );
 }

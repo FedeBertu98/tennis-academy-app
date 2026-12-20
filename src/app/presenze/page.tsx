@@ -5,6 +5,7 @@ import { createClient } from "@/lib/supabase/server";
 import { addDays, todayISO } from "@/lib/dates";
 import type { Preferences, Slot } from "@/lib/types";
 import { AvailabilityList, type DayInfo } from "./availability-list";
+import { PushToggle } from "@/components/push-toggle";
 
 const DAYS_AHEAD = 14;
 
@@ -59,5 +60,10 @@ async function Content() {
     };
   }
 
-  return <AvailabilityList days={days} initial={entries} />;
+  return (
+    <>
+      <PushToggle />
+      <AvailabilityList days={days} initial={entries} />
+    </>
+  );
 }
