@@ -1,4 +1,6 @@
 import { NextResponse } from "next/server";
+import { cookies } from "next/headers";
+import { createClient } from "@/lib/supabase/server";
 
 // Pagina tecnica: verifica che l'app raggiunga Supabase. Non mostra la chiave.
 export async function GET() {
@@ -28,6 +30,23 @@ export async function GET() {
       out.errore = err.message;
       out.causa = err.cause ? `${err.cause.code ?? ""} ${err.cause.message ?? ""}`.trim() : null;
     }
+  }
+
+  // Sessione: c'è il cookie? Supabase riconosce l'utente? Il profilo si legge?
+  try {
+    const all = (await cookies()).getAll();
+    out.cookie_sessione = all.filter((c) => c.name.startsWith("sb-")).map((c) => `${c.name} (${c.value.length} car.)`);
+    const supabase = await createClient();
+    const { data: u, error: ue } = await supabase.auth.getUser();
+    out.utente = u.user ? u.user.email : null;
+    out.errore_utente = ue?.message ?? null;
+    if (u.user) {
+      const { data: p, error: pe } = await supabase.from("profiles").select("role, first_name").eq("id", u.user.id).maybeSingle();
+      out.profilo = p;
+      out.errore_profilo = pe?.message ?? null;
+    }
+  } catch (e) {
+    out.errore_sessione = (e as Error).message;
   }
 
   return NextResponse.json(out, { headers: { "Cache-Control": "no-store" } });
