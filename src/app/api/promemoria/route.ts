@@ -25,7 +25,8 @@ export async function POST(request: NextRequest) {
   if (!minutes) return NextResponse.json({ skipped: "promemoria disattivato" });
 
   const today = todayISO();
-  const { data: days } = await db.rpc("deadlines", { d_from: today, d_to: addDays(today, 7) });
+  const { data: days, error: daysErr } = await db.rpc("deadlines", { d_from: today, d_to: addDays(today, 7) });
+  if (daysErr) return NextResponse.json({ error: `scadenze: ${daysErr.message}` }, { status: 500 });
   const now = Date.now();
   const due = ((days ?? []) as { day: string; deadline_at: string; slots: string[] | null }[]).filter((d) => {
     const deadline = new Date(d.deadline_at).getTime();
@@ -36,7 +37,10 @@ export async function POST(request: NextRequest) {
   for (const d of due) {
     // già inviato per questo giorno?
     const { data: log } = await db.from("reminder_log").select("day").eq("day", d.day).maybeSingle();
-    if (log) continue;
+    if (log) {
+      results.push({ day: d.day, sent: -1 });
+      continue;
+    }
     // registra subito, così due chiamate ravvicinate non inviano due volte
     const { error: lockErr } = await db.from("reminder_log").insert({ day: d.day });
     if (lockErr) continue;
@@ -68,5 +72,8 @@ export async function POST(request: NextRequest) {
     await db.from("reminder_log").update({ sent }).eq("day", d.day);
     results.push({ day: d.day, sent });
   }
-  return NextResponse.json({ ok: true, results });
+  const next = ((days ?? []) as { day: string; deadline_at: string; slots: string[] | null }[])
+    .filter((d) => (d.slots ?? []).length > 0 && new Date(d.deadline_at).getTime() > now)
+    .map((d) => ({ day: d.day, scadenza: d.deadline_at, promemoria_da: new Date(new Date(d.deadline_at).getTime() - minutes * 60_000).toISOString() }))[0];
+  return NextResponse.json({ ok: true, minuti_prima: minutes, prossimo: next ?? null, results });
 }
