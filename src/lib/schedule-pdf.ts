@@ -57,11 +57,12 @@ function cellLines(list: PublishedSession[]): { lines: Line[]; blocked: boolean 
 /**
  * mode "grid": righe per orario di inizio (come il foglio cartaceo).
  * mode "stack": ogni campo è una colonna con gli allenamenti impilati, senza caselle vuote.
+ * mode "timeline": riferimento laterale ogni mezz'ora, caselle alte quanto la durata.
  */
 export async function schedulePdf(
   dayLabel: string,
   sessions: PublishedSession[],
-  { academy = "Galimberti Tennis Academy", mode = "grid" as "grid" | "stack" } = {},
+  { academy = "Galimberti Tennis Academy", mode = "grid" as "grid" | "stack" | "timeline" } = {},
 ) {
   const pdf = await PDFDocument.create();
   pdf.setTitle(`Orario ${dayLabel}`);
@@ -78,7 +79,7 @@ export async function schedulePdf(
     { title: "POMERIGGIO", rows: starts.filter((t) => slotOf(t) === "pomeriggio") },
   ].filter((p) => p.rows.length);
 
-  const timeW = mode === "stack" ? 0 : 44;
+  const timeW = mode === "stack" ? 0 : mode === "timeline" ? 36 : 44;
   const colW = courts.length ? (W - 2 * M - timeW) / courts.length : 0;
 
   // righe con le relative altezze, per capire se serve rimpicciolire
@@ -132,7 +133,8 @@ export async function schedulePdf(
   };
   drawHeader();
 
-  for (const r of layout.out) {
+  if (mode === "timeline") drawTimeline();
+  else for (const r of layout.out) {
     if (y - r.h < M + 12) {
       page = pdf.addPage([W, H]);
       drawHeader();
@@ -169,6 +171,89 @@ export async function schedulePdf(
       });
     }
     y -= r.h;
+  }
+
+  function drawTimeline() {
+    const toMin = (t: string) => Number(t.slice(0, 2)) * 60 + Number(t.slice(3, 5));
+    const fmt = (m: number) => `${String(Math.floor(m / 60)).padStart(2, "0")}:${String(m % 60).padStart(2, "0")}`;
+    const endOf = (x: PublishedSession) => (x.end ? toMin(x.end) : toMin(x.start) + 60);
+    const blocks = (["mattina", "pomeriggio"] as const)
+      .map((slot) => {
+        const list = sessions.filter((x) => slotOf(x.start) === slot);
+        if (!list.length) return null;
+        const from = Math.floor(Math.min(...list.map((x) => toMin(x.start))) / 30) * 30;
+        const to = Math.ceil(Math.max(...list.map(endOf)) / 30) * 30;
+        return { title: slot === "mattina" ? "MATTINA" : "POMERIGGIO", list, from, to, slots: (to - from) / 30 };
+      })
+      .filter((b) => b !== null);
+
+    // dimensione del testo e altezza di ogni mezz'ora, per stare in una pagina se possibile
+    let sz = 9;
+    let lh = 0;
+    let perSlot = 0;
+    const measure = () => {
+      lh = sz * 1.25;
+      perSlot = 14;
+      for (const b of blocks)
+        for (const x of b.list) {
+          const n = cellLines([x]).lines.length;
+          perSlot = Math.max(perSlot, (n * lh + 6) / Math.max(1, (endOf(x) - toMin(x.start)) / 30));
+        }
+      return blocks.reduce((a, b) => a + sz + 8 + b.slots * perSlot, 0);
+    };
+    while (measure() > avail && sz > 6.5) sz -= 0.5;
+    if (measure() > avail) {
+      // non ci sta neanche piccolo: comprimiamo le mezz'ore (alcune righe verranno troncate)
+      const fixed = blocks.reduce((a, b) => a + sz + 8, 0);
+      perSlot = (avail - fixed) / blocks.reduce((a, b) => a + b.slots, 0);
+    }
+
+    for (const b of blocks) {
+      const partH = sz + 8;
+      page.drawRectangle({ x: M, y: y - partH, width: W - 2 * M, height: partH, color: C.part });
+      const tw = bold.widthOfTextAtSize(b.title, sz);
+      page.drawText(b.title, { x: (W - tw) / 2, y: y - partH + 4.5, size: sz, font: bold, color: C.ink });
+      y -= partH;
+      const top = y;
+      const height = b.slots * perSlot;
+
+      // griglia ogni mezz'ora
+      for (let i = 0; i <= b.slots; i++) {
+        const gy = top - i * perSlot;
+        const m = b.from + i * 30;
+        const full = m % 60 === 0;
+        page.drawLine({ start: { x: M, y: gy }, end: { x: W - M, y: gy }, thickness: full ? 0.6 : 0.3, color: C.line, dashArray: full ? undefined : [2, 2] });
+        if (i < b.slots)
+          page.drawText(fmt(m), { x: M + 3, y: gy - sz - 2, size: full ? sz + 0.5 : sz - 0.5, font: full ? bold : font, color: full ? C.time : C.muted });
+      }
+      for (let i = 0; i <= courts.length; i++) {
+        const gx = M + timeW + i * colW;
+        page.drawLine({ start: { x: gx, y: top }, end: { x: gx, y: top - height }, thickness: 0.5, color: C.line });
+      }
+      page.drawLine({ start: { x: M, y: top }, end: { x: M, y: top - height }, thickness: 0.5, color: C.line });
+
+      // allenamenti
+      for (const x of b.list) {
+        const ci = courts.findIndex((c) => c.id === x.court.id);
+        const bx = M + timeW + ci * colW + 1.5;
+        const by1 = top - ((toMin(x.start) - b.from) / 30) * perSlot;
+        const by2 = top - ((endOf(x) - b.from) / 30) * perSlot;
+        const bh = by1 - by2;
+        const blocked = x.kind === "blocked";
+        page.drawRectangle({ x: bx, y: by2 + 1, width: colW - 3, height: bh - 2, color: blocked ? C.blocked : C.white, borderColor: blocked ? C.blockedText : C.hard, borderWidth: 0.6 });
+        const lines = cellLines([x]).lines;
+        if (blocked) lines.unshift({ text: x.end ? `${x.start} – ${x.end}` : x.start, bold: true, box: true });
+        const max = Math.max(1, Math.floor((bh - 4) / lh));
+        lines.slice(0, max).forEach((l, k) => {
+          const f = l.bold ? bold : font;
+          const ty = by1 - 2 - sz - k * lh;
+          if (l.box)
+            page.drawRectangle({ x: bx + 1, y: ty - sz * 0.32, width: colW - 5, height: sz * 1.32, color: C.timeBox, borderColor: C.timeBoxBorder, borderWidth: 0.5 });
+          page.drawText(fit(l.text, f, sz, colW - 8), { x: bx + 3, y: ty, size: sz, font: f, color: l.color ?? C.text });
+        });
+      }
+      y = top - height;
+    }
   }
 
   const pages = pdf.getPages();
