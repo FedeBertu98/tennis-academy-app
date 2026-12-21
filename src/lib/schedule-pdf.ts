@@ -204,7 +204,7 @@ export async function schedulePdf(
     while (measure() > avail && sz > 6.5) sz -= 0.5;
     if (measure() > avail) {
       // non ci sta neanche piccolo: comprimiamo le mezz'ore (alcune righe verranno troncate)
-      const fixed = blocks.reduce((a, b) => a + sz + 8, 0);
+      const fixed = blocks.length * (sz + 8);
       perSlot = (avail - fixed) / blocks.reduce((a, b) => a + b.slots, 0);
     }
 
