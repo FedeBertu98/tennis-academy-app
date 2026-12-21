@@ -15,6 +15,8 @@ const C = {
   blockedText: hex("#7a1f72"),
   time: hex("#a3241a"),
   white: rgb(1, 1, 1),
+  timeBox: hex("#f8efd3"),
+  timeBoxBorder: hex("#e3c374"),
 };
 
 // I font standard del PDF supportano solo l'alfabeto latino: togliamo emoji e simboli strani
@@ -33,7 +35,7 @@ function fit(text: string, font: PDFFont, size: number, width: number) {
   return t + "…";
 }
 
-type Line = { text: string; bold?: boolean; color?: ReturnType<typeof rgb> };
+type Line = { text: string; bold?: boolean; color?: ReturnType<typeof rgb>; box?: boolean };
 
 function cellLines(list: PublishedSession[]): { lines: Line[]; blocked: boolean } {
   const lines: Line[] = [];
@@ -44,7 +46,7 @@ function cellLines(list: PublishedSession[]): { lines: Line[]; blocked: boolean 
       lines.push({ text: `Occupato${s.label ? ` · ${s.label}` : ""}`, bold: true, color: C.blockedText });
       continue;
     }
-    if (s.end) lines.push({ text: `fino ${s.end}`, color: C.muted });
+    lines.push({ text: s.end ? `${s.start} – ${s.end}` : s.start, bold: true, box: true });
     if (s.label) lines.push({ text: s.label, color: C.muted });
     for (const a of s.athletes) lines.push({ text: a.note ? `${a.name}  (${a.note})` : a.name });
     if (s.coaches.length) lines.push({ text: s.coaches.map((c) => c.name).join(", "), bold: true });
@@ -131,6 +133,16 @@ export async function schedulePdf(dayLabel: string, sessions: PublishedSession[]
         page.drawRectangle({ x, y: y - r.h, width: colW, height: r.h, color: cell.blocked ? C.blocked : undefined, borderColor: C.line, borderWidth: 0.5 });
         cell.lines.forEach((l, k) => {
           const f = l.bold ? bold : font;
+          if (l.box)
+            page.drawRectangle({
+              x: x + 2,
+              y: y - 3 - size - k * layout.lh - size * 0.32,
+              width: colW - 4,
+              height: size * 1.32,
+              color: C.timeBox,
+              borderColor: C.timeBoxBorder,
+              borderWidth: 0.5,
+            });
           page.drawText(fit(l.text, f, size, colW - 6), { x: x + 3, y: y - 3 - size - k * layout.lh, size, font: f, color: l.color ?? C.text });
         });
       });
