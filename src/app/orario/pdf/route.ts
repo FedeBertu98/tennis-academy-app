@@ -23,7 +23,7 @@ export async function GET(request: NextRequest) {
   if (!snap?.sessions?.length) return new Response("orario non pubblicato", { status: 404 });
 
   const label = formatDay(day);
-  const bytes = await schedulePdf(label.charAt(0).toUpperCase() + label.slice(1), snap.sessions);
+  const bytes = await schedulePdf(label.charAt(0).toUpperCase() + label.slice(1), snap.sessions, { mode: "timeline" });
   return new Response(Buffer.from(bytes), {
     headers: {
       "Content-Type": "application/pdf",

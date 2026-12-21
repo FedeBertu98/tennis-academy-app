@@ -204,63 +204,91 @@ function SessionBox({ s, meId, showTime }: { s: PublishedSession; meId: string; 
   );
 }
 
-/** Tabella come il foglio cartaceo: campi in colonna, orari in riga, mattina e pomeriggio. */
+const toMin = (t: string) => Number(t.slice(0, 2)) * 60 + Number(t.slice(3, 5));
+const fmtMin = (m: number) => `${String(Math.floor(m / 60)).padStart(2, "0")}:${String(m % 60).padStart(2, "0")}`;
+const endMin = (s: PublishedSession) => (s.end ? toMin(s.end) : toMin(s.start) + 60);
+const ROW = 15; // minuti per riga della griglia
+
+/** Calendario: orari ogni mezz'ora a sinistra, ogni allenamento alto quanto dura. */
 function ScheduleTable({ sessions, meId }: { sessions: PublishedSession[]; meId: string }) {
   const courts = [...new Map(sessions.map((s) => [s.court.id, s.court])).values()];
-  const starts = [...new Set(sessions.map((s) => s.start))].sort();
-  const parts = [
-    { title: "Mattina", rows: starts.filter((t) => slotOf(t) === "mattina") },
-    { title: "Pomeriggio", rows: starts.filter((t) => slotOf(t) === "pomeriggio") },
-  ].filter((p) => p.rows.length);
+  const parts = (["mattina", "pomeriggio"] as const)
+    .map((slot) => {
+      const list = sessions.filter((s) => slotOf(s.start) === slot);
+      if (!list.length) return null;
+      const from = Math.floor(Math.min(...list.map((s) => toMin(s.start))) / 30) * 30;
+      const to = Math.ceil(Math.max(...list.map(endMin)) / 30) * 30;
+      return { title: slot === "mattina" ? "Mattina" : "Pomeriggio", list, from, to };
+    })
+    .filter((p) => p !== null);
 
   return (
-    <div className="hidden overflow-x-auto md:block print:block">
-      <table className="w-full table-fixed border-collapse text-left text-sm print:text-[10px]">
-        <thead>
-          <tr>
-            <th className="w-16 border border-stone-200 bg-stone-100 p-1" />
-            {courts.map((c) => (
-              <th
-                key={c.id}
-                className={`border border-stone-200 p-1 text-center text-xs font-bold text-white ${
-                  c.surface === "terra_rossa" ? "bg-orange-500" : "bg-stone-400"
-                }`}
-              >
-                {c.name}
-              </th>
-            ))}
-          </tr>
-        </thead>
-        <tbody>
-          {parts.map((part) => (
-            <Fragment key={part.title}>
-              <tr>
-                <td colSpan={courts.length + 1} className="bg-yellow-200 p-1 text-center text-xs font-bold uppercase tracking-wide">
-                  {part.title}
-                </td>
-              </tr>
-              {part.rows.map((t) => (
-                <tr key={t} className="break-inside-avoid">
-                  <td className="border border-stone-200 p-1 align-top font-semibold tabular-nums text-red-700">{t}</td>
-                  {courts.map((c) => {
-                    const here = sessions.filter((s) => s.court.id === c.id && s.start === t);
-                    return (
-                      <td key={c.id} className="border border-stone-200 p-1 align-top">
-                        {here.map((s) => (
-                          <div key={s.id} className="space-y-0.5">
-                            {s.end && <div className="text-[10px] text-stone-400">fino {s.end}</div>}
-                            <SessionBox s={s} meId={meId} />
-                          </div>
-                        ))}
-                      </td>
-                    );
-                  })}
-                </tr>
+    <div className="hidden space-y-3 md:block print:block">
+      {parts.map((p) => {
+        const rows = (p.to - p.from) / ROW;
+        const ticks = Array.from({ length: (p.to - p.from) / 30 }, (_, i) => p.from + i * 30);
+        return (
+          <section key={p.title} className="overflow-x-auto rounded-xl border border-[#e4e1d8] bg-white">
+            <div className="bg-gold-200 p-1 text-center text-xs font-bold uppercase tracking-wide text-brand-700">{p.title}</div>
+            <div
+              className="grid text-sm"
+              style={{
+                gridTemplateColumns: `3.5rem repeat(${courts.length}, minmax(7.5rem, 1fr))`,
+                gridTemplateRows: `auto repeat(${rows}, minmax(1.6rem, auto))`,
+              }}
+            >
+              <div className="bg-brand-700" />
+              {courts.map((c, i) => (
+                <div
+                  key={c.id}
+                  className={`p-1 text-center text-xs font-bold text-white ${c.surface === "terra_rossa" ? "bg-orange-500" : "bg-stone-400"}`}
+                  style={{ gridColumn: i + 2, gridRow: 1 }}
+                >
+                  {c.name}
+                </div>
               ))}
-            </Fragment>
-          ))}
-        </tbody>
-      </table>
+              {ticks.map((t) => {
+                const r = (t - p.from) / ROW + 2;
+                const full = t % 60 === 0;
+                return (
+                  <Fragment key={t}>
+                    <div
+                      className={`border-t px-1 pt-0.5 text-xs tabular-nums ${full ? "border-stone-300 font-bold text-red-700" : "border-dashed border-stone-200 text-stone-400"}`}
+                      style={{ gridColumn: 1, gridRow: `${r} / span 2` }}
+                    >
+                      {fmtMin(t)}
+                    </div>
+                    <div
+                      className={`border-t ${full ? "border-stone-300" : "border-dashed border-stone-200"}`}
+                      style={{ gridColumn: `2 / span ${courts.length}`, gridRow: `${r} / span 2` }}
+                    />
+                  </Fragment>
+                );
+              })}
+              {p.list.map((s) => {
+                const ci = courts.findIndex((c) => c.id === s.court.id);
+                const r1 = Math.round((toMin(s.start) - p.from) / ROW) + 2;
+                const span = Math.max(1, Math.round((endMin(s) - toMin(s.start)) / ROW));
+                return (
+                  <div
+                    key={s.id}
+                    className={`z-10 m-0.5 overflow-hidden rounded-md border ${s.kind === "blocked" ? "border-fuchsia-400 bg-fuchsia-200" : "border-stone-300 bg-white"}`}
+                    style={{ gridColumn: ci + 2, gridRow: `${r1} / span ${span}` }}
+                  >
+                    <div className="border-b border-gold-400 bg-gold-100 px-1.5 py-0.5 text-xs font-bold tabular-nums">
+                      {s.start}
+                      {s.end && `–${s.end}`}
+                    </div>
+                    <div className="p-1">
+                      <SessionBox s={s} meId={meId} />
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+          </section>
+        );
+      })}
     </div>
   );
 }
