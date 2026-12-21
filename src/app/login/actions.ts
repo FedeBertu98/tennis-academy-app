@@ -13,6 +13,7 @@ function translate(msg: string) {
   if (/already registered/i.test(msg)) return "Esiste già un account con questa email.";
   if (/password should be at least/i.test(msg))
     return "La password deve avere almeno 6 caratteri.";
+  if (/banned/i.test(msg)) return "Il tuo account è stato disattivato. Contatta l'academy.";
   return msg;
 }
 

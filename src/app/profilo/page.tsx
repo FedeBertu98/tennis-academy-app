@@ -2,6 +2,7 @@ import { Suspense } from "react";
 import { getCurrentProfile } from "@/lib/auth";
 import { ROLE_LABEL } from "@/lib/types";
 import { ProfileForm } from "./profile-form";
+import { PushToggle } from "@/components/push-toggle";
 import { PasswordForm } from "@/components/password-form";
 
 export default function ProfiloPage({ searchParams }: PageProps<"/profilo">) {
@@ -27,6 +28,7 @@ async function Content({ searchParams }: Pick<PageProps<"/profilo">, "searchPara
       <p className="text-sm text-stone-600">
         {profile.email} · {ROLE_LABEL[profile.role]}
       </p>
+      <PushToggle />
       <ProfileForm profile={profile} />
       <PasswordForm />
     </>

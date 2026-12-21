@@ -294,11 +294,11 @@ function Pool({
   const groups: { slot: Slot; list: PoolAthlete[] }[] = (["mattina", "pomeriggio"] as Slot[]).map((slot) => ({
     slot,
     list: athletes
-      .filter((a) => a.slots[slot])
+      .filter((a) => a.slots[slot] && !a.inactive)
       .sort((a, b) => a.sortKey - b.sortKey || a.name.localeCompare(b.name, "it")),
   }));
   const others = athletes.filter(
-    (a) => !a.slots.mattina && !a.slots.pomeriggio && query && a.name.toLowerCase().includes(query.toLowerCase()),
+    (a) => !a.inactive && !a.slots.mattina && !a.slots.pomeriggio && query && a.name.toLowerCase().includes(query.toLowerCase()),
   );
 
   return (

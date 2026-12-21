@@ -99,3 +99,17 @@ export async function adminDeleteUser(formData: FormData) {
   revalidatePath("/admin", "layout");
   redirect("/admin/utenti");
 }
+
+/** Attiva o disattiva un utente senza eliminarlo: da disattivato non può accedere. */
+export async function setUserActive(formData: FormData) {
+  const me = await requireRole("admin");
+  const admin = createAdminClient();
+  const id = String(formData.get("id") ?? "");
+  const active = formData.get("active") === "1";
+  if (!admin || !id || id === me.id) return;
+  // blocca/sblocca l'accesso
+  await admin.auth.admin.updateUserById(id, { ban_duration: active ? "none" : "876000h" });
+  await admin.from("profiles").update({ active }).eq("id", id);
+  if (!active) await admin.from("push_subscriptions").delete().eq("user_id", id);
+  revalidatePath("/admin", "layout");
+}

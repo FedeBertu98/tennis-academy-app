@@ -5,7 +5,8 @@ import { requireRole } from "@/lib/auth";
 import { createClient } from "@/lib/supabase/server";
 import { ROLE_LABEL, type Profile, type Role } from "@/lib/types";
 import { ProfileForm } from "@/app/profilo/profile-form";
-import { adminDeleteUser, adminUpdateProfile, changeRole } from "../actions";
+import { adminDeleteUser, adminUpdateProfile, changeRole, setUserActive } from "../actions";
+import { inactiveIds } from "@/lib/inactive";
 import { SetPasswordForm } from "../admin-forms";
 import { ConfirmButton } from "@/components/confirm-button";
 
@@ -30,13 +31,31 @@ async function Content({ params }: Pick<PageProps<"/admin/utenti/[id]">, "params
     .eq("id", id)
     .maybeSingle<Profile>();
   if (!u) notFound();
+  const inactive = (await inactiveIds(supabase)).has(u.id);
 
   return (
     <>
       <div>
         <h1 className="text-xl font-semibold">{u.last_name} {u.first_name}</h1>
         <p className="text-sm text-stone-600">{u.email}</p>
+        {inactive && (
+          <p className="mt-1 inline-block rounded bg-stone-200 px-2 py-0.5 text-xs font-semibold text-stone-700">Disattivato</p>
+        )}
       </div>
+
+      {u.id !== me.id && (
+        <form action={setUserActive} className="card space-y-2">
+          <h2 className="font-semibold">{inactive ? "Account disattivato" : "Account attivo"}</h2>
+          <p className="text-sm text-stone-600">
+            {inactive
+              ? "Non può accedere, non riceve notifiche e non compare tra gli atleti o gli allenatori da assegnare. Dati e storico restano salvati."
+              : "Disattivandolo non potrà più accedere, non riceverà notifiche e non comparirà tra gli atleti o gli allenatori da assegnare. Dati e storico restano salvati e puoi riattivarlo quando vuoi."}
+          </p>
+          <input type="hidden" name="id" value={u.id} />
+          <input type="hidden" name="active" value={inactive ? "1" : "0"} />
+          <button className={inactive ? "btn" : "btn-secondary"}>{inactive ? "Riattiva account" : "Disattiva account"}</button>
+        </form>
+      )}
 
       {u.id !== me.id && (
         <form action={changeRole} className="card flex flex-wrap items-center gap-2 text-sm">
@@ -62,7 +81,7 @@ async function Content({ params }: Pick<PageProps<"/admin/utenti/[id]">, "params
             può annullare.
           </p>
           <input type="hidden" name="id" value={u.id} />
-          <ConfirmButton message={`Eliminare definitivamente ${u.first_name} ${u.last_name}?`} className="btn bg-red-700 hover:bg-red-800">
+          <ConfirmButton message={`Eliminare definitivamente ${u.first_name} ${u.last_name}?`} className="btn bg-red-700 text-white hover:bg-red-800">
             Elimina account
           </ConfirmButton>
         </form>

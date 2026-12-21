@@ -66,7 +66,7 @@ async function Content({ searchParams }: Pick<PageProps<"/orario">, "searchParam
       </div>
       <h1 className="hidden text-2xl font-bold capitalize print:block">Orario allenamenti · {formatDay(day)}</h1>
 
-      {me.role !== "admin" && <PushToggle />}
+      <PushToggle />
 
       {publishedDays.length > 0 && (
         <div className="flex flex-wrap justify-center gap-2 text-sm print:hidden">

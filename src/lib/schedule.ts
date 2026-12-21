@@ -28,6 +28,7 @@ export type PoolAthlete = {
   sex: "M" | "F" | null;
   sortKey: number;
   slots: Partial<Record<Slot, Preferences>>;
+  inactive?: boolean;
 };
 
 const overlaps = (a: { start: string; end: string }, b: { start: string; end: string }) =>

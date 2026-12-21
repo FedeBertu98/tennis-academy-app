@@ -1,3 +1,4 @@
+import { inactiveIds } from "@/lib/inactive";
 import { Suspense } from "react";
 import Link from "next/link";
 import { requireRole } from "@/lib/auth";
@@ -65,6 +66,7 @@ async function Content({ searchParams }: Pick<PageProps<"/admin">, "searchParams
       : Promise.resolve({ data: [] as Athlete[] }),
   ]);
 
+  const off = await inactiveIds(supabase);
   const deadline = (dl as { deadline_at: string; is_custom: boolean; slots: string[] | null }[] | null)?.[0];
   const { data: td } = await supabase.from("training_days").select("slots").eq("day", day).maybeSingle();
   const customSlots = td?.slots != null;
@@ -197,7 +199,7 @@ async function Content({ searchParams }: Pick<PageProps<"/admin">, "searchParams
         {SLOTS.map((slot) => {
           const list = bySlot[slot];
           const inSlot = new Set(allRows.filter((r) => r.slot === slot).map((r) => r.profiles.id));
-          const addable = (athletes ?? []).filter((a) => !inSlot.has(a.id));
+          const addable = (athletes ?? []).filter((a) => !inSlot.has(a.id) && !off.has(a.id));
           return (
             <section key={slot} className="card">
               <div className="mb-3 flex items-center justify-between">

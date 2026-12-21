@@ -1,3 +1,4 @@
+import { inactiveIds } from "@/lib/inactive";
 import { Suspense } from "react";
 import { requireRole } from "@/lib/auth";
 import { createClient } from "@/lib/supabase/server";
@@ -62,6 +63,7 @@ async function Content({ searchParams }: Pick<PageProps<"/admin/orario">, "searc
     coaches: ((s.session_coaches as { coach_id: string }[]) ?? []).map((c) => c.coach_id),
   }));
 
+  const off = await inactiveIds(supabase);
   const athletes: PoolAthlete[] = (athletesRes.data ?? []).map((a) => ({
     id: a.id,
     name: `${a.last_name} ${a.first_name}`.trim(),
@@ -69,6 +71,7 @@ async function Content({ searchParams }: Pick<PageProps<"/admin/orario">, "searc
     sex: a.sex,
     sortKey: rankingSortKey(a),
     slots: {},
+    inactive: off.has(a.id),
   }));
   const byId = new Map(athletes.map((a) => [a.id, a]));
   for (const r of (availRes.data ?? []) as (Preferences & { athlete_id: string; slot: Slot })[]) {
@@ -115,7 +118,7 @@ async function Content({ searchParams }: Pick<PageProps<"/admin/orario">, "searc
       courts={courtsRes.data ?? []}
       sessions={sessions}
       athletes={athletes}
-      coaches={(coachesRes.data ?? []).map((c) => ({ id: c.id, name: `${c.last_name} ${c.first_name}`.trim() }))}
+      coaches={(coachesRes.data ?? []).filter((c) => !off.has(c.id)).map((c) => ({ id: c.id, name: `${c.last_name} ${c.first_name}`.trim() }))}
       publishedAt={dayRes.data?.published_at ?? null}
       upToDate={publishedFp !== null && publishedFp === draftFp}
       readOnly={isPastDay(day)}

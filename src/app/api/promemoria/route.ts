@@ -1,6 +1,7 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { configured, sendTo, vapidInfo, type Target } from "@/lib/push";
+import { inactiveIds } from "@/lib/inactive";
 import { addDays, formatDay, todayISO } from "@/lib/dates";
 
 /**
@@ -48,7 +49,8 @@ export async function POST(request: NextRequest) {
     }
 
     const { data: athletes } = await db.from("profiles").select("id").eq("role", "athlete");
-    let ids = (athletes ?? []).map((a) => a.id as string);
+    const off = await inactiveIds(db);
+    let ids = (athletes ?? []).map((a) => a.id as string).filter((id) => !off.has(id));
     if (settings?.reminder_only_missing) {
       const { data: done } = await db.from("availability").select("athlete_id").eq("day", d.day);
       const answered = new Set((done ?? []).map((r) => r.athlete_id as string));
