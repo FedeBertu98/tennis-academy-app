@@ -35,26 +35,34 @@ function fit(text: string, font: PDFFont, size: number, width: number) {
   return t + "…";
 }
 
-type Line = { text: string; bold?: boolean; color?: ReturnType<typeof rgb>; box?: boolean };
+type Line = { text: string; bold?: boolean; color?: ReturnType<typeof rgb>; box?: boolean; gap?: boolean };
 
 function cellLines(list: PublishedSession[]): { lines: Line[]; blocked: boolean } {
   const lines: Line[] = [];
-  let blocked = false;
-  for (const s of list) {
+  list.forEach((s, i) => {
+    if (i > 0) lines.push({ text: "", gap: true });
     if (s.kind === "blocked") {
-      blocked = true;
+      if (list.length > 1) lines.push({ text: s.end ? `${s.start} – ${s.end}` : s.start, bold: true, box: true });
       lines.push({ text: `Occupato${s.label ? ` · ${s.label}` : ""}`, bold: true, color: C.blockedText });
-      continue;
+      return;
     }
     lines.push({ text: s.end ? `${s.start} – ${s.end}` : s.start, bold: true, box: true });
     if (s.label) lines.push({ text: s.label, color: C.muted });
     for (const a of s.athletes) lines.push({ text: a.note ? `${a.name}  (${a.note})` : a.name });
     if (s.coaches.length) lines.push({ text: s.coaches.map((c) => c.name).join(", "), bold: true });
-  }
-  return { lines, blocked };
+  });
+  return { lines, blocked: list.length > 0 && list.every((x) => x.kind === "blocked") };
 }
 
-export async function schedulePdf(dayLabel: string, sessions: PublishedSession[], academy = "Galimberti Tennis Academy") {
+/**
+ * mode "grid": righe per orario di inizio (come il foglio cartaceo).
+ * mode "stack": ogni campo è una colonna con gli allenamenti impilati, senza caselle vuote.
+ */
+export async function schedulePdf(
+  dayLabel: string,
+  sessions: PublishedSession[],
+  { academy = "Galimberti Tennis Academy", mode = "grid" as "grid" | "stack" } = {},
+) {
   const pdf = await PDFDocument.create();
   pdf.setTitle(`Orario ${dayLabel}`);
   const font = await pdf.embedFont(StandardFonts.Helvetica);
@@ -70,7 +78,7 @@ export async function schedulePdf(dayLabel: string, sessions: PublishedSession[]
     { title: "POMERIGGIO", rows: starts.filter((t) => slotOf(t) === "pomeriggio") },
   ].filter((p) => p.rows.length);
 
-  const timeW = 44;
+  const timeW = mode === "stack" ? 0 : 44;
   const colW = courts.length ? (W - 2 * M - timeW) / courts.length : 0;
 
   // righe con le relative altezze, per capire se serve rimpicciolire
@@ -79,6 +87,14 @@ export async function schedulePdf(dayLabel: string, sessions: PublishedSession[]
     const out: ({ kind: "part"; title: string; h: number } | { kind: "row"; t: string; h: number; cells: ReturnType<typeof cellLines>[] })[] = [];
     for (const p of parts) {
       out.push({ kind: "part", title: p.title, h: size + 8 });
+      if (mode === "stack") {
+        const cells = courts.map((c) =>
+          cellLines(sessions.filter((s) => s.court.id === c.id && p.rows.includes(s.start)).sort((a, b) => a.start.localeCompare(b.start))),
+        );
+        const n = Math.max(1, ...cells.map((c) => c.lines.length));
+        out.push({ kind: "row", t: "", h: n * lh + 6, cells });
+        continue;
+      }
       for (const t of p.rows) {
         const cells = courts.map((c) => cellLines(sessions.filter((s) => s.court.id === c.id && s.start === t)));
         const n = Math.max(1, ...cells.map((c) => c.lines.length));
@@ -105,7 +121,7 @@ export async function schedulePdf(dayLabel: string, sessions: PublishedSession[]
     page.drawText(fit(`Orario allenamenti · ${dayLabel}`, bold, 18, W - 2 * M), { x: M, y: H - 44, size: 18, font: bold, color: C.white });
     y = H - headerH - 22;
     // intestazione campi
-    page.drawRectangle({ x: M, y: y - courtH, width: timeW, height: courtH, color: C.ink });
+    if (timeW) page.drawRectangle({ x: M, y: y - courtH, width: timeW, height: courtH, color: C.ink });
     courts.forEach((c, i) => {
       const x = M + timeW + i * colW;
       page.drawRectangle({ x, y: y - courtH, width: colW, height: courtH, color: c.surface === "terra_rossa" ? C.clay : C.hard, borderColor: C.white, borderWidth: 0.5 });
@@ -126,13 +142,18 @@ export async function schedulePdf(dayLabel: string, sessions: PublishedSession[]
       const tw = bold.widthOfTextAtSize(r.title, size);
       page.drawText(r.title, { x: (W - tw) / 2, y: y - r.h + 4.5, size, font: bold, color: C.ink });
     } else {
-      page.drawRectangle({ x: M, y: y - r.h, width: timeW, height: r.h, borderColor: C.line, borderWidth: 0.5 });
-      page.drawText(r.t, { x: M + 4, y: y - size - 3, size: size + 1, font: bold, color: C.time });
+      if (timeW) page.drawRectangle({ x: M, y: y - r.h, width: timeW, height: r.h, borderColor: C.line, borderWidth: 0.5 });
+      if (timeW) page.drawText(r.t, { x: M + 4, y: y - size - 3, size: size + 1, font: bold, color: C.time });
       r.cells.forEach((cell, i) => {
         const x = M + timeW + i * colW;
         page.drawRectangle({ x, y: y - r.h, width: colW, height: r.h, color: cell.blocked ? C.blocked : undefined, borderColor: C.line, borderWidth: 0.5 });
         cell.lines.forEach((l, k) => {
           const f = l.bold ? bold : font;
+          if (l.gap) {
+            const gy = y - 3 - k * layout.lh - layout.lh / 2;
+            page.drawLine({ start: { x: x + 4, y: gy }, end: { x: x + colW - 4, y: gy }, thickness: 0.4, color: C.line });
+            return;
+          }
           if (l.box)
             page.drawRectangle({
               x: x + 2,
