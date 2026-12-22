@@ -11,7 +11,15 @@ function urlBase64ToUint8Array(base64: string) {
 
 type State = "loading" | "unsupported" | "ios-install" | "off" | "on" | "denied";
 
-export function PushToggle() {
+export function PushToggle({
+  prompt = "Ricevi una notifica quando esce l'orario",
+  hideWhenOn = false,
+}: {
+  /** invito mostrato quando le notifiche sono spente */
+  prompt?: string;
+  /** non mostra nulla se sono già attive (il dispositivo viene comunque riallineato all'utente) */
+  hideWhenOn?: boolean;
+}) {
   const [state, setState] = useState<State>("loading");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -38,7 +46,7 @@ export function PushToggle() {
     })().catch(() => setState("unsupported"));
   }, []);
 
-  if (!key || state === "loading" || state === "unsupported") return null;
+  if (!key || state === "loading" || state === "unsupported" || (state === "on" && hideWhenOn)) return null;
 
   if (state === "ios-install")
     return (
@@ -94,7 +102,7 @@ export function PushToggle() {
   return (
     <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg bg-white p-3 text-sm shadow-sm print:hidden">
       <span>
-        {state === "on" ? "🔔 Notifiche attive su questo dispositivo" : "🔕 Ricevi una notifica quando esce l'orario"}
+        {state === "on" ? "🔔 Notifiche attive su questo dispositivo" : `🔕 ${prompt}`}
       </span>
       {state === "on" ? (
         <button className="text-xs text-stone-500 underline" disabled={busy} onClick={disable}>Disattiva</button>
