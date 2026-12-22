@@ -4,6 +4,7 @@ import { getCurrentProfile, isProfileComplete } from "@/lib/auth";
 import { createClient } from "@/lib/supabase/server";
 import { addDays, todayISO } from "@/lib/dates";
 import { SLOTS, type Preferences, type Slot } from "@/lib/types";
+import type { LateRequest } from "@/lib/late-requests";
 import { AvailabilityList, type DayInfo } from "./availability-list";
 import { PushToggle } from "@/components/push-toggle";
 
@@ -34,7 +35,7 @@ async function Content() {
   const last = addDays(today, DAYS_AHEAD - 1);
   const supabase = await createClient();
 
-  const [{ data: deadlines }, { data: rows }] = await Promise.all([
+  const [{ data: deadlines }, { data: rows }, { data: windows }, { data: requests }] = await Promise.all([
     supabase.rpc("deadlines", { d_from: today, d_to: last }),
     supabase
       .from("availability")
@@ -42,10 +43,27 @@ async function Content() {
       .eq("athlete_id", profile.id)
       .gte("day", today)
       .lte("day", last),
+    supabase.rpc("late_windows", { d_from: today, d_to: last }),
+    supabase
+      .from("late_requests")
+      .select("id, athlete_id, day, slot, message, status")
+      .eq("athlete_id", profile.id)
+      .gte("day", today)
+      .lte("day", last)
+      .returns<LateRequest[]>(),
   ]);
+  const closesAt = new Map(
+    ((windows ?? []) as { day: string; slot: Slot; closes_at: string | null }[]).map((w) => [`${w.day}|${w.slot}`, w.closes_at]),
+  );
 
   const days: DayInfo[] = ((deadlines ?? []) as { day: string; deadline_at: string; slots: Slot[] | null }[])
-    .map((d) => ({ day: d.day, deadline: d.deadline_at, slots: (d.slots ?? []).filter((s) => SLOTS.includes(s)) }))
+    .map((d) => ({
+      day: d.day,
+      deadline: d.deadline_at,
+      slots: (d.slots ?? []).filter((s) => SLOTS.includes(s)),
+      lateUntil: Object.fromEntries(SLOTS.map((s) => [s, closesAt.get(`${d.day}|${s}`) ?? null])) as DayInfo["lateUntil"],
+      requests: (requests ?? []).filter((r) => r.day === d.day),
+    }))
     .filter((d) => d.slots.length > 0);
 
   const entries: Record<string, Preferences> = {};

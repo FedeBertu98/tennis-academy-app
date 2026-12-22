@@ -3,6 +3,8 @@
 import { useCallback, useState, useTransition } from "react";
 import { savePreferences, setAvailability } from "./actions";
 import { addDays, formatDay, formatDeadline, todayISO } from "@/lib/dates";
+import type { LateRequest } from "@/lib/late-requests";
+import { LateRequestBox } from "./late-request";
 import { Countdown } from "@/components/countdown";
 import {
   SLOTS,
@@ -16,7 +18,14 @@ import {
   type TimePref,
 } from "@/lib/types";
 
-export type DayInfo = { day: string; deadline: string; slots: Slot[] };
+export type DayInfo = {
+  day: string;
+  deadline: string;
+  slots: Slot[];
+  /** termine per le richieste in ritardo di ogni fascia (null = non possibili) */
+  lateUntil: Record<Slot, string | null>;
+  requests: LateRequest[];
+};
 
 const SLOT_LABEL: Record<Slot, string> = { mattina: "☀️ Mattina", pomeriggio: "🌇 Pomeriggio" };
 
@@ -88,7 +97,7 @@ function DayCard({
   }
 
   return (
-    <div className={`card space-y-3 ${closed ? "opacity-70" : ""}`}>
+    <div className="card space-y-3">
       <div className="flex flex-wrap items-baseline justify-between gap-2">
         <div className="font-medium capitalize">
           {info.day === todayISO() ? "Oggi · " : info.day === addDays(todayISO(), 1) ? "Domani · " : ""}
@@ -101,7 +110,7 @@ function DayCard({
         </div>
       </div>
 
-      <div className="flex gap-2">
+      <div className={`flex gap-2 ${closed ? "opacity-60" : ""}`}>
         {info.slots.map((slot) => {
           const on = Boolean(entries[`${info.day}|${slot}`]);
           return (
@@ -138,6 +147,18 @@ function DayCard({
           />
         );
       })}
+
+      {closed &&
+        info.slots.map((slot) => (
+          <LateRequestBox
+            key={slot}
+            day={info.day}
+            slot={slot}
+            closesAt={info.lateUntil[slot]}
+            request={info.requests.find((r) => r.slot === slot)}
+            present={Boolean(entries[`${info.day}|${slot}`])}
+          />
+        ))}
     </div>
   );
 }

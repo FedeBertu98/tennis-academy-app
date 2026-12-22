@@ -64,6 +64,15 @@ l'amministratore vede la lista dei disponibili e (dal passo 2) compone e pubblic
 - Nei giorni/fasce senza allenamento gli atleti non vedono il giorno (niente conto alla rovescia)
   e il database non accetta presenze.
 
+## Richieste in ritardo
+
+- Dopo la scadenza l'atleta trova in **Presenze** il pulsante "Chiedi di essere inserito" (una richiesta per
+  fascia, con messaggio facoltativo). Gli admin ricevono una notifica e accettano o rifiutano da **Disponibili**;
+  l'atleta riceve la risposta. Se accettata, entra tra i disponibili con l'etichetta "in ritardo".
+- **Impostazioni → Richieste in ritardo**: attive o no, e fino a quanto tempo prima dell'inizio
+  dell'allenamento (prima fascia standard della mattina o del pomeriggio). Il termine è controllato dal database.
+- Le notifiche usano `SUPABASE_SECRET_KEY` e le chiavi VAPID.
+
 ## Promemoria automatico
 
 - **Impostazioni → Promemoria automatico**: quanto tempo prima della scadenza avvisare gli atleti

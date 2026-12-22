@@ -23,6 +23,8 @@ import { CopyButton } from "@/components/copy-button";
 import { isPastDay, nextTrainingDay } from "@/lib/training-days";
 import { Countdown } from "@/components/countdown";
 import { adminRemoveAvailability, setDayDeadline, setDaySlots } from "./actions";
+import type { LateRequest } from "@/lib/late-requests";
+import { LateRequests } from "./late-requests";
 import { AdminAvailabilityForm, EditAvailability } from "./availability-form";
 
 type Athlete = Pick<Profile, "id" | "first_name" | "last_name" | "ranking_type" | "ranking_value" | "sex">;
@@ -47,7 +49,7 @@ async function Content({ searchParams }: Pick<PageProps<"/admin">, "searchParams
   const level = RANKING_GROUPS.some((g) => g.id === sp.livello) ? (sp.livello as RankingGroup) : null;
   const sex = sp.sesso === "M" || sp.sesso === "F" ? sp.sesso : null;
 
-  const [{ data, error }, { data: dl }, { data: athletes }] = await Promise.all([
+  const [{ data, error }, { data: dl }, { data: athletes }, { data: late }] = await Promise.all([
     supabase
       .from("availability")
       .select(
@@ -64,7 +66,25 @@ async function Content({ searchParams }: Pick<PageProps<"/admin">, "searchParams
           .order("last_name")
           .returns<Athlete[]>()
       : Promise.resolve({ data: [] as Athlete[] }),
+    // tutte quelle del giorno aperto + quelle in attesa da oggi in poi
+    supabase
+      .from("late_requests")
+      .select("id, athlete_id, day, slot, message, status, profiles(id, first_name, last_name, ranking_type, ranking_value, sex)")
+      .or(`day.eq.${day},and(status.eq.pending,day.gte.${todayISO()})`)
+      .order("day")
+      .order("created_at")
+      .returns<(LateRequest & { profiles: Athlete })[]>(),
   ]);
+  const lateKeys = new Set(
+    (late ?? []).filter((r) => r.day === day && r.status === "accepted").map((r) => `${r.athlete_id}|${r.slot}`),
+  );
+  const lateItems = (late ?? [])
+    .filter((r) => r.day >= todayISO() && r.status !== "accepted")
+    .map(({ profiles: p, ...r }) => ({
+      ...r,
+      name: `${p.last_name} ${p.first_name}`,
+      ranking: `${p.sex ? `${p.sex} · ` : ""}${rankingLabel(p.ranking_type, p.ranking_value)}`,
+    }));
 
   const off = await inactiveIds(supabase);
   const deadline = (dl as { deadline_at: string; is_custom: boolean; slots: string[] | null }[] | null)?.[0];
@@ -126,6 +146,8 @@ async function Content({ searchParams }: Pick<PageProps<"/admin">, "searchParams
         {level && <input type="hidden" name="livello" value={level} />}
         <button className="btn-secondary py-1">Vai</button>
       </form>
+
+      {me.role === "admin" && <LateRequests items={lateItems} day={day} />}
 
       <div className="card flex flex-wrap items-center justify-between gap-3 text-sm">
         <div>
@@ -227,6 +249,11 @@ async function Content({ searchParams }: Pick<PageProps<"/admin">, "searchParams
                             {both.has(p.id) && (
                               <span className="ml-2 rounded bg-amber-100 px-1.5 py-0.5 text-xs text-amber-900">
                                 mattina + pomeriggio
+                              </span>
+                            )}
+                            {lateKeys.has(`${p.id}|${slot}`) && (
+                              <span className="ml-2 rounded bg-red-50 px-1.5 py-0.5 text-xs text-red-800">
+                                in ritardo
                               </span>
                             )}
                           </span>

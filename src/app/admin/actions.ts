@@ -15,7 +15,8 @@ export async function setDayDeadline(formData: FormData) {
   if (!isISODate(day) || isPastDay(day)) return;
   const supabase = await createClient();
   if (reset || !local) {
-    await supabase.from("training_days").delete().eq("day", day);
+    // solo la scadenza: la riga contiene anche l'orario pubblicato e le fasce del giorno
+    await supabase.from("training_days").update({ deadline_at: null }).eq("day", day);
   } else if (/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/.test(local)) {
     await supabase
       .from("training_days")
