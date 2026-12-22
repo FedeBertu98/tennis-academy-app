@@ -42,9 +42,12 @@ export function Editor({
   publishedAt,
   upToDate,
   standardSlots,
+  pendingLate = 0,
   readOnly = false,
 }: {
   readOnly?: boolean;
+  /** richieste in ritardo ancora senza risposta per questo giorno */
+  pendingLate?: number;
   day: string;
   courts: Court[];
   sessions: DraftSession[];
@@ -160,6 +163,15 @@ export function Editor({
           <span>{message.text}</span>
           <button onClick={() => setMessage(null)} aria-label="Chiudi">×</button>
         </div>
+      )}
+
+      {!readOnly && pendingLate > 0 && (
+        <Link
+          href={`/admin?giorno=${day}`}
+          className="block rounded-lg border border-amber-300 bg-amber-50 p-3 text-center text-sm text-amber-900 underline"
+        >
+          🕐 {pendingLate === 1 ? "1 richiesta in ritardo" : `${pendingLate} richieste in ritardo`} in attesa di risposta
+        </Link>
       )}
 
       {!readOnly && issues.blocking.length > 0 && (
@@ -342,7 +354,12 @@ function Pool({
                       }`}
                     >
                       <div className="flex items-center justify-between gap-1">
-                        <span className="truncate">{n > 0 ? "✓ " : ""}{a.name}</span>
+                        <span className="truncate">
+                          {n > 0 ? "✓ " : ""}{a.name}
+                          {a.late?.includes(slot) && (
+                            <span className="ml-1 rounded bg-red-50 px-1 text-xs text-red-800">in ritardo</span>
+                          )}
+                        </span>
                         <span className="shrink-0 text-xs opacity-75">{a.sex ? `${a.sex} · ` : ""}{a.ranking}</span>
                       </div>
                       {(p.surface !== "indifferente" || time || p.note) && (

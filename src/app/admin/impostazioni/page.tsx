@@ -1,6 +1,8 @@
 import { Suspense } from "react";
 import { requireRole } from "@/lib/auth";
 import { createClient } from "@/lib/supabase/server";
+import { slotStarts } from "@/lib/late-requests";
+import { LateForm } from "./late-form";
 import { ReminderForm } from "./reminder-form";
 import { saveScheduleSettings, saveSettings, saveWeeklySlots } from "../actions";
 
@@ -25,6 +27,14 @@ async function Content() {
     .single();
   const time = (data?.deadline_time ?? "20:00").slice(0, 5);
   const before = data?.days_before ?? 1;
+
+  // letta a parte: finché la migration 08 non è stata eseguita la colonna non esiste
+  const { data: late, error: lateError } = await supabase
+    .from("settings")
+    .select("late_request_minutes")
+    .eq("id", 1)
+    .single();
+  const standardSlots = (data?.standard_slots as { start: string; end: string }[] | undefined) ?? [];
 
   const weekly = (data?.weekly_slots as Record<string, string[]> | undefined) ?? {};
   const DAYS = ["Lunedì", "Martedì", "Mercoledì", "Giovedì", "Venerdì", "Sabato", "Domenica"];
@@ -92,6 +102,19 @@ async function Content() {
       </div>
     </form>
 
+    {lateError ? (
+      <p className="card text-sm text-amber-800">
+        Richieste in ritardo: per attivarle esegui in Supabase il file 08-richieste-in-ritardo.sql.
+      </p>
+    ) : (
+      <LateForm
+        minutes={(late?.late_request_minutes as number | null) ?? null}
+        starts={slotStarts(standardSlots)}
+        deadlineTime={time}
+        daysBefore={before}
+      />
+    )}
+
     <ReminderForm minutes={(data?.reminder_minutes as number | null) ?? null} onlyMissing={data?.reminder_only_missing ?? true} />
 
     <form action={saveScheduleSettings} className="card space-y-4">
@@ -109,9 +132,7 @@ async function Content() {
           id="standard_slots"
           name="standard_slots"
           className="input font-mono"
-          defaultValue={((data?.standard_slots as { start: string; end: string }[] | undefined) ?? [])
-            .map((t) => `${t.start}-${t.end}`)
-            .join(", ")}
+          defaultValue={standardSlots.map((t) => `${t.start}-${t.end}`).join(", ")}
           placeholder="09:00-11:00, 11:00-13:00, 14:00-15:30, 15:30-17:00, 17:00-18:30, 18:30-20:00"
           required
         />
