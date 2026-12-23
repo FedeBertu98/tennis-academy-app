@@ -2,6 +2,8 @@
 
 import { revalidatePath } from "next/cache";
 import { createClient } from "@/lib/supabase/server";
+import { translateKnown } from "@/lib/i18n";
+import { getT } from "@/lib/i18n/server";
 import { formatDay, isISODate } from "@/lib/dates";
 import { notifyPublished } from "@/lib/push";
 import { isPastDay } from "@/lib/training-days";
@@ -29,94 +31,102 @@ export async function createSession(
   end: string,
   kind: "training" | "blocked" = "training",
 ): Promise<Result> {
-  if (!isISODate(day) || !courtId || !TIME.test(start) || !TIME.test(end)) return { error: "Dati non validi" };
-  if (start >= end) return { error: "L'ora di fine deve essere dopo l'inizio" };
-  if (kind !== "training" && kind !== "blocked") return { error: "Tipo non valido" };
-  if (isPastDay(day)) return { error: PAST };
+  const t = await getT();
+  if (!isISODate(day) || !courtId || !TIME.test(start) || !TIME.test(end)) return { error: t("Dati non validi") };
+  if (start >= end) return { error: t("L'ora di fine deve essere dopo l'inizio") };
+  if (kind !== "training" && kind !== "blocked") return { error: t("Tipo non valido") };
+  if (isPastDay(day)) return { error: t(PAST) };
   const supabase = await createClient();
   const { error } = await supabase
     .from("sessions")
     .insert({ day, court_id: courtId, start_time: start, end_time: end, kind });
-  return error ? { error: "Impossibile creare la sessione: " + error.message } : done();
+  return error ? { error: t("Impossibile creare la sessione: {error}", { error: error.message }) } : done();
 }
 
 export async function updateSession(id: number, start: string, end: string, label: string): Promise<Result> {
-  if (!id || !TIME.test(start) || !TIME.test(end)) return { error: "Dati non validi" };
-  if (start >= end) return { error: "L'ora di fine deve essere dopo l'inizio" };
+  const t = await getT();
+  if (!id || !TIME.test(start) || !TIME.test(end)) return { error: t("Dati non validi") };
+  if (start >= end) return { error: t("L'ora di fine deve essere dopo l'inizio") };
   const supabase = await createClient();
-  if (await locked(supabase, id)) return { error: PAST };
+  if (await locked(supabase, id)) return { error: t(PAST) };
   const { error } = await supabase
     .from("sessions")
     .update({ start_time: start, end_time: end, label: label.trim() || null })
     .eq("id", id);
-  return error ? { error: "Modifica non riuscita: " + error.message } : done();
+  return error ? { error: t("Modifica non riuscita: {error}", { error: error.message }) } : done();
 }
 
 export async function deleteSession(id: number): Promise<Result> {
+  const t = await getT();
   const supabase = await createClient();
-  if (await locked(supabase, id)) return { error: PAST };
+  if (await locked(supabase, id)) return { error: t(PAST) };
   const { error } = await supabase.from("sessions").delete().eq("id", id);
-  return error ? { error: "Eliminazione non riuscita" } : done();
+  return error ? { error: t("Eliminazione non riuscita") } : done();
 }
 
 export async function assignAthlete(sessionId: number, athleteId: string, on: boolean): Promise<Result> {
+  const t = await getT();
   const supabase = await createClient();
-  if (await locked(supabase, sessionId)) return { error: PAST };
+  if (await locked(supabase, sessionId)) return { error: t(PAST) };
   const { error } = on
     ? await supabase.from("session_athletes").insert({ session_id: sessionId, athlete_id: athleteId })
     : await supabase.from("session_athletes").delete().match({ session_id: sessionId, athlete_id: athleteId });
-  if (error && !/duplicate/i.test(error.message)) return { error: "Operazione non riuscita" };
+  if (error && !/duplicate/i.test(error.message)) return { error: t("Operazione non riuscita") };
   return done();
 }
 
 export async function assignCoach(sessionId: number, coachId: string, on: boolean): Promise<Result> {
+  const t = await getT();
   const supabase = await createClient();
-  if (await locked(supabase, sessionId)) return { error: PAST };
+  if (await locked(supabase, sessionId)) return { error: t(PAST) };
   const { error } = on
     ? await supabase.from("session_coaches").insert({ session_id: sessionId, coach_id: coachId })
     : await supabase.from("session_coaches").delete().match({ session_id: sessionId, coach_id: coachId });
-  if (error && !/duplicate/i.test(error.message)) return { error: "Operazione non riuscita" };
+  if (error && !/duplicate/i.test(error.message)) return { error: t("Operazione non riuscita") };
   return done();
 }
 
 export async function setAthleteNote(sessionId: number, athleteId: string, note: string): Promise<Result> {
+  const t = await getT();
   const supabase = await createClient();
-  if (await locked(supabase, sessionId)) return { error: PAST };
+  if (await locked(supabase, sessionId)) return { error: t(PAST) };
   const { error } = await supabase
     .from("session_athletes")
     .update({ note: note.trim().slice(0, 40) || null })
     .match({ session_id: sessionId, athlete_id: athleteId });
-  return error ? { error: "Nota non salvata" } : done();
+  return error ? { error: t("Nota non salvata") } : done();
 }
 
 /** Crea le fasce standard su tutti i campi attivi (salta quelle già presenti). */
 export async function createStandardGrid(day: string): Promise<Result> {
-  if (!isISODate(day)) return { error: "Data non valida" };
-  if (isPastDay(day)) return { error: PAST };
+  const t = await getT();
+  if (!isISODate(day)) return { error: t("Data non valida") };
+  if (isPastDay(day)) return { error: t(PAST) };
   const supabase = await createClient();
   const [{ data: settings }, { data: courts }, { data: existing }] = await Promise.all([
     supabase.from("settings").select("standard_slots").eq("id", 1).single(),
     supabase.from("courts").select("id").eq("active", true),
     supabase.from("sessions").select("court_id, start_time").eq("day", day),
   ]);
-  if (!courts?.length) return { error: "Nessun campo attivo" };
+  if (!courts?.length) return { error: t("Nessun campo attivo") };
   const slots = (settings?.standard_slots as { start: string; end: string }[] | undefined) ?? [];
-  if (!slots.length) return { error: "Imposta prima le fasce standard in Impostazioni" };
+  if (!slots.length) return { error: t("Imposta prima le fasce standard in Impostazioni") };
   const have = new Set((existing ?? []).map((s) => `${s.court_id}|${String(s.start_time).slice(0, 5)}`));
   const rows = courts.flatMap((c) =>
     slots
-      .filter((t) => !have.has(`${c.id}|${t.start}`))
-      .map((t) => ({ day, court_id: c.id, start_time: t.start, end_time: t.end, kind: "training" })),
+      .filter((f) => !have.has(`${c.id}|${f.start}`))
+      .map((f) => ({ day, court_id: c.id, start_time: f.start, end_time: f.end, kind: "training" })),
   );
-  if (!rows.length) return { error: "Le fasce standard ci sono già" };
+  if (!rows.length) return { error: t("Le fasce standard ci sono già") };
   const { error } = await supabase.from("sessions").insert(rows);
-  return error ? { error: "Creazione non riuscita: " + error.message } : done();
+  return error ? { error: t("Creazione non riuscita: {error}", { error: error.message }) } : done();
 }
 
 /** Elimina le sessioni vuote (senza atleti) di un giorno, dopo aver composto l'orario. */
 export async function deleteEmptySessions(day: string): Promise<Result> {
-  if (!isISODate(day)) return { error: "Data non valida" };
-  if (isPastDay(day)) return { error: PAST };
+  const t = await getT();
+  if (!isISODate(day)) return { error: t("Data non valida") };
+  if (isPastDay(day)) return { error: t(PAST) };
   const supabase = await createClient();
   const { data } = await supabase
     .from("sessions")
@@ -124,22 +134,23 @@ export async function deleteEmptySessions(day: string): Promise<Result> {
     .eq("day", day)
     .eq("kind", "training");
   const empty = (data ?? []).filter((s) => !(s.session_athletes as unknown[])?.length).map((s) => s.id);
-  if (!empty.length) return { error: "Non ci sono sessioni vuote" };
+  if (!empty.length) return { error: t("Non ci sono sessioni vuote") };
   const { error } = await supabase.from("sessions").delete().in("id", empty);
-  return error ? { error: "Eliminazione non riuscita" } : done();
+  return error ? { error: t("Eliminazione non riuscita") } : done();
 }
 
 /** Copia campi e orari delle sessioni (senza atleti) da un altro giorno. */
 export async function copyStructure(fromDay: string, toDay: string, withCoaches: boolean): Promise<Result> {
-  if (!isISODate(fromDay) || !isISODate(toDay) || fromDay === toDay) return { error: "Date non valide" };
-  if (isPastDay(toDay)) return { error: PAST };
+  const t = await getT();
+  if (!isISODate(fromDay) || !isISODate(toDay) || fromDay === toDay) return { error: t("Date non valide") };
+  if (isPastDay(toDay)) return { error: t(PAST) };
   const supabase = await createClient();
   const { data: src, error } = await supabase
     .from("sessions")
     .select("id, kind, court_id, start_time, end_time, label, session_coaches(coach_id)")
     .eq("day", fromDay);
-  if (error) return { error: "Lettura non riuscita" };
-  if (!src?.length) return { error: "In quel giorno non ci sono sessioni" };
+  if (error) return { error: t("Lettura non riuscita") };
+  if (!src?.length) return { error: t("In quel giorno non ci sono sessioni") };
 
   for (const s of src) {
     const { data: created, error: e } = await supabase
@@ -147,7 +158,7 @@ export async function copyStructure(fromDay: string, toDay: string, withCoaches:
       .insert({ day: toDay, kind: s.kind, court_id: s.court_id, start_time: s.start_time, end_time: s.end_time, label: s.label })
       .select("id")
       .single();
-    if (e || !created) return { error: "Copia interrotta: " + (e?.message ?? "") };
+    if (e || !created) return { error: t("Copia interrotta: {error}", { error: e?.message ?? "" }) };
     const coaches = (s.session_coaches as { coach_id: string }[]) ?? [];
     if (withCoaches && coaches.length) {
       await supabase
@@ -159,35 +170,44 @@ export async function copyStructure(fromDay: string, toDay: string, withCoaches:
 }
 
 export async function publishDay(day: string): Promise<Result> {
-  if (!isISODate(day)) return { error: "Data non valida" };
-  if (isPastDay(day)) return { error: PAST };
+  const t = await getT();
+  if (!isISODate(day)) return { error: t("Data non valida") };
+  if (isPastDay(day)) return { error: t(PAST) };
   const supabase = await createClient();
   const { data: before } = await supabase.from("training_days").select("published_at").eq("day", day).maybeSingle();
   const { error } = await supabase.rpc("publish_day", { d: day });
-  if (error) return { error: error.message };
+  if (error) return { error: translateKnown(t, error.message) };
   revalidatePath("/orario");
   revalidatePath("/admin/orario");
 
   const update = Boolean(before?.published_at);
-  const res = await notifyPublished(
-    supabase,
-    day,
-    update ? "Orario aggiornato" : "Orario pubblicato",
-    `${update ? "È cambiato l'orario" : "È uscito l'orario"} di ${formatDay(day)}. Tocca per vederlo.`,
-  );
+  const res = await notifyPublished(supabase, day, (t, lang) => ({
+    title: t(update ? "Orario aggiornato" : "Orario pubblicato"),
+    body: t(
+      update ? "È cambiato l'orario di {day}. Tocca per vederlo." : "È uscito l'orario di {day}. Tocca per vederlo.",
+      { day: formatDay(day, lang) },
+    ),
+    url: `/orario?giorno=${day}`,
+  }));
   const info =
     "skipped" in res
-      ? "Orario pubblicato ✓ (notifiche non ancora configurate)"
-      : `Orario pubblicato ✓ Notifica inviata a ${res.sent} dispositiv${res.sent === 1 ? "o" : "i"}.`;
+      ? t("Orario pubblicato ✓ (notifiche non ancora configurate)")
+      : t(
+          res.sent === 1
+            ? "Orario pubblicato ✓ Notifica inviata a 1 dispositivo."
+            : "Orario pubblicato ✓ Notifica inviata a {n} dispositivi.",
+          { n: res.sent },
+        );
   return { ok: true, info };
 }
 
 export async function unpublishDay(day: string): Promise<Result> {
-  if (!isISODate(day)) return { error: "Data non valida" };
-  if (isPastDay(day)) return { error: PAST };
+  const t = await getT();
+  if (!isISODate(day)) return { error: t("Data non valida") };
+  if (isPastDay(day)) return { error: t(PAST) };
   const supabase = await createClient();
   const { error } = await supabase.rpc("unpublish_day", { d: day });
-  if (error) return { error: error.message };
+  if (error) return { error: translateKnown(t, error.message) };
   revalidatePath("/orario");
   return done();
 }

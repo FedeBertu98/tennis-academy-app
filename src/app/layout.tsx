@@ -1,13 +1,18 @@
 import type { Metadata, Viewport } from "next";
 import { Suspense } from "react";
 import Link from "next/link";
+import { LangProvider } from "@/components/lang";
+import { getLang, getT } from "@/lib/i18n/server";
 import { Nav } from "@/components/nav";
 import "./globals.css";
 
-export const metadata: Metadata = {
-  title: "Galimberti Tennis Academy – Presenze e orari",
-  description: "Presenze giornaliere e orari di allenamento della tennis academy",
-};
+export async function generateMetadata(): Promise<Metadata> {
+  const t = await getT();
+  return {
+    title: `Galimberti Tennis Academy – ${t("Presenze e orari")}`,
+    description: t("Presenze giornaliere e orari di allenamento della tennis academy"),
+  };
+}
 
 export const viewport: Viewport = {
   width: "device-width",
@@ -38,8 +43,16 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
             </Suspense>
           </div>
         </header>
-        <main className="mx-auto w-full max-w-6xl flex-1 px-4 py-6 print:max-w-none print:p-0">{children}</main>
+        <main className="mx-auto w-full max-w-6xl flex-1 px-4 py-6 print:max-w-none print:p-0">
+          <Suspense fallback={null}>
+            <Localized>{children}</Localized>
+          </Suspense>
+        </main>
       </body>
     </html>
   );
+}
+
+async function Localized({ children }: { children: React.ReactNode }) {
+  return <LangProvider lang={await getLang()}>{children}</LangProvider>;
 }

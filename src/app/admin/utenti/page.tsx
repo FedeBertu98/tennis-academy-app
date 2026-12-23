@@ -1,6 +1,9 @@
 import { Suspense } from "react";
 import Link from "next/link";
 import { requireRole } from "@/lib/auth";
+import { Loading, T } from "@/components/lang";
+import type { Key } from "@/lib/i18n";
+import { getT } from "@/lib/i18n/server";
 import { createClient } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { inactiveIds } from "@/lib/inactive";
@@ -12,13 +15,13 @@ export default function UtentiPage() {
     <div className="mx-auto max-w-3xl space-y-4">
       <div className="flex flex-wrap items-end justify-between gap-2">
         <div>
-          <h1 className="text-xl font-semibold">Utenti</h1>
-          <p className="text-sm text-stone-600">Tocca un nome per modificarne dati, classifica, ruolo o password.</p>
-          <p className="text-xs text-stone-500">🔔 notifiche attive · 🔕 notifiche non attive (non riceve promemoria né avvisi di pubblicazione)</p>
+          <h1 className="text-xl font-semibold"><T k="Utenti" /></h1>
+          <p className="text-sm text-stone-600"><T k="Tocca un nome per modificarne dati, classifica, ruolo o password." /></p>
+          <p className="text-xs text-stone-500"><T k="🔔 notifiche attive · 🔕 notifiche non attive (non riceve promemoria né avvisi di pubblicazione)" /></p>
         </div>
-        <Link href="/admin/utenti/nuovo" className="btn">＋ Nuovo utente</Link>
+        <Link href="/admin/utenti/nuovo" className="btn">＋ <T k="Nuovo utente" /></Link>
       </div>
-      <Suspense fallback={<p className="text-stone-500">Caricamento…</p>}>
+      <Suspense fallback={<Loading />}>
         <Content />
       </Suspense>
     </div>
@@ -27,6 +30,7 @@ export default function UtentiPage() {
 
 async function Content() {
   await requireRole("admin");
+  const t = await getT();
   const supabase = await createClient();
   const { data } = await supabase
     .from("profiles")
@@ -39,7 +43,7 @@ async function Content() {
   const { data: subs } = admin ? await admin.from("push_subscriptions").select("user_id") : { data: null };
   const off = await inactiveIds(supabase);
   const withPush = subs ? new Set(subs.map((s) => s.user_id as string)) : null;
-  const groups: { role: Role; title: string }[] = [
+  const groups: { role: Role; title: Key }[] = [
     { role: "athlete", title: "Atleti" },
     { role: "coach", title: "Allenatori" },
     { role: "admin", title: "Amministratori" },
@@ -52,7 +56,7 @@ async function Content() {
         return (
           <section key={role} className="card">
             <h2 className="mb-2 font-semibold">
-              {title} <span className="text-stone-500">({list.length})</span>
+              {t(title)} <span className="text-stone-500">({list.length})</span>
               {withPush && list.length > 0 && (
                 <span className="ml-2 text-xs font-normal text-stone-500">
                   🔔 {list.filter((u) => withPush.has(u.id)).length}/{list.filter((u) => !off.has(u.id)).length}
@@ -66,14 +70,14 @@ async function Content() {
                     <div>
                       <div className="font-medium">
                         {u.last_name} {u.first_name}
-                        {!u.first_name && !u.last_name && <span className="text-stone-400">(senza nome)</span>}
+                        {!u.first_name && !u.last_name && <span className="text-stone-400">{t("(senza nome)")}</span>}
                       </div>
                       <div className="text-xs text-stone-500">{u.email}{u.phone ? ` · ${u.phone}` : ""}</div>
                     </div>
                     <div className="flex shrink-0 items-center gap-1 text-xs">
-                      {off.has(u.id) && <span className="rounded bg-stone-200 px-1.5 py-0.5 font-semibold">disattivato</span>}
+                      {off.has(u.id) && <span className="rounded bg-stone-200 px-1.5 py-0.5 font-semibold">{t("disattivato")}</span>}
                       {withPush && (
-                        <span title={withPush.has(u.id) ? "Notifiche attive" : "Notifiche non attive"}>
+                        <span title={t(withPush.has(u.id) ? "Notifiche attive" : "Notifiche non attive")}>
                           {withPush.has(u.id) ? "🔔" : "🔕"}
                         </span>
                       )}
@@ -81,7 +85,7 @@ async function Content() {
                       {role === "athlete" && (
                         <span className="rounded bg-stone-100 px-1.5 py-0.5">{rankingLabel(u.ranking_type, u.ranking_value)}</span>
                       )}
-                      {role === "athlete" && !u.sex && <span className="text-amber-700">profilo incompleto</span>}
+                      {role === "athlete" && !u.sex && <span className="text-amber-700">{t("profilo incompleto")}</span>}
                       <span className="text-stone-400">›</span>
                     </div>
                   </Link>

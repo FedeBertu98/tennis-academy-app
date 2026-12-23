@@ -1,3 +1,4 @@
+import type { Translate } from "./i18n";
 import {
   SURFACE_LABEL,
   slotOf,
@@ -49,17 +50,18 @@ export function analyze(
   courts: Map<number, { name: string; surface: CourtSurface }>,
   athletes: Map<string, PoolAthlete>,
   names: Map<string, string>,
+  t: Translate,
 ): Issues {
   const blocking: string[] = [];
   const athleteWarnings: Issues["athleteWarnings"] = {};
   const sessionProblems: Issues["sessionProblems"] = {};
   const prob = (id: number) => (sessionProblems[id] ??= { blocking: [], warnings: [] });
-  const fmt = (s: DraftSession) => `${courts.get(s.court_id)?.name ?? "Campo"} ${s.start}-${s.end}`;
+  const fmt = (s: DraftSession) => `${courts.get(s.court_id)?.name ?? t("Campo")} ${s.start}-${s.end}`;
 
   for (const s of sessions) {
     if (s.kind === "training" && s.coaches.length === 0) {
-      prob(s.id).blocking.push("Manca l'allenatore");
-      blocking.push(`${fmt(s)}: manca l'allenatore`);
+      prob(s.id).blocking.push(t("Manca l'allenatore"));
+      blocking.push(t("{session}: manca l'allenatore", { session: fmt(s) }));
     }
   }
 
@@ -69,10 +71,10 @@ export function analyze(
       const a = sessions[i], b = sessions[j];
       if (a.court_id === b.court_id && overlaps(a, b)) {
         if (a.kind === "blocked" && b.kind === "blocked") continue;
-        const why = a.kind === "blocked" || b.kind === "blocked" ? "il campo è occupato" : "si sovrappongono sullo stesso campo";
-        prob(a.id).blocking.push(`In conflitto con ${b.start}-${b.end}: ${why}`);
-        prob(b.id).blocking.push(`In conflitto con ${a.start}-${a.end}: ${why}`);
-        blocking.push(`${fmt(a)} e ${fmt(b)}: ${why}`);
+        const why = a.kind === "blocked" || b.kind === "blocked" ? t("il campo è occupato") : t("si sovrappongono sullo stesso campo");
+        prob(a.id).blocking.push(t("In conflitto con {time}: {why}", { time: `${b.start}-${b.end}`, why }));
+        prob(b.id).blocking.push(t("In conflitto con {time}: {why}", { time: `${a.start}-${a.end}`, why }));
+        blocking.push(t("{a} e {b}: {why}", { a: fmt(a), b: fmt(b), why }));
       }
     }
 
@@ -86,18 +88,18 @@ export function analyze(
     for (let i = 0; i < list.length; i++)
       for (let j = i + 1; j < list.length; j++)
         if (overlaps(list[i], list[j])) {
-          const n = names.get(pid) ?? "Atleta";
-          blocking.push(`${n} è in due sessioni sovrapposte (${fmt(list[i])} e ${fmt(list[j])})`);
+          const n = names.get(pid) ?? t("Atleta");
+          blocking.push(t("{name} è in due sessioni sovrapposte ({a} e {b})", { name: n, a: fmt(list[i]), b: fmt(list[j]) }));
           for (const s of [list[i], list[j]])
-            (athleteWarnings[`${s.id}|${pid}`] ??= []).push("In un'altra sessione alla stessa ora");
+            (athleteWarnings[`${s.id}|${pid}`] ??= []).push(t("In un'altra sessione alla stessa ora"));
         }
   for (const [pid, list] of byPerson("coaches"))
     for (let i = 0; i < list.length; i++)
       for (let j = i + 1; j < list.length; j++)
         if (overlaps(list[i], list[j])) {
-          const n = names.get(pid) ?? "Allenatore";
-          prob(list[i].id).warnings.push(`${n} è anche su ${fmt(list[j])}`);
-          prob(list[j].id).warnings.push(`${n} è anche su ${fmt(list[i])}`);
+          const n = names.get(pid) ?? t("Allenatore");
+          prob(list[i].id).warnings.push(t("{name} è anche su {session}", { name: n, session: fmt(list[j]) }));
+          prob(list[j].id).warnings.push(t("{name} è anche su {session}", { name: n, session: fmt(list[i]) }));
         }
 
   // Preferenze degli atleti (solo avvisi: l'admin può forzarle)
@@ -108,15 +110,15 @@ export function analyze(
       const w: string[] = [];
       const prefs = athletes.get(aid)?.slots[slot];
       if (!prefs) {
-        w.push(`Non ha dato disponibilità per la ${slot}`);
+        w.push(t(slot === "mattina" ? "Non ha dato disponibilità per la mattina" : "Non ha dato disponibilità per il pomeriggio"));
       } else {
         if (court && prefs.surface !== "indifferente" && prefs.surface !== court.surface)
-          w.push(`Preferisce ${SURFACE_LABEL[prefs.surface].toLowerCase()}`);
+          w.push(t("Preferisce {surface}", { surface: t(SURFACE_LABEL[prefs.surface]).toLowerCase() }));
         const from = prefs.time_from?.slice(0, 5);
         const to = prefs.time_to?.slice(0, 5);
         const tooEarly = (prefs.time_pref === "dopo" || prefs.time_pref === "tra") && from && s.start < from;
         const tooLate = (prefs.time_pref === "prima" || prefs.time_pref === "tra") && to && s.end > to;
-        if (tooEarly || tooLate) w.push(`Ha chiesto ${timePrefText(prefs)}`);
+        if (tooEarly || tooLate) w.push(t("Ha chiesto {pref}", { pref: timePrefText(prefs, t) ?? "" }));
       }
       if (w.length) (athleteWarnings[`${s.id}|${aid}`] ??= []).push(...w);
     }

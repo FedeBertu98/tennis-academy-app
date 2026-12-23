@@ -4,7 +4,8 @@ import { useActionState, useState } from "react";
 import Link from "next/link";
 import { updateProfile, type ProfileState } from "./actions";
 import { FITP_RANKINGS } from "@/lib/ranking";
-import type { Profile, RankingType } from "@/lib/types";
+import { SEX_LABEL, type Profile, type RankingType } from "@/lib/types";
+import { useT } from "@/components/lang";
 
 type Action = (state: ProfileState, formData: FormData) => Promise<ProfileState>;
 
@@ -17,6 +18,7 @@ export function ProfileForm({
   action?: Action;
   forAdmin?: boolean;
 }) {
+  const t = useT();
   const [state, action, pending] = useActionState<ProfileState, FormData>(serverAction, {});
   const sexRequired = profile.role === "athlete" && !forAdmin;
   const [type, setType] = useState<RankingType>(profile.ranking_type);
@@ -26,37 +28,37 @@ export function ProfileForm({
       {forAdmin && <input type="hidden" name="id" value={profile.id} />}
       <div className="grid gap-3 sm:grid-cols-2">
         <div>
-          <label className="label" htmlFor="first_name">Nome</label>
+          <label className="label" htmlFor="first_name">{t("Nome")}</label>
           <input id="first_name" name="first_name" className="input" required defaultValue={profile.first_name} />
         </div>
         <div>
-          <label className="label" htmlFor="last_name">Cognome</label>
+          <label className="label" htmlFor="last_name">{t("Cognome")}</label>
           <input id="last_name" name="last_name" className="input" required defaultValue={profile.last_name} />
         </div>
         <div>
-          <label className="label" htmlFor="birth_date">Data di nascita</label>
+          <label className="label" htmlFor="birth_date">{t("Data di nascita")}</label>
           <input id="birth_date" name="birth_date" type="date" className="input" required={!forAdmin && profile.role === "athlete"} defaultValue={profile.birth_date ?? ""} />
         </div>
         <div>
-          <label className="label" htmlFor="phone">Telefono</label>
+          <label className="label" htmlFor="phone">{t("Telefono")}</label>
           <input id="phone" name="phone" type="tel" className="input" defaultValue={profile.phone ?? ""} />
         </div>
       </div>
 
       <fieldset>
-        <legend className="label">Sesso{sexRequired ? "" : " (facoltativo)"}</legend>
+        <legend className="label">{t(sexRequired ? "Sesso" : "Sesso (facoltativo)")}</legend>
         <div className="flex gap-4 text-sm">
           {(["M", "F"] as const).map((v) => (
             <label key={v} className="flex items-center gap-1.5">
               <input type="radio" name="sex" value={v} defaultChecked={profile.sex === v} required={sexRequired} />
-              {v === "M" ? "Maschile" : "Femminile"}
+              {t(SEX_LABEL[v])}
             </label>
           ))}
         </div>
       </fieldset>
 
       <fieldset>
-        <legend className="label">Classifica</legend>
+        <legend className="label">{t("Classifica")}</legend>
         <div className="flex flex-wrap gap-2">
           {(
             [
@@ -77,7 +79,7 @@ export function ProfileForm({
                 onChange={() => setType(value)}
                 className="sr-only"
               />
-              {label}
+              {t(label)}
             </label>
           ))}
         </div>
@@ -89,7 +91,7 @@ export function ProfileForm({
             defaultValue={profile.ranking_type === "fitp" ? (profile.ranking_value ?? "") : ""}
             required
           >
-            <option value="" disabled>Scegli la classifica FITP</option>
+            <option value="" disabled>{t("Scegli la classifica FITP")}</option>
             {FITP_RANKINGS.map((r) => (
               <option key={r} value={r}>{r}</option>
             ))}
@@ -99,7 +101,7 @@ export function ProfileForm({
           <input
             name="ranking_int"
             className="input mt-3"
-            placeholder="es. ATP 450, WTA 300, ITF Junior 120"
+            placeholder={t("es. ATP 450, WTA 300, ITF Junior 120")}
             defaultValue={profile.ranking_type === "internazionale" ? (profile.ranking_value ?? "") : ""}
             required
           />
@@ -109,14 +111,14 @@ export function ProfileForm({
       {state.error && <p className="text-sm text-red-700">{state.error}</p>}
       {state.ok && (
         <p className="text-sm text-brand-800">
-          Profilo salvato.{" "}
+          {t("Profilo salvato.")}{" "}
           {profile.role === "athlete" && !forAdmin && (
-            <Link href="/presenze" className="font-medium underline">Vai alle presenze</Link>
+            <Link href="/presenze" className="font-medium underline">{t("Vai alle presenze")}</Link>
           )}
         </p>
       )}
 
-      <button className="btn" disabled={pending}>{pending ? "Salvataggio…" : "Salva"}</button>
+      <button className="btn" disabled={pending}>{t(pending ? "Salvataggio…" : "Salva")}</button>
     </form>
   );
 }

@@ -1,3 +1,5 @@
+import type { Key, Translate } from "./i18n";
+
 export type Role = "athlete" | "coach" | "admin";
 export type RankingType = "fitp" | "internazionale" | "nc";
 export type Slot = "mattina" | "pomeriggio";
@@ -18,9 +20,9 @@ export type Profile = {
 };
 
 export type Sex = "M" | "F";
-export const SEX_LABEL: Record<Sex, string> = { M: "Maschile", F: "Femminile" };
+export const SEX_LABEL: Record<Sex, Key> = { M: "Maschile", F: "Femminile" };
 
-export const ROLE_LABEL: Record<Role, string> = {
+export const ROLE_LABEL: Record<Role, Key> = {
   athlete: "Atleta",
   coach: "Allenatore",
   admin: "Amministratore",
@@ -30,13 +32,13 @@ export type Surface = "indifferente" | "terra_rossa" | "cemento";
 export type TimePref = "nessuna" | "dopo" | "prima" | "tra";
 
 export const SURFACES: Surface[] = ["indifferente", "terra_rossa", "cemento"];
-export const SURFACE_LABEL: Record<Surface, string> = {
+export const SURFACE_LABEL: Record<Surface, Key> = {
   indifferente: "Indifferente",
   terra_rossa: "Terra rossa",
   cemento: "Cemento",
 };
 
-export const TIME_PREF_LABEL: Record<TimePref, string> = {
+export const TIME_PREF_LABEL: Record<TimePref, Key> = {
   nessuna: "Nessuna esigenza",
   dopo: "Dopo le…",
   prima: "Prima delle…",
@@ -51,15 +53,15 @@ export type Preferences = {
   note: string | null;
 };
 
-export function timePrefText(p: Pick<Preferences, "time_pref" | "time_from" | "time_to">) {
-  const t = (s: string | null) => (s ?? "").slice(0, 5);
+export function timePrefText(p: Pick<Preferences, "time_pref" | "time_from" | "time_to">, t: Translate) {
+  const hm = (s: string | null) => (s ?? "").slice(0, 5);
   switch (p.time_pref) {
     case "dopo":
-      return `dopo le ${t(p.time_from)}`;
+      return t("dopo le {time}", { time: hm(p.time_from) });
     case "prima":
-      return `prima delle ${t(p.time_to)}`;
+      return t("prima delle {time}", { time: hm(p.time_to) });
     case "tra":
-      return `dalle ${t(p.time_from)} alle ${t(p.time_to)}`;
+      return t("dalle {from} alle {to}", { from: hm(p.time_from), to: hm(p.time_to) });
     default:
       return null;
   }

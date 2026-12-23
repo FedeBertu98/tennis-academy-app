@@ -1,3 +1,4 @@
+import type { Key } from "./i18n";
 import type { Profile, RankingType } from "./types";
 
 /** Classifiche FITP dalla più alta alla più bassa. */
@@ -34,7 +35,7 @@ export function rankingSortKey(p: Pick<Profile, "ranking_type" | "ranking_value"
 /** Fascia di livello usata per i filtri. */
 export type RankingGroup = "int" | "1-2" | "3" | "4" | "nc";
 
-export const RANKING_GROUPS: { id: RankingGroup; label: string }[] = [
+export const RANKING_GROUPS: { id: RankingGroup; label: Key }[] = [
   { id: "int", label: "Internazionali" },
   { id: "1-2", label: "1ª e 2ª cat." },
   { id: "3", label: "3ª cat." },

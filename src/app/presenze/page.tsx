@@ -1,6 +1,7 @@
 import { Suspense } from "react";
 import { redirect } from "next/navigation";
 import { getCurrentProfile, isProfileComplete } from "@/lib/auth";
+import { Loading, T } from "@/components/lang";
 import { createClient } from "@/lib/supabase/server";
 import { addDays, todayISO } from "@/lib/dates";
 import { SLOTS, type Preferences, type Slot } from "@/lib/types";
@@ -14,13 +15,12 @@ export default function PresenzePage() {
   return (
     <div className="space-y-4">
       <div>
-        <h1 className="text-xl font-semibold">Le tue presenze</h1>
+        <h1 className="text-xl font-semibold"><T k="Le tue presenze" /></h1>
         <p className="text-sm text-stone-600">
-          Tocca le sessioni a cui parteciperai (anche entrambe) prima della scadenza. Per ogni
-          sessione indica la superficie che preferisci quel giorno ed eventuali esigenze di orario.
+          <T k="Tocca le sessioni a cui parteciperai (anche entrambe) prima della scadenza. Per ogni sessione indica la superficie che preferisci quel giorno ed eventuali esigenze di orario." />
         </p>
       </div>
-      <Suspense fallback={<p className="text-stone-500">Caricamento…</p>}>
+      <Suspense fallback={<Loading />}>
         <Content />
       </Suspense>
     </div>
@@ -81,7 +81,7 @@ async function Content() {
     <>
       <PushToggle />
       {days.length === 0 && (
-        <p className="card text-sm text-stone-600">Nei prossimi giorni non sono previsti allenamenti.</p>
+        <p className="card text-sm text-stone-600"><T k="Nei prossimi giorni non sono previsti allenamenti." /></p>
       )}
       <AvailabilityList days={days} initial={entries} />
     </>

@@ -3,8 +3,10 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useState } from "react";
+import type { Key } from "@/lib/i18n";
+import { useT } from "./lang";
 
-type NavLink = { href: string; label: string };
+type NavLink = { href: string; label: Key };
 
 function isActive(pathname: string, href: string, all: NavLink[]) {
   if (pathname === href) return true;
@@ -20,6 +22,7 @@ export function NavMenu({
   links: NavLink[];
   signOut: () => Promise<void>;
 }) {
+  const t = useT();
   const pathname = usePathname();
   const [open, setOpen] = useState(false);
   const current = links.find((l) => isActive(pathname, l.href, links));
@@ -38,12 +41,12 @@ export function NavMenu({
                 : "hover:underline"
             }
           >
-            {l.label}
+            {t(l.label)}
           </Link>
         ))}
         <form action={signOut}>
           <button className="rounded-md bg-brand-900/60 px-2 py-1 hover:bg-brand-900">
-            Esci
+            {t("Esci")}
           </button>
         </form>
       </nav>
@@ -54,10 +57,10 @@ export function NavMenu({
           type="button"
           onClick={() => setOpen((o) => !o)}
           aria-expanded={open}
-          aria-label={open ? "Chiudi menu" : "Apri menu"}
+          aria-label={t(open ? "Chiudi menu" : "Apri menu")}
           className="flex items-center gap-2 rounded-md bg-brand-900/60 px-3 py-1.5 text-sm"
         >
-          {current && <span>{current.label}</span>}
+          {current && <span>{t(current.label)}</span>}
           <span className="text-lg leading-none">{open ? "✕" : "☰"}</span>
         </button>
 
@@ -81,14 +84,14 @@ export function NavMenu({
                           : "hover:bg-brand-600"
                       }`}
                     >
-                      {l.label}
+                      {t(l.label)}
                     </Link>
                   </li>
                 ))}
                 <li className="mt-1 border-t border-brand-600 pt-2">
                   <form action={signOut}>
                     <button className="block w-full rounded-md px-3 py-3 text-left text-base text-brand-200 hover:bg-brand-600">
-                      Esci
+                      {t("Esci")}
                     </button>
                   </form>
                 </li>

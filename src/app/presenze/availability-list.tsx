@@ -3,6 +3,8 @@
 import { useCallback, useState, useTransition } from "react";
 import { savePreferences, setAvailability } from "./actions";
 import { addDays, formatDay, formatDeadline, todayISO } from "@/lib/dates";
+import type { Key } from "@/lib/i18n";
+import { useLang, useT } from "@/components/lang";
 import type { LateRequest } from "@/lib/late-requests";
 import { LateRequestBox } from "./late-request";
 import { Countdown } from "@/components/countdown";
@@ -27,7 +29,8 @@ export type DayInfo = {
   requests: LateRequest[];
 };
 
-const SLOT_LABEL: Record<Slot, string> = { mattina: "☀️ Mattina", pomeriggio: "🌇 Pomeriggio" };
+const SLOT_ICON: Record<Slot, string> = { mattina: "☀️", pomeriggio: "🌇" };
+const SLOT_LABEL: Record<Slot, Key> = { mattina: "Mattina", pomeriggio: "Pomeriggio" };
 
 export function AvailabilityList({
   days,
@@ -66,6 +69,8 @@ function DayCard({
   setEntries: React.Dispatch<React.SetStateAction<Record<string, Preferences>>>;
   setError: (e: string | null) => void;
 }) {
+  const t = useT();
+  const lang = useLang();
   const [closed, setClosed] = useState(() => new Date(info.deadline).getTime() <= Date.now());
   const onExpire = useCallback(() => setClosed(true), []);
   const [, startTransition] = useTransition();
@@ -100,13 +105,13 @@ function DayCard({
     <div className="card space-y-3">
       <div className="flex flex-wrap items-baseline justify-between gap-2">
         <div className="font-medium capitalize">
-          {info.day === todayISO() ? "Oggi · " : info.day === addDays(todayISO(), 1) ? "Domani · " : ""}
-          {formatDay(info.day)}
-          {info.slots.length === 1 && <span className="ml-1 text-xs font-normal text-stone-500">(solo {info.slots[0]})</span>}
+          {info.day === todayISO() ? `${t("Oggi")} · ` : info.day === addDays(todayISO(), 1) ? `${t("Domani")} · ` : ""}
+          {formatDay(info.day, lang)}
+          {info.slots.length === 1 && <span className="ml-1 text-xs font-normal text-stone-500">{t("(solo {slot})", { slot: t(info.slots[0]) })}</span>}
         </div>
         <div className="text-right text-xs">
           <Countdown deadline={info.deadline} onExpire={onExpire} />
-          <div className="text-stone-500">entro {formatDeadline(info.deadline)}</div>
+          <div className="text-stone-500">{t("entro {when}", { when: formatDeadline(info.deadline, lang) })}</div>
         </div>
       </div>
 
@@ -126,7 +131,7 @@ function DayCard({
                   : "border-stone-300 bg-white text-stone-700 hover:bg-stone-100"
               }`}
             >
-              {SLOT_LABEL[slot]} {on ? "✓" : ""}
+              {SLOT_ICON[slot]} {t(SLOT_LABEL[slot])} {on ? "✓" : ""}
             </button>
           );
         })}
@@ -176,11 +181,12 @@ function SlotPreferences({
   closed: boolean;
   onSaved: (p: Preferences) => void;
 }) {
+  const t = useT();
   const [editing, setEditing] = useState(false);
   const [draft, setDraft] = useState(prefs);
   const [error, setError] = useState<string | null>(null);
   const [pending, startTransition] = useTransition();
-  const timeText = timePrefText(prefs);
+  const timeText = timePrefText(prefs, t);
 
   function quickSurface(surface: Surface) {
     if (surface === prefs.surface) return;
@@ -200,7 +206,7 @@ function SlotPreferences({
     return (
       <div className="space-y-2 rounded-lg bg-stone-50 px-3 py-2 text-sm">
         <div className="flex flex-wrap items-center gap-2">
-          <span className="font-medium capitalize text-stone-700">{slot} · superficie:</span>
+          <span className="font-medium capitalize text-stone-700">{t(slot)} · {t("superficie")}:</span>
           {SURFACES.map((s) => (
             <button
               key={s}
@@ -218,13 +224,13 @@ function SlotPreferences({
                   : "border-stone-300 bg-white text-stone-700"
               }`}
             >
-              {SURFACE_LABEL[s]}
+              {t(SURFACE_LABEL[s])}
             </button>
           ))}
         </div>
         <div className="flex flex-wrap items-center justify-between gap-2">
           <span className="text-stone-600">
-            {timeText ? <>⏰ {timeText}</> : "Nessuna esigenza di orario"}
+            {timeText ? <>⏰ {timeText}</> : t("Nessuna esigenza di orario")}
             {prefs.note && <> · “{prefs.note}”</>}
           </span>
           {!closed && (
@@ -236,7 +242,7 @@ function SlotPreferences({
                 setEditing(true);
               }}
             >
-              Orario e note
+              {t("Orario e note")}
             </button>
           )}
         </div>
@@ -249,47 +255,47 @@ function SlotPreferences({
 
   return (
     <div className="space-y-3 rounded-lg border border-stone-200 bg-stone-50 p-3 text-sm">
-      <div className="font-medium capitalize">Preferenze {slot}</div>
+      <div className="font-medium capitalize">{t("Preferenze {slot}", { slot: t(slot) })}</div>
       <div className="grid gap-3 sm:grid-cols-2">
         <div>
-          <label className="label">Superficie</label>
+          <label className="label">{t("Superficie")}</label>
           <select className="input" value={draft.surface} onChange={(e) => set({ surface: e.target.value as Surface })}>
             {SURFACES.map((s) => (
-              <option key={s} value={s}>{SURFACE_LABEL[s]}</option>
+              <option key={s} value={s}>{t(SURFACE_LABEL[s])}</option>
             ))}
           </select>
         </div>
         <div>
-          <label className="label">Esigenze di orario</label>
+          <label className="label">{t("Esigenze di orario")}</label>
           <select
             className="input"
             value={draft.time_pref}
             onChange={(e) => set({ time_pref: e.target.value as TimePref })}
           >
-            {(Object.keys(TIME_PREF_LABEL) as TimePref[]).map((t) => (
-              <option key={t} value={t}>{TIME_PREF_LABEL[t]}</option>
+            {(Object.keys(TIME_PREF_LABEL) as TimePref[]).map((p) => (
+              <option key={p} value={p}>{t(TIME_PREF_LABEL[p])}</option>
             ))}
           </select>
         </div>
         {(draft.time_pref === "dopo" || draft.time_pref === "tra") && (
           <div>
-            <label className="label">{draft.time_pref === "dopo" ? "Dopo le" : "Dalle"}</label>
+            <label className="label">{t(draft.time_pref === "dopo" ? "Dopo le" : "Dalle")}</label>
             <input type="time" className="input" value={draft.time_from ?? ""} onChange={(e) => set({ time_from: e.target.value })} />
           </div>
         )}
         {(draft.time_pref === "prima" || draft.time_pref === "tra") && (
           <div>
-            <label className="label">{draft.time_pref === "prima" ? "Prima delle" : "Alle"}</label>
+            <label className="label">{t(draft.time_pref === "prima" ? "Prima delle" : "Alle")}</label>
             <input type="time" className="input" value={draft.time_to ?? ""} onChange={(e) => set({ time_to: e.target.value })} />
           </div>
         )}
       </div>
       <div>
-        <label className="label">Note (facoltative)</label>
+        <label className="label">{t("Note (facoltative)")}</label>
         <input
           className="input"
           maxLength={300}
-          placeholder="es. esco da scuola alle 13:30"
+          placeholder={t("es. esco da scuola alle 13:30")}
           value={draft.note ?? ""}
           onChange={(e) => set({ note: e.target.value })}
         />
@@ -315,14 +321,14 @@ function SlotPreferences({
             })
           }
         >
-          {pending ? "Salvataggio…" : "Salva"}
+          {t(pending ? "Salvataggio…" : "Salva")}
         </button>
         <button type="button" className="btn-secondary" onClick={() => setEditing(false)}>
-          Annulla
+          {t("Annulla")}
         </button>
       </div>
       <p className="text-xs text-stone-500">
-        Le preferenze aiutano lo staff a comporre l&apos;orario, ma potrebbero non essere sempre rispettate.
+        {t("Le preferenze aiutano lo staff a comporre l'orario, ma potrebbero non essere sempre rispettate.")}
       </p>
     </div>
   );

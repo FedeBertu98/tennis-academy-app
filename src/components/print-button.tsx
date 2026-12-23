@@ -1,12 +1,14 @@
 "use client";
 
 import { useState } from "react";
+import { useT } from "./lang";
 
 /**
  * Crea il PDF dell'orario. Sul telefono apre il pannello di condivisione
  * (salva in File, WhatsApp…); sul computer lo scarica.
  */
 export function PrintButton({ day }: { day: string }) {
+  const t = useT();
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -17,11 +19,11 @@ export function PrintButton({ day }: { day: string }) {
       const res = await fetch(`/orario/pdf?giorno=${day}`);
       if (!res.ok) throw new Error(await res.text());
       const blob = await res.blob();
-      const name = `orario-${day}.pdf`;
+      const name = `${t("orario")}-${day}.pdf`;
       const file = new File([blob], name, { type: "application/pdf" });
       if (navigator.canShare?.({ files: [file] })) {
         try {
-          await navigator.share({ files: [file], title: `Orario ${day}` });
+          await navigator.share({ files: [file], title: t("Orario {day}", { day }) });
           return;
         } catch (e) {
           if ((e as Error).name === "AbortError") return;
@@ -36,7 +38,7 @@ export function PrintButton({ day }: { day: string }) {
       a.remove();
       setTimeout(() => URL.revokeObjectURL(url), 10_000);
     } catch (e) {
-      setError(`PDF non creato: ${(e as Error).message}`);
+      setError(t("PDF non creato: {error}", { error: (e as Error).message }));
     } finally {
       setBusy(false);
     }
@@ -46,7 +48,7 @@ export function PrintButton({ day }: { day: string }) {
     <span className="flex items-center gap-2 print:hidden">
       {error && <span className="text-red-700">{error}</span>}
       <button type="button" className="btn-secondary" onClick={make} disabled={busy}>
-        {busy ? "Creo il PDF…" : "📄 PDF"}
+        {busy ? t("Creo il PDF…") : "📄 PDF"}
       </button>
     </span>
   );

@@ -1,6 +1,7 @@
 import { inactiveIds } from "@/lib/inactive";
 import { Suspense } from "react";
 import { requireRole } from "@/lib/auth";
+import { Loading } from "@/components/lang";
 import { createClient } from "@/lib/supabase/server";
 import { isISODate } from "@/lib/dates";
 import { isPastDay, nextTrainingDay } from "@/lib/training-days";
@@ -11,7 +12,7 @@ import { Editor } from "./editor";
 
 export default function OrarioAdminPage({ searchParams }: PageProps<"/admin/orario">) {
   return (
-    <Suspense fallback={<p className="text-stone-500">Caricamento…</p>}>
+    <Suspense fallback={<Loading />}>
       <Content searchParams={searchParams} />
     </Suspense>
   );

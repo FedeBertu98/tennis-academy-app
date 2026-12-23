@@ -2,9 +2,12 @@
 
 import { useActionState, useState } from "react";
 import Link from "next/link";
+import { useT } from "@/components/lang";
+import { LanguageSwitch } from "@/components/language-switch";
 import { signIn, signUp, type AuthState } from "./actions";
 
 export default function LoginPage() {
+  const t = useT();
   const [mode, setMode] = useState<"login" | "signup">("login");
   const [loginState, loginAction, loginPending] = useActionState<AuthState, FormData>(signIn, {});
   const [signupState, signupAction, signupPending] = useActionState<AuthState, FormData>(signUp, {});
@@ -21,7 +24,7 @@ export default function LoginPage() {
             onClick={() => setMode(m)}
             className={`rounded-md py-2 font-medium ${mode === m ? "bg-white shadow-sm" : "text-stone-600"}`}
           >
-            {m === "login" ? "Accedi" : "Registrati"}
+            {t(m === "login" ? "Accedi" : "Registrati")}
           </button>
         ))}
       </div>
@@ -34,11 +37,11 @@ export default function LoginPage() {
         {mode === "signup" && (
           <div className="grid grid-cols-2 gap-3">
             <div>
-              <label className="label" htmlFor="first_name">Nome</label>
+              <label className="label" htmlFor="first_name">{t("Nome")}</label>
               <input id="first_name" name="first_name" className="input" required autoComplete="given-name" />
             </div>
             <div>
-              <label className="label" htmlFor="last_name">Cognome</label>
+              <label className="label" htmlFor="last_name">{t("Cognome")}</label>
               <input id="last_name" name="last_name" className="input" required autoComplete="family-name" />
             </div>
           </div>
@@ -72,14 +75,18 @@ export default function LoginPage() {
         {state.message && <p className="text-sm text-brand-800">{state.message}</p>}
 
         <button className="btn w-full" disabled={pending}>
-          {pending ? "Attendi…" : mode === "login" ? "Accedi" : "Crea account"}
+          {t(pending ? "Attendi…" : mode === "login" ? "Accedi" : "Crea account")}
         </button>
         {mode === "login" && (
           <Link href="/password-dimenticata" className="block text-center text-sm text-brand-800 underline">
-            Password dimenticata?
+            {t("Password dimenticata?")}
           </Link>
         )}
       </form>
+
+      <div className="mt-6 flex justify-center">
+        <LanguageSwitch />
+      </div>
     </div>
   );
 }

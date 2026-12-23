@@ -1,3 +1,4 @@
+import type { Key } from "./i18n";
 import { FITP_RANKINGS } from "./ranking";
 import type { RankingType, Sex } from "./types";
 
@@ -12,7 +13,7 @@ export type ProfileValues = {
 };
 
 /** Legge e valida i campi del profilo da un form. `strict` = dati obbligatori per un atleta. */
-export function parseProfileForm(formData: FormData, strict: boolean): { error: string } | { values: ProfileValues } {
+export function parseProfileForm(formData: FormData, strict: boolean): { error: Key } | { values: ProfileValues } {
   const first_name = String(formData.get("first_name") ?? "").trim();
   const last_name = String(formData.get("last_name") ?? "").trim();
   const phone = String(formData.get("phone") ?? "").trim() || null;

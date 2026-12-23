@@ -1,6 +1,9 @@
 import { Fragment, Suspense } from "react";
 import Link from "next/link";
 import { getCurrentProfile } from "@/lib/auth";
+import { Loading } from "@/components/lang";
+import { translator, type Translate } from "@/lib/i18n";
+import { getLang } from "@/lib/i18n/server";
 import { createClient } from "@/lib/supabase/server";
 import { addDays, formatDay, formatDeadline, isISODate, todayISO } from "@/lib/dates";
 import { SURFACE_LABEL, slotOf, type PublishedSession, type PublishedSnapshot } from "@/lib/types";
@@ -9,7 +12,7 @@ import { PushToggle } from "@/components/push-toggle";
 
 export default function OrarioPage({ searchParams }: PageProps<"/orario">) {
   return (
-    <Suspense fallback={<p className="text-stone-500">Caricamento…</p>}>
+    <Suspense fallback={<Loading />}>
       <Content searchParams={searchParams} />
     </Suspense>
   );
@@ -18,7 +21,8 @@ export default function OrarioPage({ searchParams }: PageProps<"/orario">) {
 const DOT = { terra_rossa: "bg-orange-700", cemento: "bg-sky-700" } as const;
 
 async function Content({ searchParams }: Pick<PageProps<"/orario">, "searchParams">) {
-  const me = await getCurrentProfile();
+  const [me, lang] = await Promise.all([getCurrentProfile(), getLang()]);
+  const t = translator(lang);
   const sp = await searchParams;
   const today = todayISO();
   const supabase = await createClient();
@@ -61,10 +65,10 @@ async function Content({ searchParams }: Pick<PageProps<"/orario">, "searchParam
     <div className="space-y-4">
       <div className="flex items-center justify-between gap-2 print:hidden">
         <Link href={`/orario?giorno=${addDays(day, -1)}`} className="btn-secondary">←</Link>
-        <h1 className="text-center text-xl font-semibold capitalize">Orario · {formatDay(day)}</h1>
+        <h1 className="text-center text-xl font-semibold capitalize">{t("Orario")} · {formatDay(day, lang)}</h1>
         <Link href={`/orario?giorno=${addDays(day, 1)}`} className="btn-secondary">→</Link>
       </div>
-      <h1 className="hidden text-2xl font-bold capitalize print:block">Orario allenamenti · {formatDay(day)}</h1>
+      <h1 className="hidden text-2xl font-bold capitalize print:block">{t("Orario allenamenti")} · {formatDay(day, lang)}</h1>
 
       <PushToggle />
 
@@ -76,7 +80,7 @@ async function Content({ searchParams }: Pick<PageProps<"/orario">, "searchParam
               href={`/orario?giorno=${d}`}
               className={`rounded-full border px-3 py-1 capitalize ${d === day ? "border-brand-700 bg-brand-700 text-white" : "border-stone-300 bg-white"}`}
             >
-              {formatDay(d, { weekday: "short", month: "short" })}
+              {formatDay(d, lang, { weekday: "short", month: "short" })}
             </Link>
           ))}
         </div>
@@ -84,20 +88,20 @@ async function Content({ searchParams }: Pick<PageProps<"/orario">, "searchParam
 
       {!snapshot ? (
         <div className="card text-center text-sm text-stone-600">
-          L&apos;orario di questo giorno non è ancora stato pubblicato.
+          {t("L'orario di questo giorno non è ancora stato pubblicato.")}
         </div>
       ) : (
         <>
           <div className="flex items-center justify-between text-xs text-stone-500">
-            <span>Pubblicato {data?.published_at ? formatDeadline(data.published_at) : ""}</span>
+            <span>{t("Pubblicato {when}", { when: data?.published_at ? formatDeadline(data.published_at, lang) : "" })}</span>
             <PrintButton day={day} />
           </div>
 
           {me.role !== "admin" && (
             <section className="card border-brand-300 bg-brand-50 print:hidden">
-              <h2 className="mb-2 font-semibold">I miei allenamenti</h2>
+              <h2 className="mb-2 font-semibold">{t("I miei allenamenti")}</h2>
               {mine.length === 0 ? (
-                <p className="text-sm text-stone-600">Oggi non sei in programma.</p>
+                <p className="text-sm text-stone-600">{t("Oggi non sei in programma.")}</p>
               ) : (
                 <ul className="space-y-2 text-sm">
                   {mine.map((s) => {
@@ -116,7 +120,7 @@ async function Content({ searchParams }: Pick<PageProps<"/orario">, "searchParam
                         </div>
                         {isCoach ? (
                           <div className="mt-1 text-stone-700">
-                            <span className="text-stone-500">Giocatori: </span>
+                            <span className="text-stone-500">{t("Giocatori:")} </span>
                             {s.athletes.length
                               ? s.athletes.map((a, i) => (
                                   <span key={a.id}>
@@ -125,19 +129,19 @@ async function Content({ searchParams }: Pick<PageProps<"/orario">, "searchParam
                                     {a.note && <span className="ml-1 rounded bg-amber-100 px-1 text-xs">{a.note}</span>}
                                   </span>
                                 ))
-                              : "nessuno"}
+                              : t("nessuno")}
                           </div>
                         ) : (
                           others.length > 0 && (
                             <div className="mt-1 text-stone-700">
-                              <span className="text-stone-500">Con: </span>
+                              <span className="text-stone-500">{t("Con:")} </span>
                               {others.map((a) => a.name).join(", ")}
                             </div>
                           )
                         )}
                         {(isCoach ? otherCoaches : s.coaches).length > 0 && (
                           <div className="text-stone-600">
-                            <span className="text-stone-500">{isCoach ? "Insieme a: " : "Allenatore: "}</span>
+                            <span className="text-stone-500">{t(isCoach ? "Insieme a:" : "Allenatore:")} </span>
                             {(isCoach ? otherCoaches : s.coaches).map((c) => c.name).join(", ")}
                           </div>
                         )}
@@ -149,7 +153,7 @@ async function Content({ searchParams }: Pick<PageProps<"/orario">, "searchParam
             </section>
           )}
 
-          <ScheduleTable sessions={sessions} meId={me.id} />
+          <ScheduleTable sessions={sessions} meId={me.id} t={t} />
 
           <div className="grid gap-3 sm:grid-cols-2 md:hidden print:hidden">
             {[...byCourt.values()].map(({ court, list }) => (
@@ -157,11 +161,11 @@ async function Content({ searchParams }: Pick<PageProps<"/orario">, "searchParam
                 <h2 className="mb-2 flex items-center gap-2 font-semibold">
                   <span className={`h-3 w-3 rounded-full ${DOT[court.surface]}`} />
                   {court.name}
-                  <span className="text-xs font-normal text-stone-500">{SURFACE_LABEL[court.surface]}</span>
+                  <span className="text-xs font-normal text-stone-500">{t(SURFACE_LABEL[court.surface])}</span>
                 </h2>
                 <div className="space-y-2">
                   {list.map((s) => (
-                    <SessionBox key={s.id} s={s} meId={me.id} showTime />
+                    <SessionBox key={s.id} s={s} meId={me.id} t={t} showTime />
                   ))}
                 </div>
               </section>
@@ -173,12 +177,12 @@ async function Content({ searchParams }: Pick<PageProps<"/orario">, "searchParam
   );
 }
 
-function SessionBox({ s, meId, showTime }: { s: PublishedSession; meId: string; showTime?: boolean }) {
+function SessionBox({ s, meId, t, showTime }: { s: PublishedSession; meId: string; t: Translate; showTime?: boolean }) {
   if (s.kind === "blocked")
     return (
       <div className="h-full rounded bg-fuchsia-200 p-1.5 text-xs text-fuchsia-900 print:bg-fuchsia-300">
         {showTime && <span className="font-semibold">{s.start}–{s.end} · </span>}
-        Occupato{s.label ? ` · ${s.label}` : ""}
+        {t("Occupato")}{s.label ? ` · ${s.label}` : ""}
       </div>
     );
   return (
@@ -210,7 +214,7 @@ const endMin = (s: PublishedSession) => (s.end ? toMin(s.end) : toMin(s.start) +
 const ROW = 15; // minuti per riga della griglia
 
 /** Calendario: orari ogni mezz'ora a sinistra, ogni allenamento alto quanto dura. */
-function ScheduleTable({ sessions, meId }: { sessions: PublishedSession[]; meId: string }) {
+function ScheduleTable({ sessions, meId, t }: { sessions: PublishedSession[]; meId: string; t: Translate }) {
   const courts = [...new Map(sessions.map((s) => [s.court.id, s.court])).values()];
   const parts = (["mattina", "pomeriggio"] as const)
     .map((slot) => {
@@ -218,7 +222,7 @@ function ScheduleTable({ sessions, meId }: { sessions: PublishedSession[]; meId:
       if (!list.length) return null;
       const from = Math.floor(Math.min(...list.map((s) => toMin(s.start))) / 30) * 30;
       const to = Math.ceil(Math.max(...list.map(endMin)) / 30) * 30;
-      return { title: slot === "mattina" ? "Mattina" : "Pomeriggio", list, from, to };
+      return { title: t(slot === "mattina" ? "Mattina" : "Pomeriggio"), list, from, to };
     })
     .filter((p) => p !== null);
 
@@ -247,16 +251,16 @@ function ScheduleTable({ sessions, meId }: { sessions: PublishedSession[]; meId:
                   {c.name}
                 </div>
               ))}
-              {ticks.map((t) => {
-                const r = (t - p.from) / ROW + 2;
-                const full = t % 60 === 0;
+              {ticks.map((min) => {
+                const r = (min - p.from) / ROW + 2;
+                const full = min % 60 === 0;
                 return (
-                  <Fragment key={t}>
+                  <Fragment key={min}>
                     <div
                       className={`border-t px-1 pt-0.5 text-xs tabular-nums ${full ? "border-stone-300 font-bold text-red-700" : "border-dashed border-stone-200 text-stone-400"}`}
                       style={{ gridColumn: 1, gridRow: `${r} / span 2` }}
                     >
-                      {fmtMin(t)}
+                      {fmtMin(min)}
                     </div>
                     <div
                       className={`border-t ${full ? "border-stone-300" : "border-dashed border-stone-200"}`}
@@ -280,7 +284,7 @@ function ScheduleTable({ sessions, meId }: { sessions: PublishedSession[]; meId:
                       {s.end && `–${s.end}`}
                     </div>
                     <div className="p-1">
-                      <SessionBox s={s} meId={meId} />
+                      <SessionBox s={s} meId={meId} t={t} />
                     </div>
                   </div>
                 );

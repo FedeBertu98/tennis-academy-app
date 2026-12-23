@@ -1,9 +1,10 @@
+import type { Key } from "./i18n";
 import { SURFACES, type Preferences, type Surface, type TimePref } from "./types";
 
 const TIME = /^\d{2}:\d{2}(:\d{2})?$/;
 
 /** Valida le preferenze inviate dal browser. Restituisce un errore o i valori puliti. */
-export function parsePreferences(input: Partial<Preferences>): { error: string } | { value: Preferences } {
+export function parsePreferences(input: Partial<Preferences>): { error: Key } | { value: Preferences } {
   const surface = (input.surface ?? "indifferente") as Surface;
   const time_pref = (input.time_pref ?? "nessuna") as TimePref;
   if (!SURFACES.includes(surface)) return { error: "Superficie non valida" };

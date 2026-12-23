@@ -1,6 +1,8 @@
 import { Suspense } from "react";
 import { getCurrentProfile } from "@/lib/auth";
 import { ROLE_LABEL } from "@/lib/types";
+import { Loading, T } from "@/components/lang";
+import { LanguageSwitch } from "@/components/language-switch";
 import { ProfileForm } from "./profile-form";
 import { PushToggle } from "@/components/push-toggle";
 import { PasswordForm } from "@/components/password-form";
@@ -8,8 +10,8 @@ import { PasswordForm } from "@/components/password-form";
 export default function ProfiloPage({ searchParams }: PageProps<"/profilo">) {
   return (
     <div className="space-y-4">
-      <h1 className="text-xl font-semibold">Il tuo profilo</h1>
-      <Suspense fallback={<p className="text-stone-500">Caricamento…</p>}>
+      <h1 className="text-xl font-semibold"><T k="Il tuo profilo" /></h1>
+      <Suspense fallback={<Loading />}>
         <Content searchParams={searchParams} />
       </Suspense>
     </div>
@@ -22,12 +24,19 @@ async function Content({ searchParams }: Pick<PageProps<"/profilo">, "searchPara
     <>
       {sp.benvenuto && (
         <p className="rounded-lg bg-brand-50 p-3 text-sm text-brand-900">
-          Benvenuto! Completa i tuoi dati per iniziare a segnare le presenze.
+          <T k="Benvenuto! Completa i tuoi dati per iniziare a segnare le presenze." />
         </p>
       )}
       <p className="text-sm text-stone-600">
-        {profile.email} · {ROLE_LABEL[profile.role]}
+        {profile.email} · <T k={ROLE_LABEL[profile.role]} />
       </p>
+      <section className="card flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <h2 className="font-semibold"><T k="Lingua" /></h2>
+          <p className="text-sm text-stone-600"><T k="Vale per l'app e per le notifiche che ricevi." /></p>
+        </div>
+        <LanguageSwitch />
+      </section>
       <PushToggle />
       <ProfileForm profile={profile} />
       <PasswordForm />
