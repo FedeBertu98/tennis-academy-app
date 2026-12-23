@@ -2,6 +2,9 @@ import { inactiveIds } from "@/lib/inactive";
 import { Suspense } from "react";
 import Link from "next/link";
 import { requireRole } from "@/lib/auth";
+import { Loading } from "@/components/lang";
+import { translator } from "@/lib/i18n";
+import { getLang } from "@/lib/i18n/server";
 import { createClient } from "@/lib/supabase/server";
 import { addDays, formatDay, formatDeadline, isISODate, toRomeLocal, todayISO } from "@/lib/dates";
 import {
@@ -33,7 +36,7 @@ type Row = Preferences & { slot: Slot; profiles: Athlete };
 
 export default function AdminPage({ searchParams }: PageProps<"/admin">) {
   return (
-    <Suspense fallback={<p className="text-stone-500">Caricamento…</p>}>
+    <Suspense fallback={<Loading />}>
       <Content searchParams={searchParams} />
     </Suspense>
   );
@@ -41,6 +44,8 @@ export default function AdminPage({ searchParams }: PageProps<"/admin">) {
 
 async function Content({ searchParams }: Pick<PageProps<"/admin">, "searchParams">) {
   const me = await requireRole("admin", "coach");
+  const lang = await getLang();
+  const t = translator(lang);
   const sp = await searchParams;
   const supabase = await createClient();
   const day = isISODate(sp.giorno) ? sp.giorno : await nextTrainingDay(supabase);
@@ -88,7 +93,7 @@ async function Content({ searchParams }: Pick<PageProps<"/admin">, "searchParams
     }));
 
   const off = await inactiveIds(supabase);
-  const deadline = (dl as { deadline_at: string; is_custom: boolean; slots: string[] | null }[] | null)?.[0];
+  const deadline = (dl as { deadline_at: string; is_custom: boolean; slots: Slot[] | null }[] | null)?.[0];
   const { data: td } = await supabase.from("training_days").select("slots").eq("day", day).maybeSingle();
   const customSlots = td?.slots != null;
   const daySlots = deadline?.slots ?? [];
@@ -126,26 +131,26 @@ async function Content({ searchParams }: Pick<PageProps<"/admin">, "searchParams
   return (
     <div className="space-y-4">
       <div className="flex items-center justify-between gap-2">
-        <Link href={href({ giorno: addDays(day, -1) })} className="btn-secondary" aria-label="Giorno precedente">←</Link>
+        <Link href={href({ giorno: addDays(day, -1) })} className="btn-secondary" aria-label={t("Giorno precedente")}>←</Link>
         <div className="text-center">
-          <h1 className="text-xl font-semibold capitalize">{formatDay(day)}</h1>
+          <h1 className="text-xl font-semibold capitalize">{formatDay(day, lang)}</h1>
           <p className="text-sm text-stone-600">
-            {uniqueCount} {past ? "atleti presenti" : "atleti disponibili"}
-            {day === todayISO() ? " · oggi" : day === addDays(todayISO(), 1) ? " · domani" : ""}
+            {t(past ? "{n} atleti presenti" : "{n} atleti disponibili", { n: uniqueCount })}
+            {day === todayISO() ? ` · ${t("oggi")}` : day === addDays(todayISO(), 1) ? ` · ${t("domani")}` : ""}
           </p>
           {past && (
             <span className="mt-1 inline-block rounded-full bg-stone-200 px-2 py-0.5 text-xs text-stone-700">
-              Giornata passata · sola lettura
+              {t("Giornata passata · sola lettura")}
             </span>
           )}
         </div>
-        <Link href={href({ giorno: addDays(day, 1) })} className="btn-secondary" aria-label="Giorno successivo">→</Link>
+        <Link href={href({ giorno: addDays(day, 1) })} className="btn-secondary" aria-label={t("Giorno successivo")}>→</Link>
       </div>
 
       <form className="flex items-center justify-center gap-2 text-sm" action="/admin">
         <input type="date" name="giorno" defaultValue={day} className="input w-auto py-1" />
         {level && <input type="hidden" name="livello" value={level} />}
-        <button className="btn-secondary py-1">Vai</button>
+        <button className="btn-secondary py-1">{t("Vai")}</button>
       </form>
 
       {me.role === "admin" && (
@@ -155,24 +160,28 @@ async function Content({ searchParams }: Pick<PageProps<"/admin">, "searchParams
 
       <div className="card flex flex-wrap items-center justify-between gap-3 text-sm">
         <div>
-          Allenamenti:{" "}
+          {t("Allenamenti:")}{" "}
           <strong>
-            {daySlots.length === 0 ? "nessuno (giorno libero)" : daySlots.length === 2 ? "mattina e pomeriggio" : `solo ${daySlots[0]}`}
+            {daySlots.length === 0
+              ? t("nessuno (giorno libero)")
+              : daySlots.length === 2
+                ? t("mattina e pomeriggio")
+                : t("solo {slot}", { slot: t(daySlots[0]) })}
           </strong>{" "}
-          <span className="text-xs text-stone-500">{customSlots ? "(eccezione per questo giorno)" : "(regola settimanale)"}</span>
+          <span className="text-xs text-stone-500">{t(customSlots ? "(eccezione per questo giorno)" : "(regola settimanale)")}</span>
         </div>
         {isAdmin && (
           <form action={setDaySlots} className="flex flex-wrap items-center gap-3">
             <input type="hidden" name="day" value={day} />
             <label className="flex items-center gap-1">
-              <input type="checkbox" name="mattina" defaultChecked={daySlots.includes("mattina")} /> Mattina
+              <input type="checkbox" name="mattina" defaultChecked={daySlots.includes("mattina")} /> {t("Mattina")}
             </label>
             <label className="flex items-center gap-1">
-              <input type="checkbox" name="pomeriggio" defaultChecked={daySlots.includes("pomeriggio")} /> Pomeriggio
+              <input type="checkbox" name="pomeriggio" defaultChecked={daySlots.includes("pomeriggio")} /> {t("Pomeriggio")}
             </label>
-            <button className="btn-secondary py-1">Salva per questo giorno</button>
+            <button className="btn-secondary py-1">{t("Salva per questo giorno")}</button>
             {customSlots && (
-              <button name="reset" value="1" className="text-xs text-stone-600 underline">Ripristina regola</button>
+              <button name="reset" value="1" className="text-xs text-stone-600 underline">{t("Ripristina regola")}</button>
             )}
           </form>
         )}
@@ -182,8 +191,8 @@ async function Content({ searchParams }: Pick<PageProps<"/admin">, "searchParams
         <div className="card flex flex-wrap items-center justify-between gap-3 text-sm">
           <div>
             <div>
-              Scadenza presenze: <strong>{formatDeadline(deadline.deadline_at)}</strong>{" "}
-              {deadline.is_custom && <span className="text-xs text-amber-800">(personalizzata)</span>}
+              {t("Scadenza presenze:")} <strong>{formatDeadline(deadline.deadline_at, lang)}</strong>{" "}
+              {deadline.is_custom && <span className="text-xs text-amber-800">{t("(personalizzata)")}</span>}
             </div>
             <Countdown deadline={deadline.deadline_at} />
           </div>
@@ -196,10 +205,10 @@ async function Content({ searchParams }: Pick<PageProps<"/admin">, "searchParams
                 className="input w-auto py-1"
                 defaultValue={toRomeLocal(deadline.deadline_at)}
               />
-              <button className="btn-secondary py-1">Cambia</button>
+              <button className="btn-secondary py-1">{t("Cambia")}</button>
               {deadline.is_custom && (
                 <button name="reset" value="1" className="text-xs text-stone-600 underline">
-                  Ripristina regola generale
+                  {t("Ripristina regola generale")}
                 </button>
               )}
             </form>
@@ -208,18 +217,18 @@ async function Content({ searchParams }: Pick<PageProps<"/admin">, "searchParams
       )}
 
       <div className="flex flex-wrap justify-center gap-2 text-sm">
-        <FilterChip href={href({ livello: null })} active={!level} label="Tutti" />
+        <FilterChip href={href({ livello: null })} active={!level} label={t("Tutti")} />
         {RANKING_GROUPS.map((g) => (
-          <FilterChip key={g.id} href={href({ livello: g.id })} active={level === g.id} label={g.label} />
+          <FilterChip key={g.id} href={href({ livello: g.id })} active={level === g.id} label={t(g.label)} />
         ))}
       </div>
       <div className="flex justify-center gap-2 text-sm">
         <FilterChip href={href({ sesso: null })} active={!sex} label="M + F" />
-        <FilterChip href={href({ sesso: "M" })} active={sex === "M"} label="Maschile" />
-        <FilterChip href={href({ sesso: "F" })} active={sex === "F"} label="Femminile" />
+        <FilterChip href={href({ sesso: "M" })} active={sex === "M"} label={t("Maschile")} />
+        <FilterChip href={href({ sesso: "F" })} active={sex === "F"} label={t("Femminile")} />
       </div>
 
-      {error && <p className="text-sm text-red-700">Errore nel caricamento: {error.message}</p>}
+      {error && <p className="text-sm text-red-700">{t("Errore nel caricamento: {error}", { error: error.message })}</p>}
 
       <div className="grid gap-4 sm:grid-cols-2">
         {SLOTS.map((slot) => {
@@ -230,7 +239,7 @@ async function Content({ searchParams }: Pick<PageProps<"/admin">, "searchParams
             <section key={slot} className="card">
               <div className="mb-3 flex items-center justify-between">
                 <h2 className="font-semibold capitalize">
-                  {slot} <span className="text-stone-500">({list.length})</span>
+                  {t(slot)} <span className="text-stone-500">({list.length})</span>
                 </h2>
                 {list.length > 0 && (
                   <CopyButton
@@ -239,12 +248,12 @@ async function Content({ searchParams }: Pick<PageProps<"/admin">, "searchParams
                 )}
               </div>
               {list.length === 0 ? (
-                <p className="text-sm text-stone-500">Nessun atleta.</p>
+                <p className="text-sm text-stone-500">{t("Nessun atleta.")}</p>
               ) : (
                 <ol className="divide-y divide-stone-100">
                   {list.map((r) => {
                     const p = r.profiles;
-                    const time = timePrefText(r);
+                    const time = timePrefText(r, t);
                     return (
                       <li key={p.id} className="py-2 text-sm">
                         <div className="flex items-center justify-between gap-2">
@@ -252,12 +261,12 @@ async function Content({ searchParams }: Pick<PageProps<"/admin">, "searchParams
                             {p.last_name} {p.first_name}
                             {both.has(p.id) && (
                               <span className="ml-2 rounded bg-amber-100 px-1.5 py-0.5 text-xs text-amber-900">
-                                mattina + pomeriggio
+                                {t("mattina + pomeriggio")}
                               </span>
                             )}
                             {lateKeys.has(`${p.id}|${slot}`) && (
                               <span className="ml-2 rounded bg-red-50 px-1.5 py-0.5 text-xs text-red-800">
-                                in ritardo
+                                {t("in ritardo")}
                               </span>
                             )}
                           </span>
@@ -271,7 +280,7 @@ async function Content({ searchParams }: Pick<PageProps<"/admin">, "searchParams
                                 <input type="hidden" name="day" value={day} />
                                 <input type="hidden" name="slot" value={slot} />
                                 <input type="hidden" name="athlete_id" value={p.id} />
-                                <button className="text-stone-400 hover:text-red-700" aria-label="Rimuovi" title="Rimuovi">
+                                <button className="text-stone-400 hover:text-red-700" aria-label={t("Rimuovi")} title={t("Rimuovi")}>
                                   ×
                                 </button>
                               </form>
@@ -282,7 +291,7 @@ async function Content({ searchParams }: Pick<PageProps<"/admin">, "searchParams
                           <div className="mt-1 flex flex-wrap gap-1 text-xs">
                             {r.surface !== "indifferente" && (
                               <span className="rounded bg-orange-50 px-1.5 py-0.5 text-orange-900">
-                                {SURFACE_LABEL[r.surface]}
+                                {t(SURFACE_LABEL[r.surface])}
                               </span>
                             )}
                             {time && (

@@ -2,6 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { createClient } from "@/lib/supabase/server";
+import { getT } from "@/lib/i18n/server";
 import { isISODate } from "@/lib/dates";
 import { parsePreferences } from "@/lib/preferences";
 import { SLOTS, type Preferences, type Slot } from "@/lib/types";
@@ -29,15 +30,16 @@ export async function setAvailability(
   present: boolean,
   prefs?: Partial<Preferences>,
 ): Promise<Result> {
-  if (!isISODate(day) || !SLOTS.includes(slot)) return { error: "Dati non validi" };
+  const t = await getT();
+  if (!isISODate(day) || !SLOTS.includes(slot)) return { error: t("Dati non validi") };
   const { supabase, user } = await ctx();
-  if (!user) return { error: "Sessione scaduta, accedi di nuovo" };
-  if (await isClosed(supabase, day)) return { error: CLOSED };
+  if (!user) return { error: t("Sessione scaduta, accedi di nuovo") };
+  if (await isClosed(supabase, day)) return { error: t(CLOSED) };
 
   let error;
   if (present) {
     const parsed = parsePreferences(prefs ?? {});
-    if ("error" in parsed) return parsed;
+    if ("error" in parsed) return { error: t(parsed.error) };
     ({ error } = await supabase
       .from("availability")
       .upsert(
@@ -47,25 +49,26 @@ export async function setAvailability(
   } else {
     ({ error } = await supabase.from("availability").delete().match({ athlete_id: user.id, day, slot }));
   }
-  if (error) return { error: "Salvataggio non riuscito, riprova" };
+  if (error) return { error: t("Salvataggio non riuscito, riprova") };
   revalidatePath("/presenze");
   return { ok: true };
 }
 
 export async function savePreferences(day: string, slot: Slot, prefs: Partial<Preferences>): Promise<Result> {
-  if (!isISODate(day) || !SLOTS.includes(slot)) return { error: "Dati non validi" };
+  const t = await getT();
+  if (!isISODate(day) || !SLOTS.includes(slot)) return { error: t("Dati non validi") };
   const parsed = parsePreferences(prefs);
-  if ("error" in parsed) return parsed;
+  if ("error" in parsed) return { error: t(parsed.error) };
 
   const { supabase, user } = await ctx();
-  if (!user) return { error: "Sessione scaduta, accedi di nuovo" };
-  if (await isClosed(supabase, day)) return { error: CLOSED };
+  if (!user) return { error: t("Sessione scaduta, accedi di nuovo") };
+  if (await isClosed(supabase, day)) return { error: t(CLOSED) };
 
   const { error, count } = await supabase
     .from("availability")
     .update(parsed.value, { count: "exact" })
     .match({ athlete_id: user.id, day, slot });
-  if (error || !count) return { error: "Salvataggio non riuscito, riprova" };
+  if (error || !count) return { error: t("Salvataggio non riuscito, riprova") };
   revalidatePath("/presenze");
   return { ok: true };
 }

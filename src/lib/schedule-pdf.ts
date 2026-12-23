@@ -1,4 +1,5 @@
 import { PDFDocument, StandardFonts, rgb, type PDFFont, type PDFPage } from "pdf-lib";
+import { translator, type Lang, type Translate } from "@/lib/i18n";
 import { slotOf, type PublishedSession } from "@/lib/types";
 
 const hex = (h: string) => rgb(parseInt(h.slice(1, 3), 16) / 255, parseInt(h.slice(3, 5), 16) / 255, parseInt(h.slice(5, 7), 16) / 255);
@@ -37,13 +38,13 @@ function fit(text: string, font: PDFFont, size: number, width: number) {
 
 type Line = { text: string; bold?: boolean; color?: ReturnType<typeof rgb>; box?: boolean; gap?: boolean };
 
-function cellLines(list: PublishedSession[]): { lines: Line[]; blocked: boolean } {
+function cellLines(list: PublishedSession[], t: Translate): { lines: Line[]; blocked: boolean } {
   const lines: Line[] = [];
   list.forEach((s, i) => {
     if (i > 0) lines.push({ text: "", gap: true });
     if (s.kind === "blocked") {
       if (list.length > 1) lines.push({ text: s.end ? `${s.start} – ${s.end}` : s.start, bold: true, box: true });
-      lines.push({ text: `Occupato${s.label ? ` · ${s.label}` : ""}`, bold: true, color: C.blockedText });
+      lines.push({ text: `${t("Occupato")}${s.label ? ` · ${s.label}` : ""}`, bold: true, color: C.blockedText });
       return;
     }
     lines.push({ text: s.end ? `${s.start} – ${s.end}` : s.start, bold: true, box: true });
@@ -62,10 +63,12 @@ function cellLines(list: PublishedSession[]): { lines: Line[]; blocked: boolean 
 export async function schedulePdf(
   dayLabel: string,
   sessions: PublishedSession[],
-  { academy = "Galimberti Tennis Academy", mode = "grid" as "grid" | "stack" | "timeline" } = {},
+  { academy = "Galimberti Tennis Academy", mode = "grid" as "grid" | "stack" | "timeline", lang = "it" as Lang } = {},
 ) {
+  const tr = translator(lang);
+  const partTitle = { mattina: tr("Mattina").toUpperCase(), pomeriggio: tr("Pomeriggio").toUpperCase() };
   const pdf = await PDFDocument.create();
-  pdf.setTitle(`Orario ${dayLabel}`);
+  pdf.setTitle(tr("Orario {day}", { day: dayLabel }));
   const font = await pdf.embedFont(StandardFonts.Helvetica);
   const bold = await pdf.embedFont(StandardFonts.HelveticaBold);
 
@@ -75,8 +78,8 @@ export async function schedulePdf(
   const courts = [...new Map(sessions.map((s) => [s.court.id, s.court])).values()];
   const starts = [...new Set(sessions.map((s) => s.start))].sort();
   const parts = [
-    { title: "MATTINA", rows: starts.filter((t) => slotOf(t) === "mattina") },
-    { title: "POMERIGGIO", rows: starts.filter((t) => slotOf(t) === "pomeriggio") },
+    { title: partTitle.mattina, rows: starts.filter((t) => slotOf(t) === "mattina") },
+    { title: partTitle.pomeriggio, rows: starts.filter((t) => slotOf(t) === "pomeriggio") },
   ].filter((p) => p.rows.length);
 
   const timeW = mode === "stack" ? 0 : mode === "timeline" ? 36 : 44;
@@ -90,14 +93,14 @@ export async function schedulePdf(
       out.push({ kind: "part", title: p.title, h: size + 8 });
       if (mode === "stack") {
         const cells = courts.map((c) =>
-          cellLines(sessions.filter((s) => s.court.id === c.id && p.rows.includes(s.start)).sort((a, b) => a.start.localeCompare(b.start))),
+          cellLines(sessions.filter((s) => s.court.id === c.id && p.rows.includes(s.start)).sort((a, b) => a.start.localeCompare(b.start)), tr),
         );
         const n = Math.max(1, ...cells.map((c) => c.lines.length));
         out.push({ kind: "row", t: "", h: n * lh + 6, cells });
         continue;
       }
       for (const t of p.rows) {
-        const cells = courts.map((c) => cellLines(sessions.filter((s) => s.court.id === c.id && s.start === t)));
+        const cells = courts.map((c) => cellLines(sessions.filter((s) => s.court.id === c.id && s.start === t), tr));
         const n = Math.max(1, ...cells.map((c) => c.lines.length));
         out.push({ kind: "row", t, h: n * lh + 6, cells });
       }
@@ -119,7 +122,7 @@ export async function schedulePdf(
     page.drawRectangle({ x: 0, y: H - headerH - 8, width: W, height: headerH + 8, color: C.ink });
     page.drawRectangle({ x: 0, y: H - headerH - 12, width: W, height: 4, color: C.gold });
     page.drawText(safe(academy.toUpperCase()), { x: M, y: H - 22, size: 9, font: bold, color: C.gold });
-    page.drawText(fit(`Orario allenamenti · ${dayLabel}`, bold, 18, W - 2 * M), { x: M, y: H - 44, size: 18, font: bold, color: C.white });
+    page.drawText(fit(`${tr("Orario allenamenti")} · ${dayLabel}`, bold, 18, W - 2 * M), { x: M, y: H - 44, size: 18, font: bold, color: C.white });
     y = H - headerH - 22;
     // intestazione campi
     if (timeW) page.drawRectangle({ x: M, y: y - courtH, width: timeW, height: courtH, color: C.ink });
@@ -183,7 +186,7 @@ export async function schedulePdf(
         if (!list.length) return null;
         const from = Math.floor(Math.min(...list.map((x) => toMin(x.start))) / 30) * 30;
         const to = Math.ceil(Math.max(...list.map(endOf)) / 30) * 30;
-        return { title: slot === "mattina" ? "MATTINA" : "POMERIGGIO", list, from, to, slots: (to - from) / 30 };
+        return { title: partTitle[slot], list, from, to, slots: (to - from) / 30 };
       })
       .filter((b) => b !== null);
 
@@ -196,7 +199,7 @@ export async function schedulePdf(
       perSlot = 14;
       for (const b of blocks)
         for (const x of b.list) {
-          const n = cellLines([x]).lines.length;
+          const n = cellLines([x], tr).lines.length;
           perSlot = Math.max(perSlot, (n * lh + 6) / Math.max(1, (endOf(x) - toMin(x.start)) / 30));
         }
       return blocks.reduce((a, b) => a + sz + 8 + b.slots * perSlot, 0);
@@ -241,7 +244,7 @@ export async function schedulePdf(
         const bh = by1 - by2;
         const blocked = x.kind === "blocked";
         page.drawRectangle({ x: bx, y: by2 + 1, width: colW - 3, height: bh - 2, color: blocked ? C.blocked : C.white, borderColor: blocked ? C.blockedText : C.hard, borderWidth: 0.6 });
-        const lines = cellLines([x]).lines;
+        const lines = cellLines([x], tr).lines;
         if (blocked) lines.unshift({ text: x.end ? `${x.start} – ${x.end}` : x.start, bold: true, box: true });
         const max = Math.max(1, Math.floor((bh - 4) / lh));
         lines.slice(0, max).forEach((l, k) => {
@@ -258,7 +261,7 @@ export async function schedulePdf(
 
   const pages = pdf.getPages();
   pages.forEach((p, i) => {
-    p.drawText(safe(`${academy} · pagina ${i + 1}/${pages.length}`), { x: M, y: 12, size: 7, font, color: C.muted });
+    p.drawText(safe(`${academy} · ${tr("pagina {n}/{tot}", { n: i + 1, tot: pages.length })}`), { x: M, y: 12, size: 7, font, color: C.muted });
   });
   return pdf.save();
 }

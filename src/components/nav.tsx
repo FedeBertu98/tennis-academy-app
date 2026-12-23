@@ -1,5 +1,8 @@
 import { NavMenu } from "./nav-menu";
 import { createClient } from "@/lib/supabase/server";
+import { getLang } from "@/lib/i18n/server";
+import type { Key } from "@/lib/i18n";
+import { LangProvider } from "./lang";
 import { signOut } from "@/app/actions";
 import type { Role } from "@/lib/types";
 
@@ -17,7 +20,7 @@ export async function Nav() {
     .single<{ role: Role }>();
   const role = data?.role ?? "athlete";
 
-  const links =
+  const links: { href: string; label: Key }[] =
     role === "admin"
       ? [
           { href: "/admin", label: "Disponibili" },
@@ -38,5 +41,9 @@ export async function Nav() {
             { href: "/profilo", label: "Profilo" },
           ];
 
-  return <NavMenu links={links} signOut={signOut} />;
+  return (
+    <LangProvider lang={await getLang()}>
+      <NavMenu links={links} signOut={signOut} />
+    </LangProvider>
+  );
 }

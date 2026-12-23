@@ -2,17 +2,21 @@
 
 import { useActionState, useState } from "react";
 import { SLOTS, type Slot } from "@/lib/types";
+import { useT } from "@/components/lang";
+import type { Translate } from "@/lib/i18n";
 import { saveLateSettings, type LateSettingsState } from "../late-actions";
 
 const DAY = 24 * 60;
 const toMin = (t: string) => Number(t.slice(0, 2)) * 60 + Number(t.slice(3, 5));
 
 /** Minuti rispetto alla mezzanotte del giorno di allenamento -> "08:00 del giorno stesso" */
-function describe(min: number) {
+function describe(min: number, t: Translate) {
   const back = Math.max(0, Math.ceil(-min / DAY));
   const m = min + back * DAY;
   const time = `${String(Math.floor(m / 60)).padStart(2, "0")}:${String(m % 60).padStart(2, "0")}`;
-  return `${time} ${back === 0 ? "del giorno stesso" : back === 1 ? "del giorno prima" : `di ${back} giorni prima`}`;
+  if (back === 0) return t("{time} del giorno stesso", { time });
+  if (back === 1) return t("{time} del giorno prima", { time });
+  return t("{time} di {n} giorni prima", { time, n: back });
 }
 
 export function LateForm({
@@ -27,6 +31,7 @@ export function LateForm({
   deadlineTime: string;
   daysBefore: number;
 }) {
+  const t = useT();
   const start = minutes ?? 0;
   const [enabled, setEnabled] = useState(minutes != null);
   const [hours, setHours] = useState(String(Math.floor(start / 60)));
@@ -39,10 +44,9 @@ export function LateForm({
   return (
     <form action={action} className="card space-y-4">
       <div>
-        <h2 className="font-semibold">Richieste in ritardo</h2>
+        <h2 className="font-semibold">{t("Richieste in ritardo")}</h2>
         <p className="text-sm text-stone-600">
-          Dopo la scadenza gli atleti non possono più segnarsi, ma possono chiederti di essere inseriti. Ricevi
-          una notifica e accetti o rifiuti dalla pagina Disponibili.
+          {t("Dopo la scadenza gli atleti non possono più segnarsi, ma possono chiederti di essere inseriti. Ricevi una notifica e accetti o rifiuti dalla pagina Disponibili.")}
         </p>
       </div>
       <label className="flex items-center gap-2 text-sm">
@@ -53,14 +57,14 @@ export function LateForm({
           onChange={(e) => setEnabled(e.target.checked)}
           className="h-4 w-4"
         />
-        Permetti le richieste in ritardo
+        {t("Permetti le richieste in ritardo")}
       </label>
       {enabled && (
         <>
           <div className="flex flex-wrap items-end gap-3 text-sm">
-            <span className="pb-2 text-stone-600">Fino a</span>
+            <span className="pb-2 text-stone-600">{t("Fino a")}</span>
             <div>
-              <label className="label" htmlFor="late_hours">Ore</label>
+              <label className="label" htmlFor="late_hours">{t("Ore")}</label>
               <input
                 id="late_hours"
                 name="late_hours"
@@ -73,26 +77,26 @@ export function LateForm({
               />
             </div>
             <div>
-              <label className="label" htmlFor="late_minutes">Minuti</label>
+              <label className="label" htmlFor="late_minutes">{t("Minuti")}</label>
               <select id="late_minutes" name="late_minutes" className="input w-24" value={mins} onChange={(e) => setMins(e.target.value)}>
                 {[0, 5, 10, 15, 20, 25, 30, 35, 40, 45, 50, 55].map((m) => (
                   <option key={m} value={m}>{m}</option>
                 ))}
               </select>
             </div>
-            <span className="pb-2 text-stone-600">prima dell&apos;allenamento (0 = fino all&apos;inizio)</span>
+            <span className="pb-2 text-stone-600">{t("prima dell'allenamento (0 = fino all'inizio)")}</span>
           </div>
           <ul className="text-sm text-stone-600">
             {SLOTS.map((s) => {
               const close = toMin(starts[s]) - before;
               return (
                 <li key={s}>
-                  <span className="capitalize">{s}</span> (inizio {starts[s]}):{" "}
+                  <span className="capitalize">{t(s)}</span> {t("(inizio {time})", { time: starts[s] })}:{" "}
                   {close > deadline ? (
-                    <>richieste fino alle <strong>{describe(close)}</strong></>
+                    <>{t("richieste fino alle")} <strong>{describe(close, t)}</strong></>
                   ) : (
                     <span className="text-amber-800">
-                      nessuna richiesta possibile, il termine cade prima della scadenza delle presenze
+                      {t("nessuna richiesta possibile, il termine cade prima della scadenza delle presenze")}
                     </span>
                   )}
                 </li>
@@ -102,7 +106,7 @@ export function LateForm({
         </>
       )}
       <div className="flex items-center gap-3">
-        <button className="btn" disabled={pending}>{pending ? "Salvo…" : "Salva richieste"}</button>
+        <button className="btn" disabled={pending}>{t(pending ? "Salvo…" : "Salva richieste")}</button>
         {state?.ok && <span className="text-sm text-emerald-700">✓ {state.ok}</span>}
         {state?.error && <span className="text-sm text-red-700">{state.error}</span>}
       </div>

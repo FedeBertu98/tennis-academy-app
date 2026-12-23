@@ -2,6 +2,8 @@ import { Suspense } from "react";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { requireRole } from "@/lib/auth";
+import { Loading, T } from "@/components/lang";
+import { getT } from "@/lib/i18n/server";
 import { createClient } from "@/lib/supabase/server";
 import { ROLE_LABEL, type Profile, type Role } from "@/lib/types";
 import { ProfileForm } from "@/app/profilo/profile-form";
@@ -13,8 +15,8 @@ import { ConfirmButton } from "@/components/confirm-button";
 export default function UtentePage({ params }: PageProps<"/admin/utenti/[id]">) {
   return (
     <div className="mx-auto max-w-3xl space-y-4">
-      <Link href="/admin/utenti" className="text-sm text-brand-800 underline">← Utenti</Link>
-      <Suspense fallback={<p className="text-stone-500">Caricamento…</p>}>
+      <Link href="/admin/utenti" className="text-sm text-brand-800 underline">← <T k="Utenti" /></Link>
+      <Suspense fallback={<Loading />}>
         <Content params={params} />
       </Suspense>
     </div>
@@ -23,6 +25,7 @@ export default function UtentePage({ params }: PageProps<"/admin/utenti/[id]">) 
 
 async function Content({ params }: Pick<PageProps<"/admin/utenti/[id]">, "params">) {
   const me = await requireRole("admin");
+  const t = await getT();
   const { id } = await params;
   const supabase = await createClient();
   const { data: u } = await supabase
@@ -39,34 +42,34 @@ async function Content({ params }: Pick<PageProps<"/admin/utenti/[id]">, "params
         <h1 className="text-xl font-semibold">{u.last_name} {u.first_name}</h1>
         <p className="text-sm text-stone-600">{u.email}</p>
         {inactive && (
-          <p className="mt-1 inline-block rounded bg-stone-200 px-2 py-0.5 text-xs font-semibold text-stone-700">Disattivato</p>
+          <p className="mt-1 inline-block rounded bg-stone-200 px-2 py-0.5 text-xs font-semibold text-stone-700">{t("Disattivato")}</p>
         )}
       </div>
 
       {u.id !== me.id && (
         <form action={setUserActive} className="card space-y-2">
-          <h2 className="font-semibold">{inactive ? "Account disattivato" : "Account attivo"}</h2>
+          <h2 className="font-semibold">{t(inactive ? "Account disattivato" : "Account attivo")}</h2>
           <p className="text-sm text-stone-600">
-            {inactive
+            {t(inactive
               ? "Non può accedere, non riceve notifiche e non compare tra gli atleti o gli allenatori da assegnare. Dati e storico restano salvati."
-              : "Disattivandolo non potrà più accedere, non riceverà notifiche e non comparirà tra gli atleti o gli allenatori da assegnare. Dati e storico restano salvati e puoi riattivarlo quando vuoi."}
+              : "Disattivandolo non potrà più accedere, non riceverà notifiche e non comparirà tra gli atleti o gli allenatori da assegnare. Dati e storico restano salvati e puoi riattivarlo quando vuoi.")}
           </p>
           <input type="hidden" name="id" value={u.id} />
           <input type="hidden" name="active" value={inactive ? "1" : "0"} />
-          <button className={inactive ? "btn" : "btn-secondary"}>{inactive ? "Riattiva account" : "Disattiva account"}</button>
+          <button className={inactive ? "btn" : "btn-secondary"}>{t(inactive ? "Riattiva account" : "Disattiva account")}</button>
         </form>
       )}
 
       {u.id !== me.id && (
         <form action={changeRole} className="card flex flex-wrap items-center gap-2 text-sm">
           <input type="hidden" name="id" value={u.id} />
-          <span className="font-semibold">Ruolo</span>
+          <span className="font-semibold">{t("Ruolo")}</span>
           <select name="role" defaultValue={u.role} className="input w-auto py-1">
             {(Object.keys(ROLE_LABEL) as Role[]).map((r) => (
-              <option key={r} value={r}>{ROLE_LABEL[r]}</option>
+              <option key={r} value={r}>{t(ROLE_LABEL[r])}</option>
             ))}
           </select>
-          <button className="btn-secondary py-1">Salva ruolo</button>
+          <button className="btn-secondary py-1">{t("Salva ruolo")}</button>
         </form>
       )}
 
@@ -75,14 +78,13 @@ async function Content({ params }: Pick<PageProps<"/admin/utenti/[id]">, "params
 
       {u.id !== me.id && (
         <form action={adminDeleteUser} className="card space-y-2 border-red-200">
-          <h2 className="font-semibold text-red-800">Elimina account</h2>
+          <h2 className="font-semibold text-red-800">{t("Elimina account")}</h2>
           <p className="text-sm text-stone-600">
-            Elimina l&apos;account, il profilo e le presenze. Gli orari già pubblicati restano invariati. Non si
-            può annullare.
+            {t("Elimina l'account, il profilo e le presenze. Gli orari già pubblicati restano invariati. Non si può annullare.")}
           </p>
           <input type="hidden" name="id" value={u.id} />
-          <ConfirmButton message={`Eliminare definitivamente ${u.first_name} ${u.last_name}?`} className="btn bg-red-700 text-white hover:bg-red-800">
-            Elimina account
+          <ConfirmButton message={t("Eliminare definitivamente {name}?", { name: `${u.first_name} ${u.last_name}` })} className="btn bg-red-700 text-white hover:bg-red-800">
+            {t("Elimina account")}
           </ConfirmButton>
         </form>
       )}

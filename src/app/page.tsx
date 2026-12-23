@@ -1,10 +1,11 @@
 import { Suspense } from "react";
 import { redirect } from "next/navigation";
+import { Loading } from "@/components/lang";
 import { getCurrentProfile, isProfileComplete } from "@/lib/auth";
 
 export default function Home() {
   return (
-    <Suspense fallback={<p className="text-stone-500">Caricamento…</p>}>
+    <Suspense fallback={<Loading />}>
       <HomeRedirect />
     </Suspense>
   );

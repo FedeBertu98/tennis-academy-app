@@ -1,6 +1,8 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { createAdminClient } from "@/lib/supabase/admin";
-import { configured, sendTo, vapidInfo, type Target } from "@/lib/push";
+import { LOCALE } from "@/lib/i18n";
+import { languagesOf } from "@/lib/i18n/server";
+import { configured, sendLocalized, vapidInfo, type Target } from "@/lib/push";
 import { inactiveIds } from "@/lib/inactive";
 import { addDays, formatDay, todayISO } from "@/lib/dates";
 
@@ -60,21 +62,24 @@ export async function POST(request: NextRequest) {
     let errors: string[] = [];
     let devices = 0;
     if (ids.length) {
-      const { data: subs } = await db
-        .from("push_subscriptions")
-        .select("id, endpoint, p256dh, auth")
-        .in("user_id", ids);
-      const time = new Date(d.deadline_at).toLocaleTimeString("it-IT", {
-        timeZone: "Europe/Rome",
-        hour: "2-digit",
-        minute: "2-digit",
-      });
-      devices = (subs ?? []).length;
-      ({ sent, errors } = await sendTo(db, (subs ?? []) as Target[], {
-        title: "⏰ Presenze in scadenza",
-        body: `Hai tempo fino alle ${time} per segnare la presenza di ${formatDay(d.day)}.`,
+      const [{ data }, languages] = await Promise.all([
+        db.from("push_subscriptions").select("id, endpoint, p256dh, auth, user_id").in("user_id", ids),
+        languagesOf(db, ids),
+      ]);
+      const subs = ((data ?? []) as (Target & { user_id: string })[]).map((s) => ({ ...s, language: languages.get(s.user_id) }));
+      devices = subs.length;
+      ({ sent, errors } = await sendLocalized(db, subs, (t, lang) => ({
+        title: `⏰ ${t("Presenze in scadenza")}`,
+        body: t("Hai tempo fino alle {time} per segnare la presenza di {day}.", {
+          time: new Date(d.deadline_at).toLocaleTimeString(LOCALE[lang], {
+            timeZone: "Europe/Rome",
+            hour: "2-digit",
+            minute: "2-digit",
+          }),
+          day: formatDay(d.day, lang),
+        }),
         url: "/presenze",
-      }));
+      })));
     }
     await db.from("reminder_log").update({ sent, sent_at: new Date().toISOString() }).eq("day", d.day);
     results.push({ day: d.day, sent, atleti: ids.length, dispositivi: devices, errori: errors });

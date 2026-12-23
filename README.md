@@ -73,6 +73,15 @@ l'amministratore vede la lista dei disponibili e (dal passo 2) compone e pubblic
   dell'allenamento (prima fascia standard della mattina o del pomeriggio). Il termine è controllato dal database.
 - Le notifiche usano `SUPABASE_SECRET_KEY` e le chiavi VAPID.
 
+## Lingue
+
+- Italiano o inglese: ognuno sceglie da **Profilo → Lingua** (o dalla pagina di accesso). Vale per l'app, il PDF
+  dell'orario e le notifiche ricevute. Chi non ha scelto usa l'italiano.
+- La scelta è in `profiles.language` (migration 09); prima dell'accesso vale quella salvata sul dispositivo.
+- I testi si scrivono in italiano nel codice con `t("…")` (o `<T k="…" />` nelle parti statiche delle pagine) e la
+  traduzione va in `src/lib/i18n/en.ts`: se manca, il progetto non compila.
+- Nomi dei campi, note e motivi restano come li scrive lo staff.
+
 ## Promemoria automatico
 
 - **Impostazioni → Promemoria automatico**: quanto tempo prima della scadenza avvisare gli atleti

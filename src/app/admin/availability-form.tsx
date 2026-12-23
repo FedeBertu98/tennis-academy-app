@@ -1,6 +1,7 @@
 "use client";
 
 import { useActionState, useState } from "react";
+import { useT } from "@/components/lang";
 import { adminSaveAvailability } from "./actions";
 import { SURFACES, SURFACE_LABEL, TIME_PREF_LABEL, type Preferences, type Slot, type TimePref } from "@/lib/types";
 
@@ -24,6 +25,7 @@ export function AdminAvailabilityForm({
   initial?: Preferences;
   onDone?: () => void;
 }) {
+  const t = useT();
   const [timePref, setTimePref] = useState<TimePref>(initial?.time_pref ?? "nessuna");
   const [formKey, setFormKey] = useState(0);
   const [state, action, pending] = useActionState<{ error?: string; ok?: boolean }, FormData>(
@@ -49,35 +51,35 @@ export function AdminAvailabilityForm({
         <input type="hidden" name="athlete_id" value={athleteId} />
       ) : (
         <select name="athlete_id" className="input py-1" required defaultValue="">
-          <option value="" disabled>Aggiungi atleta…</option>
+          <option value="" disabled>{t("Aggiungi atleta…")}</option>
           {athletes?.map((a) => <option key={a.id} value={a.id}>{a.label}</option>)}
         </select>
       )}
       <div className="grid grid-cols-2 gap-2">
-        <select name="surface" className="input py-1" defaultValue={initial?.surface ?? "indifferente"} aria-label="Superficie">
-          {SURFACES.map((s) => <option key={s} value={s}>{SURFACE_LABEL[s]}</option>)}
+        <select name="surface" className="input py-1" defaultValue={initial?.surface ?? "indifferente"} aria-label={t("Superficie")}>
+          {SURFACES.map((s) => <option key={s} value={s}>{t(SURFACE_LABEL[s])}</option>)}
         </select>
         <select
           name="time_pref"
           className="input py-1"
           value={timePref}
           onChange={(e) => setTimePref(e.target.value as TimePref)}
-          aria-label="Esigenze di orario"
+          aria-label={t("Esigenze di orario")}
         >
-          {(Object.keys(TIME_PREF_LABEL) as TimePref[]).map((t) => <option key={t} value={t}>{TIME_PREF_LABEL[t]}</option>)}
+          {(Object.keys(TIME_PREF_LABEL) as TimePref[]).map((p) => <option key={p} value={p}>{t(TIME_PREF_LABEL[p])}</option>)}
         </select>
         {(timePref === "dopo" || timePref === "tra") && (
-          <input type="time" name="time_from" className="input py-1" defaultValue={initial?.time_from?.slice(0, 5) ?? ""} required aria-label={timePref === "dopo" ? "Dopo le" : "Dalle"} />
+          <input type="time" name="time_from" className="input py-1" defaultValue={initial?.time_from?.slice(0, 5) ?? ""} required aria-label={t(timePref === "dopo" ? "Dopo le" : "Dalle")} />
         )}
         {(timePref === "prima" || timePref === "tra") && (
-          <input type="time" name="time_to" className="input py-1" defaultValue={initial?.time_to?.slice(0, 5) ?? ""} required aria-label={timePref === "prima" ? "Prima delle" : "Alle"} />
+          <input type="time" name="time_to" className="input py-1" defaultValue={initial?.time_to?.slice(0, 5) ?? ""} required aria-label={t(timePref === "prima" ? "Prima delle" : "Alle")} />
         )}
       </div>
-      <input name="note" className="input py-1" maxLength={300} placeholder="Nota (facoltativa)" defaultValue={initial?.note ?? ""} />
+      <input name="note" className="input py-1" maxLength={300} placeholder={t("Nota (facoltativa)")} defaultValue={initial?.note ?? ""} />
       {state.error && <p className="text-xs text-red-700">{state.error}</p>}
       <div className="flex gap-2">
-        <button className="btn-secondary py-1" disabled={pending}>{athleteId ? "Salva" : "Aggiungi"}</button>
-        {onDone && <button type="button" className="text-xs text-stone-500 underline" onClick={onDone}>Annulla</button>}
+        <button className="btn-secondary py-1" disabled={pending}>{t(athleteId ? "Salva" : "Aggiungi")}</button>
+        {onDone && <button type="button" className="text-xs text-stone-500 underline" onClick={onDone}>{t("Annulla")}</button>}
       </div>
     </form>
   );
@@ -85,10 +87,11 @@ export function AdminAvailabilityForm({
 
 /** Pulsante ✎ che apre il modulo di modifica delle preferenze di un atleta. */
 export function EditAvailability(props: { day: string; slot: Slot; athleteId: string; initial: Preferences }) {
+  const t = useT();
   const [open, setOpen] = useState(false);
   if (!open)
     return (
-      <button type="button" className="text-stone-400 hover:text-stone-700" title="Modifica preferenze" onClick={() => setOpen(true)}>
+      <button type="button" className="text-stone-400 hover:text-stone-700" title={t("Modifica preferenze")} onClick={() => setOpen(true)}>
         ✎
       </button>
     );

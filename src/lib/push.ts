@@ -2,9 +2,13 @@ import "server-only";
 import * as webpush from "web-push";
 import { createECDH } from "node:crypto";
 import type { SupabaseClient } from "@supabase/supabase-js";
+import { LANGS, translator, type Lang, type Translate } from "./i18n";
 
 type Supa = SupabaseClient;
 export type Target = { id: number; endpoint: string; p256dh: string; auth: string };
+export type Message = { title: string; body: string; url: string };
+/** Compone la notifica nella lingua di chi la riceve. */
+export type MessageFor = (t: Translate, lang: Lang) => Message;
 
 export function configured() {
   const pub = process.env.NEXT_PUBLIC_VAPID_PUBLIC_KEY?.trim();
@@ -46,16 +50,26 @@ export function vapidInfo() {
 }
 
 /** Avvisa atleti e allenatori presenti nell'orario pubblicato di un giorno. */
-export async function notifyPublished(supabase: Supa, day: string, title: string, body: string) {
+export async function notifyPublished(supabase: Supa, day: string, msg: MessageFor) {
   if (!configured()) return { sent: 0, skipped: "notifiche non configurate" as const };
   const { data: targets, error } = await supabase.rpc("push_targets", { d: day });
   if (error || !targets) return { sent: 0 };
 
-  return sendTo(supabase, targets as Target[], { title, body, url: `/orario?giorno=${day}` });
+  return sendLocalized(supabase, targets as (Target & { language?: Lang | null })[], msg);
+}
+
+/** Come sendTo, ma ogni dispositivo riceve il messaggio nella sua lingua (italiano se non scelta). */
+export async function sendLocalized(supabase: Supa, targets: (Target & { language?: Lang | null })[], msg: MessageFor) {
+  const results = await Promise.all(
+    LANGS.map((lang) =>
+      sendTo(supabase, targets.filter((t) => (t.language ?? "it") === lang), msg(translator(lang), lang)),
+    ),
+  );
+  return { sent: results.reduce((n, r) => n + r.sent, 0), errors: results.flatMap((r) => r.errors) };
 }
 
 /** Invia una notifica a un elenco di dispositivi; rimuove quelli non più validi. */
-export async function sendTo(supabase: Supa, targets: Target[], msg: { title: string; body: string; url: string }) {
+export async function sendTo(supabase: Supa, targets: Target[], msg: Message) {
   const payload = JSON.stringify(msg);
   let sent = 0;
   const errors: string[] = [];

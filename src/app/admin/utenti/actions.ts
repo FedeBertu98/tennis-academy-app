@@ -2,6 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
+import { getT } from "@/lib/i18n/server";
 import { createClient } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { requireRole } from "@/lib/auth";
@@ -28,30 +29,32 @@ export async function adminUpdateProfile(
   _: { error?: string; ok?: boolean },
   formData: FormData,
 ): Promise<{ error?: string; ok?: boolean }> {
+  const t = await getT();
   await requireRole("admin");
   const id = String(formData.get("id") ?? "");
   const parsed = parseProfileForm(formData, false);
-  if ("error" in parsed) return parsed;
+  if ("error" in parsed) return { error: t(parsed.error) };
   const supabase = await createClient();
   const { error, count } = await supabase.from("profiles").update(parsed.values, { count: "exact" }).eq("id", id);
-  if (error || !count) return { error: "Salvataggio non riuscito" + (error ? ": " + error.message : "") };
+  if (error || !count) return { error: error ? t("Salvataggio non riuscito: {error}", { error: error.message }) : t("Salvataggio non riuscito, riprova") };
   revalidatePath("/admin", "layout");
   return { ok: true };
 }
 
 export async function adminCreateUser(_: AdminState, formData: FormData): Promise<AdminState> {
+  const t = await getT();
   await requireRole("admin");
   const admin = createAdminClient();
-  if (!admin) return { error: NO_KEY };
+  if (!admin) return { error: t(NO_KEY) };
 
   const email = String(formData.get("email") ?? "").trim().toLowerCase();
   const password = String(formData.get("password") ?? "");
   const role = String(formData.get("role") ?? "athlete") as Role;
-  if (!/^\S+@\S+\.\S+$/.test(email)) return { error: "Email non valida." };
-  if (password.length < 8) return { error: "La password temporanea deve avere almeno 8 caratteri." };
-  if (!["athlete", "coach", "admin"].includes(role)) return { error: "Ruolo non valido." };
+  if (!/^\S+@\S+\.\S+$/.test(email)) return { error: t("Email non valida.") };
+  if (password.length < 8) return { error: t("La password temporanea deve avere almeno 8 caratteri.") };
+  if (!["athlete", "coach", "admin"].includes(role)) return { error: t("Ruolo non valido.") };
   const parsed = parseProfileForm(formData, false);
-  if ("error" in parsed) return parsed;
+  if ("error" in parsed) return { error: t(parsed.error) };
 
   const { data, error } = await admin.auth.admin.createUser({
     email,
@@ -60,34 +63,39 @@ export async function adminCreateUser(_: AdminState, formData: FormData): Promis
     user_metadata: { first_name: parsed.values.first_name, last_name: parsed.values.last_name },
   });
   if (error || !data.user) {
-    if (/already/i.test(error?.message ?? "")) return { error: "Esiste già un account con questa email." };
-    return { error: "Creazione non riuscita: " + (error?.message ?? "") };
+    if (/already/i.test(error?.message ?? "")) return { error: t("Esiste già un account con questa email.") };
+    return { error: t("Creazione non riuscita: {error}", { error: error?.message ?? "" }) };
   }
   // il profilo viene creato dal database; completiamo dati e ruolo con la sessione dell'admin
   const supabase = await createClient();
   const { error: pe } = await supabase.from("profiles").update(parsed.values).eq("id", data.user.id);
-  if (pe) return { error: "Account creato, ma dati non salvati: " + pe.message };
+  if (pe) return { error: t("Account creato, ma dati non salvati: {error}", { error: pe.message }) };
   if (role !== "athlete") {
     const { error: re } = await supabase.rpc("set_user_role", { target: data.user.id, new_role: role });
-    if (re) return { error: "Account creato, ma ruolo non impostato: " + re.message };
+    if (re) return { error: t("Account creato, ma ruolo non impostato: {error}", { error: re.message }) };
   }
 
   revalidatePath("/admin", "layout");
   return {
-    ok: `Account creato ✓ Comunica a ${parsed.values.first_name}: email ${email} e password temporanea ${password} (potrà cambiarla dal Profilo).`,
+    ok: t("Account creato ✓ Comunica a {name}: email {email} e password temporanea {password} (potrà cambiarla dal Profilo).", {
+      name: parsed.values.first_name,
+      email,
+      password,
+    }),
   };
 }
 
 export async function adminSetPassword(_: AdminState, formData: FormData): Promise<AdminState> {
+  const t = await getT();
   await requireRole("admin");
   const admin = createAdminClient();
-  if (!admin) return { error: NO_KEY };
+  if (!admin) return { error: t(NO_KEY) };
   const id = String(formData.get("id") ?? "");
   const password = String(formData.get("password") ?? "");
-  if (password.length < 8) return { error: "La password deve avere almeno 8 caratteri." };
+  if (password.length < 8) return { error: t("La password deve avere almeno 8 caratteri.") };
   const { error } = await admin.auth.admin.updateUserById(id, { password });
-  if (error) return { error: "Non riuscito: " + error.message };
-  return { ok: `Password impostata ✓ Comunicala all'utente: ${password}` };
+  if (error) return { error: t("Non riuscito: {error}", { error: error.message }) };
+  return { ok: t("Password impostata ✓ Comunicala all'utente: {password}", { password }) };
 }
 
 export async function adminDeleteUser(formData: FormData) {

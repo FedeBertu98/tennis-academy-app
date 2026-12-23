@@ -1,6 +1,8 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import type { Key } from "@/lib/i18n";
+import { useT } from "./lang";
 import { removePushSubscription, savePushSubscription } from "@/app/notifiche-actions";
 
 function urlBase64ToUint8Array(base64: string) {
@@ -16,10 +18,11 @@ export function PushToggle({
   hideWhenOn = false,
 }: {
   /** invito mostrato quando le notifiche sono spente */
-  prompt?: string;
+  prompt?: Key;
   /** non mostra nulla se sono già attive (il dispositivo viene comunque riallineato all'utente) */
   hideWhenOn?: boolean;
 }) {
+  const t = useT();
   const [state, setState] = useState<State>("loading");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -51,15 +54,16 @@ export function PushToggle({
   if (state === "ios-install")
     return (
       <div className="rounded-lg bg-sky-50 p-3 text-sm text-sky-900 print:hidden">
-        📲 Per ricevere le notifiche su iPhone: tocca <strong>Condividi</strong> (il quadrato con la freccia) →{" "}
-        <strong>Aggiungi alla schermata Home</strong>, poi apri l&apos;app dall&apos;icona e attiva le notifiche.
+        📲 {t("Per ricevere le notifiche su iPhone: tocca")} <strong>{t("Condividi")}</strong>{" "}
+        {t("(il quadrato con la freccia) →")} <strong>{t("Aggiungi alla schermata Home")}</strong>
+        {t(", poi apri l'app dall'icona e attiva le notifiche.")}
       </div>
     );
 
   if (state === "denied")
     return (
       <p className="text-xs text-stone-500 print:hidden">
-        Le notifiche sono bloccate: puoi riattivarle dalle impostazioni del browser per questo sito.
+        {t("Le notifiche sono bloccate: puoi riattivarle dalle impostazioni del browser per questo sito.")}
       </p>
     );
 
@@ -81,7 +85,7 @@ export function PushToggle({
       if ("error" in res) setError(res.error ?? null);
       else setState("on");
     } catch {
-      setError("Non è stato possibile attivare le notifiche su questo dispositivo.");
+      setError(t("Non è stato possibile attivare le notifiche su questo dispositivo."));
     } finally {
       setBusy(false);
     }
@@ -102,12 +106,12 @@ export function PushToggle({
   return (
     <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg bg-white p-3 text-sm shadow-sm print:hidden">
       <span>
-        {state === "on" ? "🔔 Notifiche attive su questo dispositivo" : `🔕 ${prompt}`}
+        {state === "on" ? `🔔 ${t("Notifiche attive su questo dispositivo")}` : `🔕 ${t(prompt)}`}
       </span>
       {state === "on" ? (
-        <button className="text-xs text-stone-500 underline" disabled={busy} onClick={disable}>Disattiva</button>
+        <button className="text-xs text-stone-500 underline" disabled={busy} onClick={disable}>{t("Disattiva")}</button>
       ) : (
-        <button className="btn py-1" disabled={busy} onClick={enable}>Attiva notifiche</button>
+        <button className="btn py-1" disabled={busy} onClick={enable}>{t("Attiva notifiche")}</button>
       )}
       {error && <p className="w-full text-xs text-red-700">{error}</p>}
     </div>

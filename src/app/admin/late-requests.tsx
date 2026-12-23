@@ -2,6 +2,7 @@
 
 import { useActionState } from "react";
 import Link from "next/link";
+import { useLang, useT } from "@/components/lang";
 import { formatDay } from "@/lib/dates";
 import type { LateRequest } from "@/lib/late-requests";
 import { decideLateRequest, type LateState } from "./late-actions";
@@ -10,6 +11,8 @@ export type LateItem = LateRequest & { name: string; ranking: string };
 
 /** Richieste arrivate dopo la scadenza: in attesa (di tutti i giorni) e rifiutate del giorno aperto. */
 export function LateRequests({ items, day }: { items: LateItem[]; day: string }) {
+  const t = useT();
+  const lang = useLang();
   const [state, action, pending] = useActionState<LateState, FormData>(decideLateRequest, {});
   if (!items.length && !state.ok && !state.error) return null;
   const waiting = items.filter((i) => i.status === "pending").length;
@@ -17,7 +20,7 @@ export function LateRequests({ items, day }: { items: LateItem[]; day: string })
   return (
     <section className="card border-amber-300 bg-amber-50 text-sm">
       <h2 className="font-semibold">
-        🕐 Richieste in ritardo <span className="font-normal text-stone-600">({waiting} in attesa)</span>
+        🕐 {t("Richieste in ritardo")} <span className="font-normal text-stone-600">{t("({n} in attesa)", { n: waiting })}</span>
       </h2>
       {state.error && <p className="mt-1 text-red-700">{state.error}</p>}
       {state.ok && <p className="mt-1 text-emerald-700">✓ {state.ok}</p>}
@@ -30,12 +33,12 @@ export function LateRequests({ items, day }: { items: LateItem[]; day: string })
               </div>
               <div className="text-stone-700">
                 {r.day === day ? (
-                  formatDay(r.day)
+                  formatDay(r.day, lang)
                 ) : (
-                  <Link href={`/admin?giorno=${r.day}`} className="underline">{formatDay(r.day)}</Link>
+                  <Link href={`/admin?giorno=${r.day}`} className="underline">{formatDay(r.day, lang)}</Link>
                 )}
-                , {r.slot}
-                {r.status === "rejected" && <span className="text-stone-500"> · rifiutata</span>}
+                , {t(r.slot)}
+                {r.status === "rejected" && <span className="text-stone-500"> · {t("rifiutata")}</span>}
               </div>
               {r.message && <div className="text-stone-600">“{r.message}”</div>}
             </div>
@@ -47,11 +50,11 @@ export function LateRequests({ items, day }: { items: LateItem[]; day: string })
                 className={r.status === "pending" ? "btn py-1" : "btn-secondary py-1"}
                 disabled={pending}
               >
-                {r.status === "pending" ? "Accetta" : "Accetta comunque"}
+                {t(r.status === "pending" ? "Accetta" : "Accetta comunque")}
               </button>
               {r.status === "pending" && (
                 <button name="decision" value="reject" className="btn-secondary py-1" disabled={pending}>
-                  Rifiuta
+                  {t("Rifiuta")}
                 </button>
               )}
             </form>

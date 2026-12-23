@@ -1,8 +1,11 @@
 "use client";
 
 import { useState } from "react";
+import type { Key } from "@/lib/i18n";
+import { useT } from "./lang";
 
-export function CopyButton({ text, label = "Copia nomi" }: { text: string; label?: string }) {
+export function CopyButton({ text, label = "Copia nomi" }: { text: string; label?: Key }) {
+  const t = useT();
   const [copied, setCopied] = useState(false);
   return (
     <button
@@ -14,7 +17,7 @@ export function CopyButton({ text, label = "Copia nomi" }: { text: string; label
         setTimeout(() => setCopied(false), 1500);
       }}
     >
-      {copied ? "Copiato ✓" : label}
+      {copied ? t("Copiato ✓") : t(label)}
     </button>
   );
 }

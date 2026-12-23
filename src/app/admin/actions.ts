@@ -2,6 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { createClient } from "@/lib/supabase/server";
+import { getT } from "@/lib/i18n/server";
 import { isISODate, romeLocalToDate } from "@/lib/dates";
 import { SLOTS, type Slot, type Surface, type TimePref } from "@/lib/types";
 import { parsePreferences } from "@/lib/preferences";
@@ -30,11 +31,12 @@ export async function adminSaveAvailability(
   _: { error?: string; ok?: boolean },
   formData: FormData,
 ): Promise<{ error?: string; ok?: boolean }> {
+  const t = await getT();
   const day = String(formData.get("day") ?? "");
   const slot = String(formData.get("slot") ?? "") as Slot;
   const athlete_id = String(formData.get("athlete_id") ?? "");
-  if (!isISODate(day) || !SLOTS.includes(slot) || !athlete_id) return { error: "Scegli un atleta" };
-  if (isPastDay(day)) return { error: "Le giornate passate non sono modificabili" };
+  if (!isISODate(day) || !SLOTS.includes(slot) || !athlete_id) return { error: t("Scegli un atleta") };
+  if (isPastDay(day)) return { error: t("Le giornate passate non sono modificabili") };
   const parsed = parsePreferences({
     surface: String(formData.get("surface") ?? "indifferente") as Surface,
     time_pref: String(formData.get("time_pref") ?? "nessuna") as TimePref,
@@ -42,7 +44,7 @@ export async function adminSaveAvailability(
     time_to: String(formData.get("time_to") ?? "") || null,
     note: String(formData.get("note") ?? ""),
   });
-  if ("error" in parsed) return { error: parsed.error };
+  if ("error" in parsed) return { error: t(parsed.error) };
 
   const supabase = await createClient();
   const { data: existing } = await supabase
@@ -53,7 +55,7 @@ export async function adminSaveAvailability(
   const { error } = existing
     ? await supabase.from("availability").update(parsed.value).eq("id", existing.id)
     : await supabase.from("availability").insert({ athlete_id, day, slot, ...parsed.value });
-  if (error) return { error: "Salvataggio non riuscito: " + error.message };
+  if (error) return { error: t("Salvataggio non riuscito: {error}", { error: error.message }) };
   revalidatePath("/admin", "layout");
   return { ok: true };
 }
@@ -129,12 +131,13 @@ export async function saveWeeklySlots(formData: FormData) {
 export type ReminderState = { ok?: string; error?: string } | null;
 
 export async function saveReminder(_prev: ReminderState, formData: FormData): Promise<ReminderState> {
+  const t = await getT();
   const enabled = formData.get("enabled") === "on";
   const hours = Number(formData.get("hours") || 0);
   const mins = Number(formData.get("minutes") || 0);
   const total = Math.round(hours * 60 + mins);
   if (enabled && (!Number.isFinite(total) || total < 5 || total > 2880))
-    return { error: "Scegli un anticipo tra 5 minuti e 48 ore." };
+    return { error: t("Scegli un anticipo tra 5 minuti e 48 ore.") };
   const supabase = await createClient();
   const { data, error } = await supabase
     .from("settings")
@@ -144,11 +147,11 @@ export async function saveReminder(_prev: ReminderState, formData: FormData): Pr
     })
     .eq("id", 1)
     .select("reminder_minutes");
-  if (error) return { error: `Non salvato: ${error.message}` };
-  if (!data?.length) return { error: "Non salvato: permesso negato." };
+  if (error) return { error: t("Non salvato: {error}", { error: error.message }) };
+  if (!data?.length) return { error: t("Non salvato: permesso negato.") };
   revalidatePath("/admin/impostazioni");
-  if (!enabled) return { ok: "Promemoria disattivato" };
+  if (!enabled) return { ok: t("Promemoria disattivato") };
   const h = Math.floor(total / 60);
   const m = total % 60;
-  return { ok: `Salvato: ${h ? `${h} h ` : ""}${m ? `${m} min ` : ""}prima della scadenza` };
+  return { ok: t("Salvato: {time} prima della scadenza", { time: [h && `${h} h`, m && `${m} min`].filter(Boolean).join(" ") }) };
 }

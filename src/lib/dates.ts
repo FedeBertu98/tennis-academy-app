@@ -1,3 +1,5 @@
+import { LOCALE, type Lang } from "./i18n";
+
 const TZ = "Europe/Rome";
 
 /** Data odierna in Italia, formato YYYY-MM-DD. */
@@ -11,8 +13,8 @@ export function addDays(iso: string, days: number) {
   return d.toISOString().slice(0, 10);
 }
 
-export function formatDay(iso: string, opts: Intl.DateTimeFormatOptions = {}) {
-  return new Date(`${iso}T12:00:00Z`).toLocaleDateString("it-IT", {
+export function formatDay(iso: string, lang: Lang, opts: Intl.DateTimeFormatOptions = {}) {
+  return new Date(`${iso}T12:00:00Z`).toLocaleDateString(LOCALE[lang], {
     weekday: "long",
     day: "numeric",
     month: "long",
@@ -41,8 +43,8 @@ export function toRomeLocal(d: string | Date) {
   return new Date(d).toLocaleString("sv-SE", { timeZone: TZ }).slice(0, 16).replace(" ", "T");
 }
 
-export function formatDeadline(d: string | Date) {
-  return new Date(d).toLocaleString("it-IT", {
+export function formatDeadline(d: string | Date, lang: Lang) {
+  return new Date(d).toLocaleString(LOCALE[lang], {
     timeZone: TZ,
     weekday: "short",
     day: "numeric",
