@@ -19,6 +19,7 @@ import {
   type Profile,
   type Slot,
 } from "@/lib/types";
+import { PushToggle } from "@/components/push-toggle";
 import { CopyButton } from "@/components/copy-button";
 import { isPastDay, nextTrainingDay } from "@/lib/training-days";
 import { Countdown } from "@/components/countdown";
@@ -147,6 +148,9 @@ async function Content({ searchParams }: Pick<PageProps<"/admin">, "searchParams
         <button className="btn-secondary py-1">Vai</button>
       </form>
 
+      {me.role === "admin" && (
+        <PushToggle hideWhenOn prompt="Ricevi una notifica quando arriva una richiesta in ritardo" />
+      )}
       {me.role === "admin" && <LateRequests items={lateItems} day={day} />}
 
       <div className="card flex flex-wrap items-center justify-between gap-3 text-sm">
