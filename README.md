@@ -83,6 +83,18 @@ l'amministratore vede la lista dei disponibili e (dal passo 2) compone e pubblic
   dell'allenamento (prima fascia standard della mattina o del pomeriggio). Il termine è controllato dal database.
 - Le notifiche usano `SUPABASE_SECRET_KEY` e le chiavi VAPID.
 
+## Modifiche e assenze dopo la scadenza
+
+- **Cambio**: in **Presenze** l'atleta chiede di cambiare superficie, orari, nota o fascia di una presenza già data,
+  entro lo stesso termine delle richieste in ritardo. L'admin riceve una notifica e accetta o rifiuta da
+  **Disponibili**; fino ad allora la presenza resta com'era. L'atleta riceve la risposta.
+- **Assenza**: vale subito, senza approvazione, con motivo facoltativo. Si può comunicare fino all'inizio dell'ultima
+  fascia standard della mattina o del pomeriggio, anche a orario pubblicato e anche se le richieste in ritardo sono
+  disattivate. L'atleta esce dai disponibili; vengono avvisati gli admin e gli allenatori dei suoi allenamenti
+  pubblicati. In **Orario** compare "assente" allo staff.
+- L'orario non cambia da solo: l'admin toglie l'atleta dalla sessione e pubblica l'aggiornamento.
+- Chi ha comunicato l'assenza non conta nelle statistiche, né come presenza né "in orario" (migration 12).
+
 ## Comunicazioni
 
 - L'admin pubblica avvisi da **Comunicazioni** (titolo, messaggio, allegati fino a 20 MB l'uno), li modifica o li elimina.

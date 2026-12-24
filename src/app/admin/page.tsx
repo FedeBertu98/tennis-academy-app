@@ -28,6 +28,9 @@ import { isPastDay, nextTrainingDay } from "@/lib/training-days";
 import { Countdown } from "@/components/countdown";
 import { adminRemoveAvailability, setDayDeadline, setDaySlots } from "./actions";
 import type { LateRequest } from "@/lib/late-requests";
+import type { Absence, ChangeRequest } from "@/lib/late-changes";
+import { Absences } from "./absences";
+import { ChangeRequests } from "./change-requests";
 import { LateRequests } from "./late-requests";
 import { AdminAvailabilityForm, EditAvailability } from "./availability-form";
 
@@ -55,7 +58,7 @@ async function Content({ searchParams }: Pick<PageProps<"/admin">, "searchParams
   const level = RANKING_GROUPS.some((g) => g.id === sp.livello) ? (sp.livello as RankingGroup) : null;
   const sex = sp.sesso === "M" || sp.sesso === "F" ? sp.sesso : null;
 
-  const [{ data, error }, { data: dl }, { data: athletes }, { data: late }] = await Promise.all([
+  const [{ data, error }, { data: dl }, { data: athletes }, { data: late }, { data: absent }, { data: changes }] = await Promise.all([
     supabase
       .from("availability")
       .select(
@@ -80,7 +83,38 @@ async function Content({ searchParams }: Pick<PageProps<"/admin">, "searchParams
       .order("day")
       .order("created_at")
       .returns<(LateRequest & { profiles: Athlete })[]>(),
+    // assenze e modifiche dopo la scadenza: lette a parte perché arrivano con la migration 12
+    supabase
+      .from("absences")
+      .select("athlete_id, day, slot, reason, profiles(id, first_name, last_name)")
+      .or(`day.eq.${day},day.gte.${todayISO()}`)
+      .order("day")
+      .order("created_at")
+      .returns<(Absence & { profiles: Athlete })[]>(),
+    supabase
+      .from("change_requests")
+      .select("id, athlete_id, day, slot, new_slot, surface, time_pref, time_from, time_to, note, status, profiles(id, first_name, last_name)")
+      .or(`day.eq.${day},and(status.eq.pending,day.gte.${todayISO()})`)
+      .order("day")
+      .order("created_at")
+      .returns<(ChangeRequest & { profiles: Athlete })[]>(),
   ]);
+  // com'è adesso la presenza di chi chiede un cambio, per confrontare prima e dopo
+  const waitingChanges = (changes ?? []).filter((c) => c.status === "pending" && c.day >= todayISO());
+  const { data: current } = waitingChanges.length
+    ? await supabase
+        .from("availability")
+        .select("athlete_id, day, slot, surface, time_pref, time_from, time_to, note")
+        .in("athlete_id", waitingChanges.map((c) => c.athlete_id))
+        .gte("day", todayISO())
+        .returns<(Preferences & { athlete_id: string; day: string; slot: Slot })[]>()
+    : { data: [] };
+  const withName = <R extends { profiles: Athlete }>({ profiles: p, ...r }: R) => ({ ...r, name: `${p.last_name} ${p.first_name}` });
+  const changeItems = waitingChanges.map((c) => ({
+    ...withName(c),
+    current: (current ?? []).find((a) => a.athlete_id === c.athlete_id && a.day === c.day && a.slot === c.slot) ?? null,
+  }));
+  const changedKeys = new Set((changes ?? []).filter((r) => r.day === day && r.status === "accepted").map((r) => `${r.athlete_id}|${r.new_slot}`));
   const lateKeys = new Set(
     (late ?? []).filter((r) => r.day === day && r.status === "accepted").map((r) => `${r.athlete_id}|${r.slot}`),
   );
@@ -157,6 +191,8 @@ async function Content({ searchParams }: Pick<PageProps<"/admin">, "searchParams
         <PushToggle hideWhenOn prompt="Ricevi una notifica quando arriva una richiesta in ritardo" />
       )}
       {me.role === "admin" && <LateRequests items={lateItems} day={day} />}
+      {me.role === "admin" && <ChangeRequests items={changeItems} day={day} />}
+      <Absences items={(absent ?? []).map(withName)} day={day} t={t} lang={lang} />
 
       <div className="card flex flex-wrap items-center justify-between gap-3 text-sm">
         <div>
@@ -262,6 +298,11 @@ async function Content({ searchParams }: Pick<PageProps<"/admin">, "searchParams
                             {both.has(p.id) && (
                               <span className="ml-2 rounded bg-amber-100 px-1.5 py-0.5 text-xs text-amber-900">
                                 {t("mattina + pomeriggio")}
+                              </span>
+                            )}
+                            {changedKeys.has(`${p.id}|${slot}`) && (
+                              <span className="ml-2 rounded bg-red-50 px-1.5 py-0.5 text-xs text-red-800">
+                                {t("modificata")}
                               </span>
                             )}
                             {lateKeys.has(`${p.id}|${slot}`) && (

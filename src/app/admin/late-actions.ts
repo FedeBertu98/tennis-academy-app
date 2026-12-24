@@ -37,6 +37,33 @@ export async function decideLateRequest(_: LateState, formData: FormData): Promi
   return { ok: t(accept ? "Richiesta accettata" : "Richiesta rifiutata") };
 }
 
+/** L'admin accetta o rifiuta un cambio di presenza; l'atleta riceve la risposta. */
+export async function decideChangeRequest(_: LateState, formData: FormData): Promise<LateState> {
+  const t = await getT();
+  const id = Number(formData.get("id"));
+  const accept = formData.get("decision") === "accept";
+  if (!Number.isInteger(id)) return { error: t("Richiesta non valida") };
+  const supabase = await createClient();
+  // La funzione nel database controlla che chi chiama sia admin
+  const { data, error } = await supabase.rpc("decide_change_request", { p_id: id, p_accept: accept });
+  revalidatePath("/admin", "layout");
+  revalidatePath("/presenze");
+  if (error) return { error: translateKnown(t, error.message) };
+  const r = (data as { athlete_id: string; day: string; slot: Slot; new_slot: Slot }[] | null)?.[0];
+  if (r)
+    await notifyUsers([r.athlete_id], (t, lang) => ({
+      title: accept ? `✅ ${t("Cambio accettato")}` : t("Cambio non accettato"),
+      body: t(
+        accept
+          ? "La tua presenza di {day}, {slot}, è stata aggiornata."
+          : "La tua presenza di {day}, {slot}, resta com'era.",
+        { day: formatDay(r.day, lang), slot: t(accept ? r.new_slot : r.slot) },
+      ),
+      url: "/presenze",
+    }));
+  return { ok: t(accept ? "Cambio accettato" : "Cambio rifiutato") };
+}
+
 export type LateSettingsState = { ok?: string; error?: string } | null;
 
 /** Fino a quanto tempo prima dell'allenamento si accettano richieste in ritardo. */

@@ -26,7 +26,7 @@ async function Content({ searchParams }: Pick<PageProps<"/admin/orario">, "searc
   const supabase = await createClient();
   const day = isISODate(sp.giorno) ? sp.giorno : await nextTrainingDay(supabase);
 
-  const [courtsRes, sessionsRes, availRes, athletesRes, coachesRes, dayRes, settingsRes, lateRes] = await Promise.all([
+  const [courtsRes, sessionsRes, availRes, athletesRes, coachesRes, dayRes, settingsRes, lateRes, absentRes, changesRes] = await Promise.all([
     supabase.from("courts").select("id, name, surface, active, sort_order").order("sort_order").order("id").returns<Court[]>(),
     supabase
       .from("sessions")
@@ -47,6 +47,8 @@ async function Content({ searchParams }: Pick<PageProps<"/admin/orario">, "searc
     supabase.from("training_days").select("published_at, published_snapshot").eq("day", day).maybeSingle(),
     supabase.from("settings").select("standard_slots").eq("id", 1).maybeSingle(),
     supabase.from("late_requests").select("athlete_id, slot, status").eq("day", day).neq("status", "rejected"),
+    supabase.from("absences").select("athlete_id, slot").eq("day", day),
+    supabase.from("change_requests").select("id").eq("day", day).eq("status", "pending"),
   ]);
 
   const sessions: DraftSession[] = (sessionsRes.data ?? []).map((s) => ({
@@ -94,6 +96,11 @@ async function Content({ searchParams }: Pick<PageProps<"/admin/orario">, "searc
     if (a && r.status === "accepted") a.late = [...(a.late ?? []), r.slot];
   }
 
+  for (const r of (absentRes.data ?? []) as { athlete_id: string; slot: Slot }[]) {
+    const a = byId.get(r.athlete_id);
+    if (a) a.absent = [...(a.absent ?? []), r.slot];
+  }
+
   const published = dayRes.data?.published_snapshot as PublishedSnapshot | null | undefined;
   const draftFp = fingerprint(
     sessions.map((s) => ({
@@ -129,7 +136,7 @@ async function Content({ searchParams }: Pick<PageProps<"/admin/orario">, "searc
       coaches={(coachesRes.data ?? []).filter((c) => !off.has(c.id)).map((c) => ({ id: c.id, name: `${c.last_name} ${c.first_name}`.trim() }))}
       publishedAt={dayRes.data?.published_at ?? null}
       upToDate={publishedFp !== null && publishedFp === draftFp}
-      pendingLate={lateRows.filter((r) => r.status === "pending").length}
+      pendingRequests={lateRows.filter((r) => r.status === "pending").length + (changesRes.data?.length ?? 0)}
       readOnly={isPastDay(day)}
       standardSlots={(settingsRes.data?.standard_slots as { start: string; end: string }[] | undefined) ?? []}
     />
