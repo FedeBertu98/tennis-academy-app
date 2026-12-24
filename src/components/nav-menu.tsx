@@ -49,7 +49,7 @@ export function NavMenu({
           </Link>
         ))}
         <form action={signOut}>
-          <button className="rounded-md bg-brand-900/60 px-2 py-1 hover:bg-brand-900">
+          <button className="rounded-md bg-brand-600 px-2 py-1 hover:bg-brand-500">
             {t("Esci")}
           </button>
         </form>
@@ -62,7 +62,7 @@ export function NavMenu({
           onClick={() => setOpen((o) => !o)}
           aria-expanded={open}
           aria-label={t(open ? "Chiudi menu" : "Apri menu")}
-          className="flex items-center gap-2 rounded-md bg-brand-900/60 px-3 py-1.5 text-sm"
+          className="flex items-center gap-2 rounded-md bg-brand-600 px-3 py-1.5 text-sm"
         >
           {current && <span>{t(current.label)}</span>}
           {!open && <Unread n={unread} />}
@@ -85,7 +85,7 @@ export function NavMenu({
                       onClick={() => setOpen(false)}
                       className={`block rounded-md px-3 py-3 text-base ${
                         isActive(pathname, l.href, links)
-                          ? "bg-brand-900 font-semibold text-gold-200 border-l-4 border-gold-500"
+                          ? "bg-brand-600 font-semibold text-gold-200 border-l-4 border-gold-500"
                           : "hover:bg-brand-600"
                       }`}
                     >

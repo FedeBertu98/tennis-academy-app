@@ -4,20 +4,20 @@ import { slotOf, type PublishedSession } from "@/lib/types";
 
 const hex = (h: string) => rgb(parseInt(h.slice(1, 3), 16) / 255, parseInt(h.slice(3, 5), 16) / 255, parseInt(h.slice(5, 7), 16) / 255);
 const C = {
-  ink: hex("#525456"),
-  gold: hex("#caa036"),
-  text: hex("#222222"),
+  ink: hex("#1a1a1a"),
+  gold: hex("#e7bf41"),
+  text: hex("#1a1a1a"),
   muted: hex("#777777"),
-  line: hex("#d5d2ca"),
+  line: hex("#d1d1d1"),
   clay: hex("#e07b39"),
   hard: hex("#9a9c9e"),
-  part: hex("#f0dda6"),
+  part: hex("#f6e5b0"),
   blocked: hex("#f3c6ef"),
   blockedText: hex("#7a1f72"),
   time: hex("#a3241a"),
   white: rgb(1, 1, 1),
-  timeBox: hex("#f8efd3"),
-  timeBoxBorder: hex("#e3c374"),
+  timeBox: hex("#fcf5de"),
+  timeBoxBorder: hex("#c0993a"),
 };
 
 // I font standard del PDF supportano solo l'alfabeto latino: togliamo emoji e simboli strani
