@@ -99,6 +99,14 @@ l'amministratore vede la lista dei disponibili e (dal passo 2) compone e pubblic
   con l'intestazione `Authorization: Bearer CRON_SECRET`. Variabili su Vercel: `CRON_SECRET`,
   `SUPABASE_SECRET_KEY` (entrambe Sensitive) e le chiavi VAPID.
 
+## Statistiche
+
+- **Admin → Statistiche**: presenze totali (andamento, giorno della settimana, mattina/pomeriggio) e per atleta
+  (frequenza, ore in orario, dettaglio giorno per giorno), per il periodo scelto e fino a oggi.
+- *Presenza* = disponibilità segnalata; *in orario* = inserito nell'orario pubblicato. L'app non registra chi si è
+  poi presentato in campo. Un giorno conta come allenamento se c'è almeno un atleta disponibile o in orario.
+- I calcoli sono nelle funzioni `attendance_stats` e `athlete_attendance` (migration 11), riservate agli admin.
+
 ## Aggiornare il database
 
 Su un'installazione esistente esegui nel SQL Editor, in ordine, i file in `supabase/migrations/`

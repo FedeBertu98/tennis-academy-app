@@ -27,6 +27,7 @@ export async function Nav() {
           { href: "/comunicazioni", label: "Comunicazioni" },
           { href: "/admin/campi", label: "Campi" },
           { href: "/admin/utenti", label: "Utenti" },
+          { href: "/admin/statistiche", label: "Statistiche" },
           { href: "/admin/impostazioni", label: "Impostazioni" },
           { href: "/profilo", label: "Profilo" },
         ]
