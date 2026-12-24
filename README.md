@@ -95,6 +95,16 @@ l'amministratore vede la lista dei disponibili e (dal passo 2) compone e pubblic
 - L'orario non cambia da solo: l'admin toglie l'atleta dalla sessione e pubblica l'aggiornamento.
 - Chi ha comunicato l'assenza non conta nelle statistiche, né come presenza né "in orario" (migration 12).
 
+## Assenze degli allenatori
+
+- Un allenatore è disponibile salvo i giorni, o le mattine e i pomeriggi, che segna in **Assenze** (anche un periodo,
+  con motivo obbligatorio). Può farlo fino all'inizio dell'ultima fascia standard della mattina o del pomeriggio.
+- L'admin vede le assenze di tutti in **Allenatori**, può segnarle o toglierle al posto loro e riceve una notifica, che
+  elenca gli allenamenti già pubblicati da coprire. Il motivo lo vedono solo gli admin e l'allenatore.
+- In **Orario** (admin) si vede chi c'è e chi manca; nel menu di ogni sessione gli allenatori sono divisi in liberi, già
+  impegnati a quell'ora e assenti. Assegnare un assente è possibile, con un avviso. L'orario pubblicato non cambia da solo.
+- Serve la migration 13.
+
 ## Comunicazioni
 
 - L'admin pubblica avvisi da **Comunicazioni** (titolo, messaggio, allegati fino a 20 MB l'uno), li modifica o li elimina.

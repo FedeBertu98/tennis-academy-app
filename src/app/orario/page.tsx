@@ -50,7 +50,15 @@ async function Content({ searchParams }: Pick<PageProps<"/orario">, "searchParam
   const sessions = snapshot?.sessions ?? [];
   // lo staff vede tutte le assenze, un atleta solo le proprie
   const { data: absences } = await supabase.from("absences").select("athlete_id, slot").eq("day", day);
-  const absent = new Set((absences ?? []).map((a) => `${a.athlete_id}|${a.slot}`));
+  // assenze degli allenatori: l'admin le vede tutte, un allenatore solo le proprie
+  const { data: coachAbsences } =
+    me.role === "athlete"
+      ? { data: [] }
+      : await supabase.from("coach_absences").select("coach_id, slot").eq("day", day);
+  const absent = new Set([
+    ...(absences ?? []).map((a) => `${a.athlete_id}|${a.slot}`),
+    ...(coachAbsences ?? []).map((a) => `${a.coach_id}|${a.slot}`),
+  ]);
 
   const mine = sessions.filter(
     (s) =>
@@ -110,7 +118,7 @@ async function Content({ searchParams }: Pick<PageProps<"/orario">, "searchParam
                   {mine.map((s) => {
                     const isCoach = s.coaches.some((c) => c.id === me.id);
                     const myNote = s.athletes.find((a) => a.id === me.id)?.note;
-                    const iAmAbsent = !isCoach && absent.has(`${me.id}|${slotOf(s.start)}`);
+                    const iAmAbsent = absent.has(`${me.id}|${slotOf(s.start)}`);
                     const others = s.athletes.filter((a) => a.id !== me.id);
                     const otherCoaches = s.coaches.filter((c) => c.id !== me.id);
                     return (
@@ -160,6 +168,12 @@ async function Content({ searchParams }: Pick<PageProps<"/orario">, "searchParam
                 <p className="mt-2 text-xs text-stone-600">
                   {t("Non puoi venire?")}{" "}
                   <Link href="/presenze" className="underline">{t("Comunica l'assenza da Presenze")}</Link>
+                </p>
+              )}
+              {me.role === "coach" && day >= today && mine.length > 0 && (
+                <p className="mt-2 text-xs text-stone-600">
+                  {t("Non puoi esserci?")}{" "}
+                  <Link href={`/assenze?giorno=${day}`} className="underline">{t("Segna un'assenza")}</Link>
                 </p>
               )}
             </section>
@@ -232,7 +246,13 @@ function SessionBox({
         ))}
       </ul>
       <div className="mt-1 text-xs font-semibold text-stone-700 print:text-[10px]">
-        {s.coaches.map((c) => c.name).join(", ")}
+        {s.coaches.map((c, i) => (
+          <span key={c.id}>
+            {i > 0 && ", "}
+            {c.name}
+            {absent.has(`${c.id}|${slotOf(s.start)}`) && <AbsentTag t={t} />}
+          </span>
+        ))}
       </div>
     </div>
   );
