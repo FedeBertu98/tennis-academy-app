@@ -17,9 +17,12 @@ function isActive(pathname: string, href: string, all: NavLink[]) {
 
 export function NavMenu({
   links,
+  unread,
   signOut,
 }: {
   links: NavLink[];
+  /** comunicazioni non ancora lette */
+  unread: number;
   signOut: () => Promise<void>;
 }) {
   const t = useT();
@@ -30,7 +33,7 @@ export function NavMenu({
   return (
     <>
       {/* Schermi larghi: menu in riga */}
-      <nav className="hidden items-center gap-4 text-sm md:flex">
+      <nav className="hidden items-center gap-4 text-sm lg:flex">
         {links.map((l) => (
           <Link
             key={l.href}
@@ -42,6 +45,7 @@ export function NavMenu({
             }
           >
             {t(l.label)}
+            {l.href === "/comunicazioni" && <Unread n={unread} />}
           </Link>
         ))}
         <form action={signOut}>
@@ -52,7 +56,7 @@ export function NavMenu({
       </nav>
 
       {/* Cellulare: bottone che apre/chiude il menu */}
-      <div className="md:hidden">
+      <div className="lg:hidden">
         <button
           type="button"
           onClick={() => setOpen((o) => !o)}
@@ -61,6 +65,7 @@ export function NavMenu({
           className="flex items-center gap-2 rounded-md bg-brand-900/60 px-3 py-1.5 text-sm"
         >
           {current && <span>{t(current.label)}</span>}
+          {!open && <Unread n={unread} />}
           <span className="text-lg leading-none">{open ? "✕" : "☰"}</span>
         </button>
 
@@ -85,6 +90,7 @@ export function NavMenu({
                       }`}
                     >
                       {t(l.label)}
+                      {l.href === "/comunicazioni" && <Unread n={unread} />}
                     </Link>
                   </li>
                 ))}
@@ -101,5 +107,18 @@ export function NavMenu({
         )}
       </div>
     </>
+  );
+}
+
+function Unread({ n }: { n: number }) {
+  const t = useT();
+  if (!n) return null;
+  return (
+    <span
+      className="ml-1 inline-flex h-5 min-w-5 items-center justify-center rounded-full bg-gold-500 px-1 text-xs font-bold text-brand-900"
+      aria-label={t("{n} da leggere", { n })}
+    >
+      {n}
+    </span>
   );
 }
