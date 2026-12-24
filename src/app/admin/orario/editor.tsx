@@ -43,12 +43,12 @@ export function Editor({
   publishedAt,
   upToDate,
   standardSlots,
-  pendingLate = 0,
+  pendingRequests = 0,
   readOnly = false,
 }: {
   readOnly?: boolean;
-  /** richieste in ritardo ancora senza risposta per questo giorno */
-  pendingLate?: number;
+  /** richieste in ritardo e di cambio ancora senza risposta per questo giorno */
+  pendingRequests?: number;
   day: string;
   courts: Court[];
   sessions: DraftSession[];
@@ -79,6 +79,13 @@ export function Editor({
     [athletes, coaches],
   );
   const issues = useMemo(() => analyze(sessions, courtMap, athleteMap, names, t), [sessions, courtMap, athleteMap, names, t]);
+  const absentees = [
+    ...new Set(
+      sessions
+        .filter((s) => s.kind === "training")
+        .flatMap((s) => s.athletes.filter((a) => athleteMap.get(a)?.absent?.includes(slotOf(s.start)))),
+    ),
+  ].map((id) => names.get(id) ?? "?");
   const warningCount = Object.values(issues.athleteWarnings).reduce((n, w) => n + w.length, 0);
 
   // quante sessioni ha ogni atleta, per fascia
@@ -168,18 +175,24 @@ export function Editor({
         </div>
       )}
 
-      {!readOnly && pendingLate > 0 && (
+      {!readOnly && pendingRequests > 0 && (
         <Link
           href={`/admin?giorno=${day}`}
           className="block rounded-lg border border-amber-300 bg-amber-50 p-3 text-center text-sm text-amber-900 underline"
         >
           🕐 {t(
-            pendingLate === 1
-              ? "1 richiesta in ritardo in attesa di risposta"
-              : "{n} richieste in ritardo in attesa di risposta",
-            { n: pendingLate },
+            pendingRequests === 1
+              ? "1 richiesta degli atleti in attesa di risposta"
+              : "{n} richieste degli atleti in attesa di risposta",
+            { n: pendingRequests },
           )}
         </Link>
+      )}
+
+      {!readOnly && absentees.length > 0 && (
+        <div className="rounded-lg border border-red-200 bg-red-50 p-3 text-center text-sm text-red-900">
+          🚫 {t("Hanno comunicato l'assenza ma sono ancora in orario: {names}", { names: absentees.join(", ") })}
+        </div>
       )}
 
       {!readOnly && issues.blocking.length > 0 && (
@@ -405,7 +418,7 @@ function Pool({
                   selected === a.id ? "border-brand-800 bg-brand-800 text-white" : "border-dashed border-stone-300"
                 }`}
               >
-                {a.name} <span className="text-xs opacity-75">{a.ranking}</span>
+                {a.name} <span className="text-xs opacity-75">{a.ranking}{a.absent && ` · ${t("assente")}`}</span>
               </button>
             </li>
           ))}

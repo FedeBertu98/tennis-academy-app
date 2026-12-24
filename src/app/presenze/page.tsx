@@ -4,7 +4,8 @@ import { getCurrentProfile, isProfileComplete } from "@/lib/auth";
 import { Loading, T } from "@/components/lang";
 import { createClient } from "@/lib/supabase/server";
 import { addDays, todayISO } from "@/lib/dates";
-import { SLOTS, type Preferences, type Slot } from "@/lib/types";
+import { SLOTS, type Preferences, type PublishedSnapshot, type Slot } from "@/lib/types";
+import { scheduledSessions, type Absence, type ChangeRequest } from "@/lib/late-changes";
 import type { LateRequest } from "@/lib/late-requests";
 import { AvailabilityList, type DayInfo } from "./availability-list";
 import { PushToggle } from "@/components/push-toggle";
@@ -35,7 +36,7 @@ async function Content() {
   const last = addDays(today, DAYS_AHEAD - 1);
   const supabase = await createClient();
 
-  const [{ data: deadlines }, { data: rows }, { data: windows }, { data: requests }] = await Promise.all([
+  const [{ data: deadlines }, { data: rows }, { data: windows }, { data: requests }, { data: absenceWindows }, { data: absences }, { data: schedules }, { data: changes }] = await Promise.all([
     supabase.rpc("deadlines", { d_from: today, d_to: last }),
     supabase
       .from("availability")
@@ -51,7 +52,34 @@ async function Content() {
       .gte("day", today)
       .lte("day", last)
       .returns<LateRequest[]>(),
+    supabase.rpc("absence_windows", { d_from: today, d_to: last }),
+    supabase
+      .from("absences")
+      .select("athlete_id, day, slot, reason")
+      .eq("athlete_id", profile.id)
+      .gte("day", today)
+      .lte("day", last)
+      .returns<Absence[]>(),
+    supabase
+      .from("training_days")
+      .select("day, published_snapshot")
+      .not("published_at", "is", null)
+      .gte("day", today)
+      .lte("day", last)
+      .returns<{ day: string; published_snapshot: PublishedSnapshot | null }[]>(),
+    supabase
+      .from("change_requests")
+      .select("id, athlete_id, day, slot, new_slot, surface, time_pref, time_from, time_to, note, reason, status")
+      .eq("athlete_id", profile.id)
+      .gte("day", today)
+      .lte("day", last)
+      .order("id", { ascending: false })
+      .returns<ChangeRequest[]>(),
   ]);
+  const absenceUntil = new Map(
+    ((absenceWindows ?? []) as { day: string; slot: Slot; closes_at: string }[]).map((w) => [`${w.day}|${w.slot}`, w.closes_at]),
+  );
+  const snapshots = new Map((schedules ?? []).map((s) => [s.day, s.published_snapshot]));
   const closesAt = new Map(
     ((windows ?? []) as { day: string; slot: Slot; closes_at: string | null }[]).map((w) => [`${w.day}|${w.slot}`, w.closes_at]),
   );
@@ -63,6 +91,12 @@ async function Content() {
       slots: (d.slots ?? []).filter((s) => SLOTS.includes(s)),
       lateUntil: Object.fromEntries(SLOTS.map((s) => [s, closesAt.get(`${d.day}|${s}`) ?? null])) as DayInfo["lateUntil"],
       requests: (requests ?? []).filter((r) => r.day === d.day),
+      absenceUntil: Object.fromEntries(
+        SLOTS.map((s) => [s, absenceUntil.get(`${d.day}|${s}`) ?? null]),
+      ) as DayInfo["absenceUntil"],
+      changes: (changes ?? []).filter((c) => c.day === d.day),
+      absences: (absences ?? []).filter((a) => a.day === d.day),
+      scheduled: SLOTS.filter((s) => scheduledSessions(snapshots.get(d.day), profile.id, s).length > 0),
     }))
     .filter((d) => d.slots.length > 0);
 

@@ -242,9 +242,9 @@ export const en = {
 
   // Richieste in ritardo (atleti)
   "Chiedi di essere inserito": "Ask to be added",
-  "Richiesta per la mattina: messaggio (facoltativo)": "Request for the morning: message (optional)",
-  "Richiesta per la sessione del pomeriggio: messaggio (facoltativo)": "Request for the afternoon session: message (optional)",
-  "es. posso arrivare dalle 15:30": "e.g. I can come from 15:30",
+  "Richiesta per la mattina: motivo del ritardo": "Request for the morning: reason for being late",
+  "Richiesta per il pomeriggio: motivo del ritardo": "Request for the afternoon: reason for being late",
+  "es. mi sono dimenticato, posso arrivare dalle 15:30": "e.g. I forgot, I can come from 15:30",
   "Invia richiesta": "Send request",
   "Lo staff decide se inserirti: riceverai la risposta con una notifica.":
     "The staff decides whether to add you: you will get the answer in a notification.",
@@ -255,6 +255,55 @@ export const en = {
   "Hai già inviato una richiesta per questa sessione.": "You have already sent a request for this session.",
   "Non è più possibile inviare richieste per questa sessione.": "Requests for this session are no longer possible.",
   "Lo staff ha già risposto a questa richiesta.": "The staff has already answered this request.",
+
+  // Modifiche e assenze dopo la scadenza
+  "Comunica assenza": "Report absence",
+  "Assenza della mattina: motivo": "Morning absence: reason",
+  "Assenza del pomeriggio: motivo": "Afternoon absence: reason",
+  "Motivo del cambio": "Reason for the change",
+  Motivo: "Reason",
+  "Scrivi il motivo.": "Please write the reason.",
+  "Conferma assenza": "Confirm absence",
+  "Lo staff viene avvisato subito. Per tornare in lista dovrai chiedere di essere inserito.":
+    "The staff is notified right away. To get back on the list you will have to ask to be added.",
+  "hai comunicato la tua assenza.": "you reported your absence.",
+  "Chiedi un cambio": "Ask for a change",
+  "Il cambio vale solo se lo staff lo accetta: riceverai la risposta con una notifica.":
+    "The change only applies if the staff accepts it: you will get the answer in a notification.",
+  "Non hai cambiato nulla.": "You have not changed anything.",
+  "passare a: {slot}": "move to: {slot}",
+  "cambio richiesto, in attesa di risposta.": "change requested, waiting for an answer.",
+  "cambio accettato.": "change accepted.",
+  "cambio non accettato, la tua presenza resta com'era.": "change not accepted, your attendance stays as it was.",
+  "Richiesta di cambio": "Change request",
+  "Richieste di cambio": "Change requests",
+  "Chiede: {prefs}": "Asks for: {prefs}",
+  "Cambio accettato": "Change accepted",
+  "Cambio non accettato": "Change not accepted",
+  "Cambio rifiutato": "Change declined",
+  "La tua presenza di {day}, {slot}, è stata aggiornata.": "Your attendance for {day}, {slot}, has been updated.",
+  "La tua presenza di {day}, {slot}, resta com'era.": "Your attendance for {day}, {slot}, stays as it was.",
+  "Non ci sono allenamenti in questa fascia.": "There is no training in this session.",
+  "Sei già tra i disponibili in quella fascia.": "You are already on the availability list for that session.",
+  "L'atleta è già tra i disponibili nella fascia richiesta": "The athlete is already on the availability list for the requested session",
+  "L'atleta non è più tra i disponibili": "The athlete is no longer on the availability list",
+  "Non è più possibile comunicare l'assenza dall'app: contatta lo staff.":
+    "It is no longer possible to report the absence in the app: contact the staff.",
+  "Non è più possibile chiedere questa modifica: contatta lo staff.":
+    "It is no longer possible to ask for this change: contact the staff.",
+  "Non risulti presente in questa sessione.": "You are not listed for this session.",
+  "Non puoi venire?": "Can't make it?",
+  "Comunica l'assenza da Presenze": "Report your absence from Attendance",
+  "Assenza comunicata": "Absence reported",
+  "{name} non ci sarà {day}, {slot}.": "{name} will not be there on {day}, {slot}.",
+  "È nell'orario pubblicato: {where}.": "In the published schedule: {where}.",
+  "nessuna preferenza": "no preferences",
+  "Assenze comunicate": "Reported absences",
+  assente: "absent",
+  modificata: "changed",
+  "Ora: {prefs}": "Now: {prefs}",
+  "Ha comunicato l'assenza": "Reported an absence",
+  "Hanno comunicato l'assenza ma sono ancora in orario: {names}": "Reported an absence but still in the schedule: {names}",
 
   // Orario pubblicato e PDF
   "Orario allenamenti": "Training schedule",
@@ -327,8 +376,8 @@ export const en = {
   "Pubblica aggiornamento": "Publish update",
   "Vedi / stampa": "View / print",
   "Ritirare l'orario pubblicato? Atleti e allenatori non lo vedranno più.": "Withdraw the published schedule? Athletes and coaches will no longer see it.",
-  "1 richiesta in ritardo in attesa di risposta": "1 late request waiting for an answer",
-  "{n} richieste in ritardo in attesa di risposta": "{n} late requests waiting for an answer",
+  "1 richiesta degli atleti in attesa di risposta": "1 athlete request waiting for an answer",
+  "{n} richieste degli atleti in attesa di risposta": "{n} athlete requests waiting for an answer",
   "Da sistemare prima di pubblicare:": "To fix before publishing:",
   "{n} preferenze non rispettate (non bloccano la pubblicazione)": "Preferences not met: {n} (this does not block publishing)",
   "Prima di comporre l'orario aggiungi i tuoi campi in": "Before building the schedule, add your courts in",
@@ -469,8 +518,8 @@ export const en = {
   "{n} giorni prima": "{n} days before",
   "Richieste in ritardo: per attivarle esegui in Supabase il file 08-richieste-in-ritardo.sql.":
     "Late requests: to enable them, run the file 08-richieste-in-ritardo.sql in Supabase.",
-  "Dopo la scadenza gli atleti non possono più segnarsi, ma possono chiederti di essere inseriti. Ricevi una notifica e accetti o rifiuti dalla pagina Disponibili.":
-    "After the deadline athletes can no longer sign up, but they can ask you to add them. You get a notification and accept or decline on the Availability page.",
+  "Dopo la scadenza gli atleti possono chiederti di essere inseriti: ricevi una notifica e accetti o rifiuti dalla pagina Disponibili. Entro lo stesso termine possono chiederti di cambiare una presenza già data. L'assenza invece vale subito e si può comunicare sempre.":
+    "After the deadline athletes can ask you to add them: you get a notification and accept or decline on the Availability page. Within the same limit they can ask you to change an attendance they already gave. An absence takes effect right away and can always be reported.",
   "Permetti le richieste in ritardo": "Allow late requests",
   "Fino a": "Up to",
   "prima dell'allenamento (0 = fino all'inizio)": "before training (0 = until it starts)",

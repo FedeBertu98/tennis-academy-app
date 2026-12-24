@@ -48,6 +48,9 @@ async function Content({ searchParams }: Pick<PageProps<"/orario">, "searchParam
     .maybeSingle();
   const snapshot = data?.published_snapshot as PublishedSnapshot | null | undefined;
   const sessions = snapshot?.sessions ?? [];
+  // lo staff vede tutte le assenze, un atleta solo le proprie
+  const { data: absences } = await supabase.from("absences").select("athlete_id, slot").eq("day", day);
+  const absent = new Set((absences ?? []).map((a) => `${a.athlete_id}|${a.slot}`));
 
   const mine = sessions.filter(
     (s) =>
@@ -107,6 +110,7 @@ async function Content({ searchParams }: Pick<PageProps<"/orario">, "searchParam
                   {mine.map((s) => {
                     const isCoach = s.coaches.some((c) => c.id === me.id);
                     const myNote = s.athletes.find((a) => a.id === me.id)?.note;
+                    const iAmAbsent = !isCoach && absent.has(`${me.id}|${slotOf(s.start)}`);
                     const others = s.athletes.filter((a) => a.id !== me.id);
                     const otherCoaches = s.coaches.filter((c) => c.id !== me.id);
                     return (
@@ -115,6 +119,7 @@ async function Content({ searchParams }: Pick<PageProps<"/orario">, "searchParam
                           <strong className="tabular-nums">{s.start}–{s.end}</strong>
                           <span className={`h-2.5 w-2.5 rounded-full ${DOT[s.court.surface]}`} />
                           <span>{s.court.name}</span>
+                          {iAmAbsent && <AbsentTag t={t} />}
                           {myNote && <span className="rounded bg-amber-100 px-1 text-xs">{myNote}</span>}
                           {s.label && <span className="text-xs text-stone-500">{s.label}</span>}
                         </div>
@@ -126,6 +131,7 @@ async function Content({ searchParams }: Pick<PageProps<"/orario">, "searchParam
                                   <span key={a.id}>
                                     {i > 0 && ", "}
                                     {a.name}
+                                    {absent.has(`${a.id}|${slotOf(s.start)}`) && <AbsentTag t={t} />}
                                     {a.note && <span className="ml-1 rounded bg-amber-100 px-1 text-xs">{a.note}</span>}
                                   </span>
                                 ))
@@ -150,10 +156,16 @@ async function Content({ searchParams }: Pick<PageProps<"/orario">, "searchParam
                   })}
                 </ul>
               )}
+              {me.role === "athlete" && day >= today && mine.length > 0 && (
+                <p className="mt-2 text-xs text-stone-600">
+                  {t("Non puoi venire?")}{" "}
+                  <Link href="/presenze" className="underline">{t("Comunica l'assenza da Presenze")}</Link>
+                </p>
+              )}
             </section>
           )}
 
-          <ScheduleTable sessions={sessions} meId={me.id} t={t} />
+          <ScheduleTable sessions={sessions} meId={me.id} absent={absent} t={t} />
 
           <div className="grid gap-3 sm:grid-cols-2 md:hidden print:hidden">
             {[...byCourt.values()].map(({ court, list }) => (
@@ -165,7 +177,7 @@ async function Content({ searchParams }: Pick<PageProps<"/orario">, "searchParam
                 </h2>
                 <div className="space-y-2">
                   {list.map((s) => (
-                    <SessionBox key={s.id} s={s} meId={me.id} t={t} showTime />
+                    <SessionBox key={s.id} s={s} meId={me.id} absent={absent} t={t} showTime />
                   ))}
                 </div>
               </section>
@@ -177,7 +189,24 @@ async function Content({ searchParams }: Pick<PageProps<"/orario">, "searchParam
   );
 }
 
-function SessionBox({ s, meId, t, showTime }: { s: PublishedSession; meId: string; t: Translate; showTime?: boolean }) {
+function AbsentTag({ t }: { t: Translate }) {
+  return <span className="ml-1 rounded bg-red-100 px-1 text-xs font-normal text-red-800">{t("assente")}</span>;
+}
+
+function SessionBox({
+  s,
+  meId,
+  absent,
+  t,
+  showTime,
+}: {
+  s: PublishedSession;
+  meId: string;
+  /** assenze comunicate: `${idAtleta}|${fascia}` */
+  absent: Set<string>;
+  t: Translate;
+  showTime?: boolean;
+}) {
   if (s.kind === "blocked")
     return (
       <div className="h-full rounded bg-fuchsia-200 p-1.5 text-xs text-fuchsia-900 print:bg-fuchsia-300">
@@ -197,6 +226,7 @@ function SessionBox({ s, meId, t, showTime }: { s: PublishedSession; meId: strin
         {s.athletes.map((a) => (
           <li key={a.id} className={a.id === meId ? "font-semibold text-brand-800" : ""}>
             {a.name}
+            {absent.has(`${a.id}|${slotOf(s.start)}`) && <AbsentTag t={t} />}
             {a.note && <span className="ml-1 text-xs text-stone-500">{a.note}</span>}
           </li>
         ))}
@@ -214,7 +244,7 @@ const endMin = (s: PublishedSession) => (s.end ? toMin(s.end) : toMin(s.start) +
 const ROW = 15; // minuti per riga della griglia
 
 /** Calendario: orari ogni mezz'ora a sinistra, ogni allenamento alto quanto dura. */
-function ScheduleTable({ sessions, meId, t }: { sessions: PublishedSession[]; meId: string; t: Translate }) {
+function ScheduleTable({ sessions, meId, absent, t }: { sessions: PublishedSession[]; meId: string; absent: Set<string>; t: Translate }) {
   const courts = [...new Map(sessions.map((s) => [s.court.id, s.court])).values()];
   const parts = (["mattina", "pomeriggio"] as const)
     .map((slot) => {
@@ -284,7 +314,7 @@ function ScheduleTable({ sessions, meId, t }: { sessions: PublishedSession[]; me
                       {s.end && `–${s.end}`}
                     </div>
                     <div className="p-1">
-                      <SessionBox s={s} meId={meId} t={t} />
+                      <SessionBox s={s} meId={meId} absent={absent} t={t} />
                     </div>
                   </div>
                 );

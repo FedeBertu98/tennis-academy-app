@@ -1,10 +1,14 @@
 "use client";
 
-import { useCallback, useState, useTransition } from "react";
+import { Fragment, useCallback, useState, useTransition } from "react";
 import { savePreferences, setAvailability } from "./actions";
 import { addDays, formatDay, formatDeadline, todayISO } from "@/lib/dates";
 import type { Key } from "@/lib/i18n";
 import { useLang, useT } from "@/components/lang";
+import { REASON_MAX, type Absence, type ChangeRequest } from "@/lib/late-changes";
+import { AbsenceBox } from "./absence";
+import { requestChange } from "./change-actions";
+import { ChangeStatus } from "./change-status";
 import type { LateRequest } from "@/lib/late-requests";
 import { LateRequestBox } from "./late-request";
 import { Countdown } from "@/components/countdown";
@@ -27,6 +31,13 @@ export type DayInfo = {
   /** termine per le richieste in ritardo di ogni fascia (null = non possibili) */
   lateUntil: Record<Slot, string | null>;
   requests: LateRequest[];
+  /** fino a quando si può comunicare un'assenza (null = migration 12 non ancora eseguita) */
+  absenceUntil: Record<Slot, string | null>;
+  absences: Absence[];
+  /** richieste di cambio, dalla più recente */
+  changes: ChangeRequest[];
+  /** fasce in cui l'atleta è nell'orario pubblicato */
+  scheduled: Slot[];
 };
 
 const SLOT_ICON: Record<Slot, string> = { mattina: "☀️", pomeriggio: "🌇" };
@@ -148,22 +159,45 @@ function DayCard({
             slot={slot}
             prefs={prefs}
             closed={closed}
+            otherSlot={info.slots.find((s) => s !== slot && !entries[`${info.day}|${s}`])}
+            changeUntil={info.absenceUntil[slot] && info.lateUntil[slot]}
             onSaved={(p) => setEntries((cur) => ({ ...cur, [key]: p }))}
           />
         );
       })}
 
       {closed &&
-        info.slots.map((slot) => (
-          <LateRequestBox
-            key={slot}
-            day={info.day}
-            slot={slot}
-            closesAt={info.lateUntil[slot]}
-            request={info.requests.find((r) => r.slot === slot)}
-            present={Boolean(entries[`${info.day}|${slot}`])}
-          />
-        ))}
+        info.slots.map((slot) => {
+          const key = `${info.day}|${slot}`;
+          const present = Boolean(entries[key]);
+          const change = info.changes.find((c) => c.slot === slot);
+          return (
+            <Fragment key={slot}>
+              {change && (present || (change.status === "accepted" && change.new_slot !== slot)) && <ChangeStatus request={change} />}
+              <AbsenceBox
+                day={info.day}
+                slot={slot}
+                until={info.absenceUntil[slot]}
+                absence={present ? undefined : info.absences.find((a) => a.slot === slot)}
+                expected={present || info.scheduled.includes(slot)}
+                onDeclared={() =>
+                  setEntries((cur) => {
+                    const next = { ...cur };
+                    delete next[key];
+                    return next;
+                  })
+                }
+              />
+              <LateRequestBox
+                day={info.day}
+                slot={slot}
+                closesAt={info.lateUntil[slot]}
+                request={info.requests.find((r) => r.slot === slot)}
+                present={present}
+              />
+            </Fragment>
+          );
+        })}
     </div>
   );
 }
@@ -173,20 +207,29 @@ function SlotPreferences({
   slot,
   prefs,
   closed,
+  otherSlot,
+  changeUntil,
   onSaved,
 }: {
   day: string;
   slot: Slot;
   prefs: Preferences;
   closed: boolean;
+  /** l'altra fascia del giorno, se l'atleta può chiedere di spostarsi lì */
+  otherSlot?: Slot;
+  /** dopo la scadenza, fino a quando si può chiedere un cambio (null = non si può) */
+  changeUntil: string | null;
   onSaved: (p: Preferences) => void;
 }) {
   const t = useT();
   const [editing, setEditing] = useState(false);
   const [draft, setDraft] = useState(prefs);
+  const [newSlot, setNewSlot] = useState(slot);
+  const [reason, setReason] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [pending, startTransition] = useTransition();
   const timeText = timePrefText(prefs, t);
+  const [changeable] = useState(() => changeUntil !== null && Date.now() < new Date(changeUntil).getTime());
 
   function quickSurface(surface: Surface) {
     if (surface === prefs.surface) return;
@@ -233,16 +276,19 @@ function SlotPreferences({
             {timeText ? <>⏰ {timeText}</> : t("Nessuna esigenza di orario")}
             {prefs.note && <> · “{prefs.note}”</>}
           </span>
-          {!closed && (
+          {(!closed || changeable) && (
             <button
               type="button"
               className="text-xs font-medium text-brand-800 underline"
               onClick={() => {
                 setDraft(prefs);
+                setNewSlot(slot);
+                setReason("");
+                setError(null);
                 setEditing(true);
               }}
             >
-              {t("Orario e note")}
+              {t(closed ? "Chiedi un cambio" : "Orario e note")}
             </button>
           )}
         </div>
@@ -257,6 +303,21 @@ function SlotPreferences({
     <div className="space-y-3 rounded-lg border border-stone-200 bg-stone-50 p-3 text-sm">
       <div className="font-medium capitalize">{t("Preferenze {slot}", { slot: t(slot) })}</div>
       <div className="grid gap-3 sm:grid-cols-2">
+        {closed && otherSlot && (
+          <div>
+            <label className="label" htmlFor={`change-slot-${day}-${slot}`}>{t("Sessione")}</label>
+            <select
+              id={`change-slot-${day}-${slot}`}
+              className="input capitalize"
+              value={newSlot}
+              onChange={(e) => setNewSlot(e.target.value as Slot)}
+            >
+              {SLOTS.filter((s) => s === slot || s === otherSlot).map((s) => (
+                <option key={s} value={s}>{t(s)}</option>
+              ))}
+            </select>
+          </div>
+        )}
         <div>
           <label className="label">{t("Superficie")}</label>
           <select className="input" value={draft.surface} onChange={(e) => set({ surface: e.target.value as Surface })}>
@@ -300,6 +361,19 @@ function SlotPreferences({
           onChange={(e) => set({ note: e.target.value })}
         />
       </div>
+      {closed && (
+        <div>
+          <label className="label" htmlFor={`change-reason-${day}-${slot}`}>{t("Motivo del cambio")}</label>
+          <input
+            id={`change-reason-${day}-${slot}`}
+            className="input"
+            required
+            maxLength={REASON_MAX}
+            value={reason}
+            onChange={(e) => setReason(e.target.value)}
+          />
+        </div>
+      )}
       {error && <p className="text-red-700">{error}</p>}
       <div className="flex gap-2">
         <button
@@ -309,6 +383,12 @@ function SlotPreferences({
           onClick={() =>
             startTransition(async () => {
               setError(null);
+              if (closed) {
+                const res = await requestChange(day, slot, newSlot, draft, reason);
+                if ("error" in res) setError(res.error);
+                else setEditing(false);
+                return;
+              }
               const res = await savePreferences(day, slot, draft);
               if ("error" in res) return setError(res.error);
               onSaved({
@@ -321,7 +401,7 @@ function SlotPreferences({
             })
           }
         >
-          {t(pending ? "Salvataggio…" : "Salva")}
+          {closed ? t(pending ? "Invio…" : "Invia richiesta") : t(pending ? "Salvataggio…" : "Salva")}
         </button>
         <button type="button" className="btn-secondary" onClick={() => setEditing(false)}>
           {t("Annulla")}
@@ -329,6 +409,7 @@ function SlotPreferences({
       </div>
       <p className="text-xs text-stone-500">
         {t("Le preferenze aiutano lo staff a comporre l'orario, ma potrebbero non essere sempre rispettate.")}
+        {closed && ` ${t("Il cambio vale solo se lo staff lo accetta: riceverai la risposta con una notifica.")}`}
       </p>
     </div>
   );

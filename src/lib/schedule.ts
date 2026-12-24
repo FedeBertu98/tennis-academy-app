@@ -31,6 +31,8 @@ export type PoolAthlete = {
   slots: Partial<Record<Slot, Preferences>>;
   /** fasce ottenute con una richiesta in ritardo accettata */
   late?: Slot[];
+  /** fasce in cui ha comunicato l'assenza dopo la scadenza */
+  absent?: Slot[];
   inactive?: boolean;
 };
 
@@ -109,7 +111,9 @@ export function analyze(
     for (const aid of s.athletes) {
       const w: string[] = [];
       const prefs = athletes.get(aid)?.slots[slot];
-      if (!prefs) {
+      if (athletes.get(aid)?.absent?.includes(slot)) {
+        w.push(t("Ha comunicato l'assenza"));
+      } else if (!prefs) {
         w.push(t(slot === "mattina" ? "Non ha dato disponibilità per la mattina" : "Non ha dato disponibilità per il pomeriggio"));
       } else {
         if (court && prefs.surface !== "indifferente" && prefs.surface !== court.surface)

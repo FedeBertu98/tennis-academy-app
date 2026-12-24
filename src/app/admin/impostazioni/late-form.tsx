@@ -46,7 +46,7 @@ export function LateForm({
       <div>
         <h2 className="font-semibold">{t("Richieste in ritardo")}</h2>
         <p className="text-sm text-stone-600">
-          {t("Dopo la scadenza gli atleti non possono più segnarsi, ma possono chiederti di essere inseriti. Ricevi una notifica e accetti o rifiuti dalla pagina Disponibili.")}
+          {t("Dopo la scadenza gli atleti possono chiederti di essere inseriti: ricevi una notifica e accetti o rifiuti dalla pagina Disponibili. Entro lo stesso termine possono chiederti di cambiare una presenza già data. L'assenza invece vale subito e si può comunicare sempre.")}
         </p>
       </div>
       <label className="flex items-center gap-2 text-sm">
