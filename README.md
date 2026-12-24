@@ -73,6 +73,14 @@ l'amministratore vede la lista dei disponibili e (dal passo 2) compone e pubblic
   dell'allenamento (prima fascia standard della mattina o del pomeriggio). Il termine è controllato dal database.
 - Le notifiche usano `SUPABASE_SECRET_KEY` e le chiavi VAPID.
 
+## Statistiche
+
+- **Admin → Statistiche**: presenze totali (andamento, giorno della settimana, mattina/pomeriggio) e per atleta
+  (frequenza, ore in orario, dettaglio giorno per giorno), per il periodo scelto e fino a oggi.
+- *Presenza* = disponibilità segnalata; *in orario* = inserito nell'orario pubblicato. L'app non registra chi si è
+  poi presentato in campo. Un giorno conta come allenamento se c'è almeno un atleta disponibile o in orario.
+- I calcoli sono nelle funzioni `attendance_stats` e `athlete_attendance` (migration 11), riservate agli admin.
+
 ## Lingue
 
 - Italiano o inglese: ognuno sceglie da **Profilo → Lingua** (o dalla pagina di accesso). Vale per l'app, il PDF

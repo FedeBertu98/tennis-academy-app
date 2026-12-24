@@ -41,6 +41,9 @@ async function Content({ params }: Pick<PageProps<"/admin/utenti/[id]">, "params
       <div>
         <h1 className="text-xl font-semibold">{u.last_name} {u.first_name}</h1>
         <p className="text-sm text-stone-600">{u.email}</p>
+        {u.role === "athlete" && (
+          <Link href={`/admin/statistiche/${u.id}`} className="text-sm text-brand-800 underline">{t("Vedi le statistiche delle presenze")}</Link>
+        )}
         {inactive && (
           <p className="mt-1 inline-block rounded bg-stone-200 px-2 py-0.5 text-xs font-semibold text-stone-700">{t("Disattivato")}</p>
         )}
