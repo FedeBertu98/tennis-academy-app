@@ -2,10 +2,21 @@
 
 import { useRef, useState } from "react";
 import { useT } from "@/components/lang";
-import { MAX_FILE_MB, MAX_FILES, fileSize, type Announcement, type Attachment } from "@/lib/announcements";
+import {
+  AUDIENCES,
+  AUDIENCE_LABEL,
+  MAX_FILE_MB,
+  MAX_FILES,
+  fileSize,
+  type Announcement,
+  type Attachment,
+  type Audience,
+  type Person,
+} from "@/lib/announcements";
+import { ROLE_LABEL } from "@/lib/types";
 import { prepareUploads, saveAnnouncement } from "./actions";
 
-export function NewAnnouncement() {
+export function NewAnnouncement({ people }: { people: Person[] }) {
   const t = useT();
   const [open, setOpen] = useState(false);
   const [done, setDone] = useState<string | null>(null);
@@ -14,6 +25,7 @@ export function NewAnnouncement() {
     return (
       <div className="card">
         <AnnouncementForm
+          people={people}
           onClose={(ok) => {
             setOpen(false);
             setDone(ok ?? null);
@@ -30,7 +42,7 @@ export function NewAnnouncement() {
 }
 
 /** Pulsanti dell'admin sotto una comunicazione; "children" è il pulsante Elimina. */
-export function EditAnnouncement({ item, children }: { item: Announcement; children: React.ReactNode }) {
+export function EditAnnouncement({ item, people, children }: { item: Announcement; people: Person[]; children: React.ReactNode }) {
   const t = useT();
   const [open, setOpen] = useState(false);
   const [done, setDone] = useState<string | null>(null);
@@ -40,6 +52,7 @@ export function EditAnnouncement({ item, children }: { item: Announcement; child
       <div className="border-t border-stone-200 pt-3">
         <AnnouncementForm
           item={item}
+          people={people}
           onClose={(ok) => {
             setOpen(false);
             setDone(ok ?? null);
@@ -56,12 +69,14 @@ export function EditAnnouncement({ item, children }: { item: Announcement; child
   );
 }
 
-function AnnouncementForm({ item, onClose }: { item?: Announcement; onClose: (ok?: string) => void }) {
+function AnnouncementForm({ item, people, onClose }: { item?: Announcement; people: Person[]; onClose: (ok?: string) => void }) {
   const t = useT();
   const [title, setTitle] = useState(item?.title ?? "");
   const [body, setBody] = useState(item?.body ?? "");
   const [kept, setKept] = useState<Attachment[]>(item?.attachments ?? []);
   const [files, setFiles] = useState<File[]>([]);
+  const [audience, setAudience] = useState<Audience>(item?.audience ?? "all");
+  const [recipients, setRecipients] = useState<string[]>(item?.recipients ?? []);
   const [notify, setNotify] = useState(!item);
   const [busy, setBusy] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -107,11 +122,12 @@ function AnnouncementForm({ item, onClose }: { item?: Announcement; onClose: (ok
   async function submit(e: React.FormEvent) {
     e.preventDefault();
     setError(null);
+    if (audience === "users" && !recipients.length) return setError(t("Scegli almeno una persona."));
     setBusy(t("Salvo…"));
     try {
       const attachments = await upload();
       setBusy(t("Salvo…"));
-      const res = await saveAnnouncement({ id: item?.id, title, body, attachments, notify });
+      const res = await saveAnnouncement({ id: item?.id, title, body, attachments, audience, recipients, notify });
       if (res.error) setError(res.error);
       else onClose(res.ok);
     } catch (e) {
@@ -123,6 +139,20 @@ function AnnouncementForm({ item, onClose }: { item?: Announcement; onClose: (ok
 
   return (
     <form onSubmit={submit} className="space-y-3">
+      <div className="space-y-2">
+        <label className="label" htmlFor={`${id}-destinatari`}>{t("Destinatari")}</label>
+        <select
+          id={`${id}-destinatari`}
+          className="input"
+          value={audience}
+          onChange={(e) => setAudience(e.target.value as Audience)}
+        >
+          {AUDIENCES.map((a) => (
+            <option key={a} value={a}>{t(AUDIENCE_LABEL[a])}</option>
+          ))}
+        </select>
+        {audience === "users" && <PeoplePicker people={people} selected={recipients} onChange={setRecipients} />}
+      </div>
       <div>
         <label className="label" htmlFor={`${id}-titolo`}>{t("Titolo")}</label>
         <input
@@ -169,7 +199,7 @@ function AnnouncementForm({ item, onClose }: { item?: Announcement; onClose: (ok
       </div>
       <label className="flex items-center gap-2 text-sm">
         <input type="checkbox" className="h-4 w-4" checked={notify} onChange={(e) => setNotify(e.target.checked)} />
-        {t("Invia una notifica a tutti gli utenti")}
+        {t("Invia una notifica ai destinatari")}
       </label>
       {error && <p className="text-sm text-red-700" role="alert">{error}</p>}
       <div className="flex flex-wrap items-center gap-3">
@@ -189,5 +219,57 @@ function FileRow({ name, size, disabled, onRemove }: { name: string; size: numbe
       </span>
       <button type="button" className="text-stone-600 underline" disabled={disabled} onClick={onRemove}>{t("Rimuovi")}</button>
     </li>
+  );
+}
+
+/** Ricerca per nome e scelta di una o più persone. */
+function PeoplePicker({
+  people,
+  selected,
+  onChange,
+}: {
+  people: Person[];
+  selected: string[];
+  onChange: (ids: string[]) => void;
+}) {
+  const t = useT();
+  const [query, setQuery] = useState("");
+  const words = query.toLowerCase().split(/\s+/).filter(Boolean);
+  const shown = people.filter((p) => words.every((w) => p.name.toLowerCase().includes(w)));
+  const chosen = people.filter((p) => selected.includes(p.id));
+
+  return (
+    <div className="rounded-lg border border-stone-200 p-2 text-sm">
+      <input
+        type="search"
+        className="input"
+        placeholder={t("Cerca per nome")}
+        aria-label={t("Cerca per nome")}
+        value={query}
+        onChange={(e) => setQuery(e.target.value)}
+        onKeyDown={(e) => e.key === "Enter" && e.preventDefault()}
+      />
+      {chosen.length > 0 && (
+        <p className="px-1 pt-2">
+          <strong>{t("Scelti:")}</strong> {chosen.map((p) => p.name).join(", ")}
+        </p>
+      )}
+      <ul className="mt-2 max-h-56 overflow-y-auto">
+        {shown.map((p) => (
+          <li key={p.id}>
+            <label className="flex items-center gap-2 rounded px-1 py-2 hover:bg-stone-50">
+              <input
+                type="checkbox"
+                className="h-4 w-4"
+                checked={selected.includes(p.id)}
+                onChange={(e) => onChange(e.target.checked ? [...selected, p.id] : selected.filter((s) => s !== p.id))}
+              />
+              {p.name} <span className="text-xs text-stone-500">{t(ROLE_LABEL[p.role])}</span>
+            </label>
+          </li>
+        ))}
+        {!shown.length && <li className="px-1 py-2 text-stone-500">{t("Nessun utente trovato.")}</li>}
+      </ul>
+    </div>
   );
 }

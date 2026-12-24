@@ -1,12 +1,14 @@
 import { Suspense } from "react";
+import type { SupabaseClient } from "@supabase/supabase-js";
 import { getCurrentProfile } from "@/lib/auth";
-import { BUCKET, fileSize, isPreviewable, type Announcement } from "@/lib/announcements";
+import { AUDIENCE_LABEL, BUCKET, fileSize, isPreviewable, type Announcement, type Person } from "@/lib/announcements";
 import { ConfirmButton } from "@/components/confirm-button";
 import { Loading, T } from "@/components/lang";
 import { PushToggle } from "@/components/push-toggle";
 import { formatDeadline } from "@/lib/dates";
 import { translator } from "@/lib/i18n";
 import { getLang } from "@/lib/i18n/server";
+import { inactiveIds } from "@/lib/inactive";
 import { createClient } from "@/lib/supabase/server";
 import { deleteAnnouncement } from "./actions";
 import { EditAnnouncement, NewAnnouncement } from "./announcement-form";
@@ -34,7 +36,7 @@ async function Content() {
   const [{ data, error }, { data: unread }] = await Promise.all([
     supabase
       .from("announcements")
-      .select("id, title, body, attachments, created_at")
+      .select("id, title, body, attachments, created_at, audience, recipients")
       .order("created_at", { ascending: false })
       .returns<Announcement[]>(),
     supabase.rpc("unread_announcements"),
@@ -52,17 +54,31 @@ async function Content() {
     : { data: null };
   const urls = new Map((signed ?? []).map((s) => [s.path, s.signedUrl]));
 
+  const people = isAdmin ? await selectablePeople(supabase, me.id) : [];
+  const nameOf = new Map(people.map((p) => [p.id, p.name]));
+
   return (
     <div className="space-y-4">
       {unread > 0 && data.length > 0 && <MarkSeen until={data[0].created_at} />}
       <PushToggle prompt="Ricevi una notifica per ogni comunicazione" hideWhenOn />
-      {isAdmin && <NewAnnouncement />}
+      {isAdmin && <NewAnnouncement people={people} />}
       {data.length === 0 && <p className="card text-center text-sm text-stone-600">{t("Nessuna comunicazione.")}</p>}
       {data.map((a) => (
         <article key={a.id} className="card space-y-3">
           <div>
             <h2 className="text-lg font-semibold break-words">{a.title}</h2>
-            <p className="text-xs text-stone-500">{formatDeadline(a.created_at, lang)}</p>
+            <p className="text-xs text-stone-500">
+              {formatDeadline(a.created_at, lang)}
+              {isAdmin && (
+                <>
+                  {" · "}
+                  {t("Destinatari:")}{" "}
+                  {a.audience === "users"
+                    ? a.recipients.map((id) => nameOf.get(id) ?? t("utente non attivo")).join(", ")
+                    : t(AUDIENCE_LABEL[a.audience])}
+                </>
+              )}
+            </p>
           </div>
           {a.body && <p className="text-sm break-words whitespace-pre-wrap"><Linked text={a.body} /></p>}
           {a.attachments.length > 0 && (
@@ -94,7 +110,7 @@ async function Content() {
             </ul>
           )}
           {isAdmin && (
-            <EditAnnouncement item={a}>
+            <EditAnnouncement item={a} people={people}>
               <form action={deleteAnnouncement}>
                 <input type="hidden" name="id" value={a.id} />
                 <ConfirmButton
@@ -110,6 +126,17 @@ async function Content() {
       ))}
     </div>
   );
+}
+
+/** Utenti attivi tra cui l'admin può scegliere i destinatari (escluso lui). */
+async function selectablePeople(supabase: SupabaseClient, me: string): Promise<Person[]> {
+  const [{ data }, off] = await Promise.all([
+    supabase.from("profiles").select("id, first_name, last_name, email, role").order("last_name").order("first_name"),
+    inactiveIds(supabase),
+  ]);
+  return (data ?? [])
+    .filter((p) => p.id !== me && !off.has(p.id))
+    .map((p) => ({ id: p.id, name: `${p.last_name} ${p.first_name}`.trim() || p.email || "?", role: p.role }));
 }
 
 /** Testo con gli indirizzi web toccabili. */

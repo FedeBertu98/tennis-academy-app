@@ -2,7 +2,7 @@
 
 import { randomUUID } from "node:crypto";
 import { revalidatePath } from "next/cache";
-import { BUCKET, MAX_FILE_MB, MAX_FILES, type Attachment } from "@/lib/announcements";
+import { AUDIENCES, BUCKET, MAX_FILE_MB, MAX_FILES, type Attachment, type Audience } from "@/lib/announcements";
 import { requireRole } from "@/lib/auth";
 import { getT } from "@/lib/i18n/server";
 import { inactiveIds } from "@/lib/inactive";
@@ -48,6 +48,8 @@ export type AnnouncementInput = {
   title: string;
   body: string;
   attachments: Attachment[];
+  audience: Audience;
+  recipients: string[];
   notify: boolean;
 };
 
@@ -60,6 +62,10 @@ export async function saveAnnouncement(input: AnnouncementInput): Promise<{ erro
   if (!title) return { error: t("Scrivi un titolo.") };
   if (title.length > 150 || body.length > 10000) return { error: t("Il testo è troppo lungo.") };
   if (input.attachments.length > MAX_FILES) return { error: t("Puoi allegare al massimo {n} file.", { n: MAX_FILES }) };
+  const { audience } = input;
+  if (!AUDIENCES.includes(audience)) return { error: t("Scegli i destinatari.") };
+  const recipients = audience === "users" ? [...new Set(input.recipients)] : [];
+  if (audience === "users" && !recipients.length) return { error: t("Scegli almeno una persona.") };
   const attachments = input.attachments.map(({ path, name, size, type }) => ({ path, name, size, type }));
 
   const supabase = await createClient();
@@ -68,7 +74,7 @@ export async function saveAnnouncement(input: AnnouncementInput): Promise<{ erro
     const { data: old } = await supabase.from("announcements").select("attachments").eq("id", input.id).maybeSingle();
     const { data, error } = await supabase
       .from("announcements")
-      .update({ title, body, attachments })
+      .update({ title, body, attachments, audience, recipients })
       .eq("id", input.id)
       .select("id");
     if (error) return { error: t("Non salvato: {error}", { error: error.message }) };
@@ -76,7 +82,7 @@ export async function saveAnnouncement(input: AnnouncementInput): Promise<{ erro
     const kept = new Set(attachments.map((a) => a.path));
     removed = ((old?.attachments ?? []) as Attachment[]).map((a) => a.path).filter((p) => !kept.has(p));
   } else {
-    const { error } = await supabase.from("announcements").insert({ title, body, attachments });
+    const { error } = await supabase.from("announcements").insert({ title, body, attachments, audience, recipients });
     if (error) return { error: t("Non salvato: {error}", { error: error.message }) };
   }
   if (removed.length) await supabase.storage.from(BUCKET).remove(removed);
@@ -84,8 +90,17 @@ export async function saveAnnouncement(input: AnnouncementInput): Promise<{ erro
 
   const saved = t(input.id ? "Modifiche salvate" : "Comunicazione pubblicata");
   if (!input.notify) return { ok: saved };
-  const [{ data: people }, off] = await Promise.all([supabase.from("profiles").select("id"), inactiveIds(supabase)]);
-  const ids = (people ?? []).map((p) => p.id as string).filter((id) => id !== me.id && !off.has(id));
+  const [{ data: people }, off] = await Promise.all([supabase.from("profiles").select("id, role"), inactiveIds(supabase)]);
+  const ids = (people ?? [])
+    .filter(
+      (p) =>
+        audience === "all" ||
+        (audience === "athletes" && p.role === "athlete") ||
+        (audience === "coaches" && p.role === "coach") ||
+        (audience === "users" && recipients.includes(p.id)),
+    )
+    .map((p) => p.id as string)
+    .filter((id) => id !== me.id && !off.has(id));
   const text = body.replace(/\s+/g, " ");
   const sent = await notifyUsers(ids, (t) => ({
     title: `📣 ${title}`,
