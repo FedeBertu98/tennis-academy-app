@@ -57,6 +57,16 @@ l'amministratore vede la lista dei disponibili e (dal passo 2) compone e pubblic
 - **Profilo**: ogni utente può cambiare la propria password. Il sesso è obbligatorio per gli atleti.
 - **Fasce standard** (Impostazioni): formato `09:00-11:00, 11:00-13:00, 14:00-15:30, …` (durate libere).
 
+## Email (conferma account e nuova password)
+
+- Le invia Supabase Auth dalla casella Gmail dell'academy (Authentication → SMTP: `smtp.gmail.com`, porta `465`,
+  password per le app di Google). Senza SMTP Supabase scrive solo ai membri del progetto, 2 email l'ora.
+- Limiti: Gmail 500 email al giorno; Supabase 30 l'ora appena attivato l'SMTP (Authentication → Rate Limits).
+- I modelli sono in `supabase/email/` e vanno incollati in Authentication → Emails: *Confirm signup* e *Reset password*.
+  Portano a `/auth/conferma`, che usa il codice solo quando si tocca il pulsante: il *Site URL* deve essere
+  l'indirizzo dell'app.
+- Cambiando la password dell'account Google la password per le app viene annullata: va creata di nuovo.
+
 ## Giorni di allenamento
 
 - **Impostazioni → Giorni di allenamento**: per ogni giorno della settimana, mattina e/o pomeriggio.

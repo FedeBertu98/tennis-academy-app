@@ -1,7 +1,8 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { createClient } from "@/lib/supabase/server";
 
-// Link ricevuti via email (conferma account, reset password): scambia il codice con una sessione
+// Link dei modelli email predefiniti di Supabase: scambia il codice con una sessione. Funziona solo nel
+// browser da cui è partita la richiesta; i nostri modelli (supabase/email) usano /auth/conferma.
 export async function GET(request: NextRequest) {
   const { searchParams, origin } = request.nextUrl;
   const code = searchParams.get("code");
@@ -12,5 +13,5 @@ export async function GET(request: NextRequest) {
     const { error } = await supabase.auth.exchangeCodeForSession(code);
     if (!error) return NextResponse.redirect(`${origin}${next}`);
   }
-  return NextResponse.redirect(`${origin}/login?errore=link`);
+  return NextResponse.redirect(`${origin}/auth/conferma`);
 }

@@ -128,8 +128,24 @@ export const en = {
   "Il tuo account è stato disattivato. Contatta l'academy.": "Your account has been deactivated. Contact the academy.",
   "Inserisci nome e cognome.": "Enter your first and last name.",
   "Inserisci la tua email.": "Enter your email.",
-  "Ti abbiamo inviato un'email: clicca sul link per confermare l'account, poi accedi.":
-    "We have sent you an email: click the link to confirm your account, then log in.",
+  "Ti abbiamo inviato un'email: tocca il link per confermare l'account. Se eri già registrato non arriverà: accedi o usa Password dimenticata.":
+    "We have sent you an email: tap the link to confirm your account. If you had already signed up it will not arrive: log in or use Forgot your password.",
+  "In questo momento non riusciamo a inviare l'email: riprova più tardi o chiedi allo staff.":
+    "We cannot send the email right now: try again later or ask the staff.",
+  "Non trovi l'email di conferma? Controlla anche lo spam oppure fattela rimandare.":
+    "Can't find the confirmation email? Check your spam folder too, or have it sent again.",
+  "Invia di nuovo l'email": "Send the email again",
+  "Email inviata di nuovo ✓": "Email sent again ✓",
+  "Conferma il tuo account": "Confirm your account",
+  "Conferma account": "Confirm account",
+  "Tocca il pulsante per attivare il tuo account.": "Tap the button to activate your account.",
+  "Tocca il pulsante per continuare e scegliere la nuova password.": "Tap the button to continue and choose your new password.",
+  "Continua": "Continue",
+  "Link non valido": "Invalid link",
+  "Questo link è scaduto o è già stato usato.": "This link has expired or has already been used.",
+  "Se hai già confermato l'account, accedi con email e password. Se non l'hai ancora confermato, prova ad accedere e potrai chiedere una nuova email.":
+    "If you have already confirmed your account, log in with your email and password. If you have not confirmed it yet, try to log in and you will be able to ask for a new email.",
+  "Qualcosa non ha funzionato: riprova tra poco.": "Something went wrong: try again shortly.",
   "Troppe richieste in poco tempo: riprova tra qualche minuto o chiedi allo staff.":
     "Too many requests in a short time: try again in a few minutes or ask the staff.",
   "Scegli una nuova password": "Choose a new password",
