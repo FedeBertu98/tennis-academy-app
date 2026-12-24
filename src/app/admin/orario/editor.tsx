@@ -4,8 +4,9 @@ import { useMemo, useState, useTransition } from "react";
 import Link from "next/link";
 import { useLang, useT } from "@/components/lang";
 import { addDays, formatDay, formatDeadline } from "@/lib/dates";
-import { analyze, type DraftSession, type PoolAthlete } from "@/lib/schedule";
-import { SURFACE_LABEL, slotOf, timePrefText, type Court, type Slot } from "@/lib/types";
+import type { CoachAbsence } from "@/lib/coach-absences";
+import { analyze, overlaps, type DraftSession, type PoolAthlete } from "@/lib/schedule";
+import { SLOTS, SURFACE_LABEL, slotOf, timePrefText, type Court, type Slot } from "@/lib/types";
 import {
   assignAthlete,
   assignCoach,
@@ -40,6 +41,7 @@ export function Editor({
   sessions,
   athletes,
   coaches,
+  coachAbsences,
   publishedAt,
   upToDate,
   standardSlots,
@@ -54,6 +56,7 @@ export function Editor({
   sessions: DraftSession[];
   athletes: PoolAthlete[];
   coaches: Person[];
+  coachAbsences: CoachAbsence[];
   publishedAt: string | null;
   upToDate: boolean;
   standardSlots: { start: string; end: string }[];
@@ -78,7 +81,18 @@ export function Editor({
     () => new Map([...athletes.map((a) => [a.id, a.name] as const), ...coaches.map((c) => [c.id, c.name] as const)]),
     [athletes, coaches],
   );
-  const issues = useMemo(() => analyze(sessions, courtMap, athleteMap, names, t), [sessions, courtMap, athleteMap, names, t]);
+  const absentCoaches = useMemo(() => new Set(coachAbsences.map((a) => `${a.coach_id}|${a.slot}`)), [coachAbsences]);
+  const issues = useMemo(
+    () => analyze(sessions, courtMap, athleteMap, names, absentCoaches, t),
+    [sessions, courtMap, athleteMap, names, absentCoaches, t],
+  );
+  const coachesToReplace = [
+    ...new Set(
+      sessions
+        .filter((s) => s.kind === "training")
+        .flatMap((s) => s.coaches.filter((c) => absentCoaches.has(`${c}|${slotOf(s.start)}`))),
+    ),
+  ].map((id) => names.get(id) ?? "?");
   const absentees = [
     ...new Set(
       sessions
@@ -195,6 +209,12 @@ export function Editor({
         </div>
       )}
 
+      {!readOnly && coachesToReplace.length > 0 && (
+        <div className="rounded-lg border border-red-200 bg-red-50 p-3 text-center text-sm text-red-900">
+          🧢 {t("Allenatori assenti ancora in orario, da sostituire: {names}", { names: coachesToReplace.join(", ") })}
+        </div>
+      )}
+
       {!readOnly && issues.blocking.length > 0 && (
         <div className="rounded-lg border border-red-200 bg-red-50 p-3 text-sm text-red-900">
           <div className="font-medium">{t("Da sistemare prima di pubblicare:")}</div>
@@ -227,6 +247,7 @@ export function Editor({
           )}
 
           <div className="min-w-0 space-y-3">
+            {coaches.length > 0 && <CoachesPanel coaches={coaches} absences={coachAbsences} sessions={sessions} />}
             {selectedAthlete && (
               <div className="sticky top-2 z-10 flex items-center justify-between gap-2 rounded-lg bg-brand-800 px-3 py-2 text-sm text-white shadow">
                 <span>
@@ -280,6 +301,10 @@ export function Editor({
                         session={s}
                         names={names}
                         coaches={coaches}
+                        absentCoaches={absentCoaches}
+                        busyCoaches={
+                          new Set(sessions.filter((o) => o.id !== s.id && overlaps(o, s)).flatMap((o) => o.coaches))
+                        }
                         selected={selectedAthlete ?? null}
                         warnings={issues.athleteWarnings}
                         problems={issues.sessionProblems[s.id]}
@@ -428,10 +453,55 @@ function Pool({
   );
 }
 
+/** Chi c'è e chi manca, mattina e pomeriggio, con quante sessioni ha già ciascuno. */
+function CoachesPanel({ coaches, absences, sessions }: { coaches: Person[]; absences: CoachAbsence[]; sessions: DraftSession[] }) {
+  const t = useT();
+  return (
+    <section className="card p-3 text-sm">
+      <div className="mb-2 flex items-center justify-between">
+        <h2 className="font-semibold">{t("Allenatori")}</h2>
+        <Link href="/assenze" className="text-xs text-stone-600 underline">{t("Assenze")}</Link>
+      </div>
+      <div className="grid gap-3 sm:grid-cols-2">
+        {SLOTS.map((slot) => {
+          const reasons = new Map(absences.filter((a) => a.slot === slot).map((a) => [a.coach_id, a.reason]));
+          const present = coaches.filter((c) => !reasons.has(c.id));
+          const absent = coaches.filter((c) => reasons.has(c.id));
+          const count = (id: string) =>
+            sessions.filter((s) => s.kind === "training" && slotOf(s.start) === slot && s.coaches.includes(id)).length;
+          return (
+            <div key={slot}>
+              <div className="text-xs font-medium text-stone-500">
+                {t(slot === "mattina" ? "Mattina" : "Pomeriggio")} · {t("{n} disponibili", { n: present.length })}
+              </div>
+              <div className="mt-1 flex flex-wrap gap-1">
+                {present.map((c) => {
+                  const n = count(c.id);
+                  return (
+                    <span key={c.id} className={`rounded px-1.5 py-0.5 text-xs ${n ? "bg-stone-100 text-stone-600" : "bg-gold-100 text-brand-900"}`}>
+                      {c.name}{n > 0 && ` · ${n}`}
+                    </span>
+                  );
+                })}
+              </div>
+              {absent.map((c) => (
+                <div key={c.id} className="mt-1 text-xs text-red-800">🚫 {c.name}: {reasons.get(c.id)}</div>
+              ))}
+            </div>
+          );
+        })}
+      </div>
+      <p className="mt-2 text-xs text-stone-500">{t("Il numero indica le sessioni già assegnate; in oro chi non ne ha ancora.")}</p>
+    </section>
+  );
+}
+
 function SessionCard({
   session: s,
   names,
   coaches,
+  absentCoaches,
+  busyCoaches,
   selected,
   warnings,
   problems,
@@ -443,6 +513,10 @@ function SessionCard({
   session: DraftSession;
   names: Map<string, string>;
   coaches: Person[];
+  /** `${idAllenatore}|${fascia}` */
+  absentCoaches: Set<string>;
+  /** allenatori già in un'altra sessione alla stessa ora */
+  busyCoaches: Set<string>;
   selected: PoolAthlete | null;
   warnings: Record<string, string[]>;
   problems?: { blocking: string[]; warnings: string[] };
@@ -455,6 +529,12 @@ function SessionCard({
   const [end, setEnd] = useState(s.end);
   const [label, setLabel] = useState(s.label ?? "");
   const freeCoaches = coaches.filter((c) => !s.coaches.includes(c.id));
+  const isAbsent = (id: string) => absentCoaches.has(`${id}|${slotOf(s.start)}`);
+  const coachGroups = [
+    { label: t("Liberi"), list: freeCoaches.filter((c) => !isAbsent(c.id) && !busyCoaches.has(c.id)) },
+    { label: t("Già impegnati a quest'ora"), list: freeCoaches.filter((c) => !isAbsent(c.id) && busyCoaches.has(c.id)) },
+    { label: t("Assenti"), list: freeCoaches.filter((c) => isAbsent(c.id)) },
+  ].filter((g) => g.list.length > 0);
   const hasBlocking = Boolean(problems?.blocking.length);
   const [noteFor, setNoteFor] = useState<string | null>(null);
   const [noteText, setNoteText] = useState("");
@@ -545,7 +625,11 @@ function SessionCard({
             onChange={(e) => e.target.value && run(() => assignCoach(s.id, e.target.value, true))}
           >
             <option value="">＋ {t("allenatore…")}</option>
-            {freeCoaches.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
+            {coachGroups.map((g) => (
+              <optgroup key={g.label} label={g.label}>
+                {g.list.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
+              </optgroup>
+            ))}
           </select>
         )}
       </div>

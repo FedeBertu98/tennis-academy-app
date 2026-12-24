@@ -36,7 +36,7 @@ export type PoolAthlete = {
   inactive?: boolean;
 };
 
-const overlaps = (a: { start: string; end: string }, b: { start: string; end: string }) =>
+export const overlaps = (a: { start: string; end: string }, b: { start: string; end: string }) =>
   a.start < b.end && b.start < a.end;
 
 export type Issues = {
@@ -52,6 +52,8 @@ export function analyze(
   courts: Map<number, { name: string; surface: CourtSurface }>,
   athletes: Map<string, PoolAthlete>,
   names: Map<string, string>,
+  /** assenze degli allenatori: `${idAllenatore}|${fascia}` */
+  absentCoaches: Set<string>,
   t: Translate,
 ): Issues {
   const blocking: string[] = [];
@@ -66,6 +68,12 @@ export function analyze(
       blocking.push(t("{session}: manca l'allenatore", { session: fmt(s) }));
     }
   }
+
+  // Allenatori assenti (solo avviso: l'admin può essersi accordato a voce)
+  for (const s of sessions)
+    for (const c of s.coaches)
+      if (absentCoaches.has(`${c}|${slotOf(s.start)}`))
+        prob(s.id).warnings.push(t("{name} ha segnato l'assenza", { name: names.get(c) ?? t("Allenatore") }));
 
   // Sovrapposizioni sullo stesso campo
   for (let i = 0; i < sessions.length; i++)

@@ -24,6 +24,7 @@ export async function Nav() {
       ? [
           { href: "/admin", label: "Disponibili" },
           { href: "/admin/orario", label: "Orario" },
+          { href: "/assenze", label: "Allenatori" },
           { href: "/comunicazioni", label: "Comunicazioni" },
           { href: "/admin/campi", label: "Campi" },
           { href: "/admin/utenti", label: "Utenti" },
@@ -34,6 +35,7 @@ export async function Nav() {
       : role === "coach"
         ? [
             { href: "/orario", label: "Orario" },
+            { href: "/assenze", label: "Assenze" },
             { href: "/comunicazioni", label: "Comunicazioni" },
             { href: "/profilo", label: "Profilo" },
           ]

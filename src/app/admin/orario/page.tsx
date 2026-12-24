@@ -3,6 +3,7 @@ import { Suspense } from "react";
 import { requireRole } from "@/lib/auth";
 import { Loading } from "@/components/lang";
 import { createClient } from "@/lib/supabase/server";
+import type { CoachAbsence } from "@/lib/coach-absences";
 import { isISODate } from "@/lib/dates";
 import { isPastDay, nextTrainingDay } from "@/lib/training-days";
 import { rankingLabel, rankingSortKey } from "@/lib/ranking";
@@ -26,7 +27,7 @@ async function Content({ searchParams }: Pick<PageProps<"/admin/orario">, "searc
   const supabase = await createClient();
   const day = isISODate(sp.giorno) ? sp.giorno : await nextTrainingDay(supabase);
 
-  const [courtsRes, sessionsRes, availRes, athletesRes, coachesRes, dayRes, settingsRes, lateRes, absentRes, changesRes] = await Promise.all([
+  const [courtsRes, sessionsRes, availRes, athletesRes, coachesRes, dayRes, settingsRes, lateRes, absentRes, changesRes, coachAbsRes] = await Promise.all([
     supabase.from("courts").select("id, name, surface, active, sort_order").order("sort_order").order("id").returns<Court[]>(),
     supabase
       .from("sessions")
@@ -49,6 +50,7 @@ async function Content({ searchParams }: Pick<PageProps<"/admin/orario">, "searc
     supabase.from("late_requests").select("athlete_id, slot, status").eq("day", day).neq("status", "rejected"),
     supabase.from("absences").select("athlete_id, slot").eq("day", day),
     supabase.from("change_requests").select("id").eq("day", day).eq("status", "pending"),
+    supabase.from("coach_absences").select("coach_id, day, slot, reason").eq("day", day).returns<CoachAbsence[]>(),
   ]);
 
   const sessions: DraftSession[] = (sessionsRes.data ?? []).map((s) => ({
@@ -134,6 +136,7 @@ async function Content({ searchParams }: Pick<PageProps<"/admin/orario">, "searc
       sessions={sessions}
       athletes={athletes}
       coaches={(coachesRes.data ?? []).filter((c) => !off.has(c.id)).map((c) => ({ id: c.id, name: `${c.last_name} ${c.first_name}`.trim() }))}
+      coachAbsences={coachAbsRes.data ?? []}
       publishedAt={dayRes.data?.published_at ?? null}
       upToDate={publishedFp !== null && publishedFp === draftFp}
       pendingRequests={lateRows.filter((r) => r.status === "pending").length + (changesRes.data?.length ?? 0)}
