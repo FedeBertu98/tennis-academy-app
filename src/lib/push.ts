@@ -6,7 +6,7 @@ import { LANGS, translator, type Lang, type Translate } from "./i18n";
 
 type Supa = SupabaseClient;
 export type Target = { id: number; endpoint: string; p256dh: string; auth: string };
-export type Message = { title: string; body: string; url: string };
+export type Message = { title: string; body: string; url: string; /** per quanti secondi riprovare se il telefono è spento */ ttl?: number };
 /** Compone la notifica nella lingua di chi la riceve. */
 export type MessageFor = (t: Translate, lang: Lang) => Message;
 
@@ -77,7 +77,7 @@ export async function sendTo(supabase: Supa, targets: Target[], msg: Message) {
     targets.map(async (t) => {
       try {
         await webpush.sendNotification({ endpoint: t.endpoint, keys: { p256dh: t.p256dh, auth: t.auth } }, payload, {
-          TTL: 60 * 60 * 6,
+          TTL: msg.ttl ?? 60 * 60 * 6,
         });
         sent++;
       } catch (e) {

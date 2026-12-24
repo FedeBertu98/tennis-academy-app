@@ -13,11 +13,10 @@ export async function Nav() {
   } = await supabase.auth.getUser();
   if (!user) return null;
 
-  const { data } = await supabase
-    .from("profiles")
-    .select("role")
-    .eq("id", user.id)
-    .single<{ role: Role }>();
+  const [{ data }, { data: unread }] = await Promise.all([
+    supabase.from("profiles").select("role").eq("id", user.id).single<{ role: Role }>(),
+    supabase.rpc("unread_announcements"),
+  ]);
   const role = data?.role ?? "athlete";
 
   const links: { href: string; label: Key }[] =
@@ -25,6 +24,7 @@ export async function Nav() {
       ? [
           { href: "/admin", label: "Disponibili" },
           { href: "/admin/orario", label: "Orario" },
+          { href: "/comunicazioni", label: "Comunicazioni" },
           { href: "/admin/campi", label: "Campi" },
           { href: "/admin/utenti", label: "Utenti" },
           { href: "/admin/impostazioni", label: "Impostazioni" },
@@ -33,17 +33,19 @@ export async function Nav() {
       : role === "coach"
         ? [
             { href: "/orario", label: "Orario" },
+            { href: "/comunicazioni", label: "Comunicazioni" },
             { href: "/profilo", label: "Profilo" },
           ]
         : [
             { href: "/presenze", label: "Presenze" },
             { href: "/orario", label: "Orario" },
+            { href: "/comunicazioni", label: "Comunicazioni" },
             { href: "/profilo", label: "Profilo" },
           ];
 
   return (
     <LangProvider lang={await getLang()}>
-      <NavMenu links={links} signOut={signOut} />
+      <NavMenu links={links} unread={unread ?? 0} signOut={signOut} />
     </LangProvider>
   );
 }
