@@ -232,7 +232,7 @@ function ScheduleTable({ sessions, meId, t }: { sessions: PublishedSession[]; me
         const rows = (p.to - p.from) / ROW;
         const ticks = Array.from({ length: (p.to - p.from) / 30 }, (_, i) => p.from + i * 30);
         return (
-          <section key={p.title} className="overflow-x-auto rounded-xl border border-[#e4e1d8] bg-white">
+          <section key={p.title} className="overflow-x-auto rounded-xl border border-[#e5e5e5] bg-white">
             <div className="bg-gold-200 p-1 text-center text-xs font-bold uppercase tracking-wide text-brand-700">{p.title}</div>
             <div
               className="grid text-sm"
