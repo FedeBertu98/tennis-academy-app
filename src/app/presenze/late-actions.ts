@@ -17,7 +17,8 @@ export async function sendLateRequest(day: string, slot: Slot, message: string):
   if (!isISODate(day) || !SLOTS.includes(slot)) return { error: t("Dati non validi") };
   const profile = await getCurrentProfile();
   const supabase = await createClient();
-  const text = String(message ?? "").trim().slice(0, LATE_MESSAGE_MAX) || null;
+  const text = String(message ?? "").trim().slice(0, LATE_MESSAGE_MAX);
+  if (!text) return { error: t("Scrivi il motivo.") };
 
   // Scadenza passata, termine per le richieste e fasce del giorno li controlla il database
   const { error } = await supabase
@@ -34,7 +35,7 @@ export async function sendLateRequest(day: string, slot: Slot, message: string):
         name: `${profile.first_name} ${profile.last_name}`,
         day: formatDay(day, lang),
         slot: t(slot),
-      }) + (text ? ` “${text}”` : ""),
+      }) + ` ${t("Motivo")}: “${text}”.`,
     url: `/admin?giorno=${day}`,
   }));
   revalidatePath("/presenze");

@@ -10,10 +10,13 @@ export type ChangeRequest = Preferences & {
   day: string;
   slot: Slot;
   new_slot: Slot;
+  /** perché chiede il cambio */
+  reason: string | null;
   status: "pending" | "accepted" | "rejected";
 };
 
-export const ABSENCE_REASON_MAX = 300;
+/** Motivo di un'assenza o di un cambio: sempre obbligatorio. */
+export const REASON_MAX = 300;
 
 /** Preferenze di una presenza in una riga, es. "Terra rossa · dopo le 16:00 · “esco da scuola”". */
 export function preferencesText(p: Preferences, t: Translate) {

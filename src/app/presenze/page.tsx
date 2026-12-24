@@ -69,7 +69,7 @@ async function Content() {
       .returns<{ day: string; published_snapshot: PublishedSnapshot | null }[]>(),
     supabase
       .from("change_requests")
-      .select("id, athlete_id, day, slot, new_slot, surface, time_pref, time_from, time_to, note, status")
+      .select("id, athlete_id, day, slot, new_slot, surface, time_pref, time_from, time_to, note, reason, status")
       .eq("athlete_id", profile.id)
       .gte("day", today)
       .lte("day", last)

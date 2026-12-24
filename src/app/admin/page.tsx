@@ -93,7 +93,7 @@ async function Content({ searchParams }: Pick<PageProps<"/admin">, "searchParams
       .returns<(Absence & { profiles: Athlete })[]>(),
     supabase
       .from("change_requests")
-      .select("id, athlete_id, day, slot, new_slot, surface, time_pref, time_from, time_to, note, status, profiles(id, first_name, last_name)")
+      .select("id, athlete_id, day, slot, new_slot, surface, time_pref, time_from, time_to, note, reason, status, profiles(id, first_name, last_name)")
       .or(`day.eq.${day},and(status.eq.pending,day.gte.${todayISO()})`)
       .order("day")
       .order("created_at")

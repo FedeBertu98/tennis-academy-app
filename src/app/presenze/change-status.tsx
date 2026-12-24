@@ -45,6 +45,7 @@ export function ChangeStatus({ request }: { request: ChangeRequest }) {
         </button>
       </div>
       <p className="text-xs">{changeText(request, t)}</p>
+      {request.reason && <p className="text-xs">{t("Motivo")}: “{request.reason}”</p>}
       {error && <p className="text-red-700">{error}</p>}
     </div>
   );

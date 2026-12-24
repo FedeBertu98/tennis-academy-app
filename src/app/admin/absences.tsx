@@ -29,7 +29,7 @@ export function Absences({
               <Link href={`/admin?giorno=${a.day}`} className="underline">{formatDay(a.day, lang)}</Link>
             )}
             , {t(a.slot)}
-            {a.reason && <div className="text-stone-600">“{a.reason}”</div>}
+            {a.reason && <div className="text-stone-600">{t("Motivo")}: “{a.reason}”</div>}
           </li>
         ))}
       </ul>

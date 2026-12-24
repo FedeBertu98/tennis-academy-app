@@ -5,7 +5,7 @@ import { savePreferences, setAvailability } from "./actions";
 import { addDays, formatDay, formatDeadline, todayISO } from "@/lib/dates";
 import type { Key } from "@/lib/i18n";
 import { useLang, useT } from "@/components/lang";
-import type { Absence, ChangeRequest } from "@/lib/late-changes";
+import { REASON_MAX, type Absence, type ChangeRequest } from "@/lib/late-changes";
 import { AbsenceBox } from "./absence";
 import { requestChange } from "./change-actions";
 import { ChangeStatus } from "./change-status";
@@ -225,6 +225,7 @@ function SlotPreferences({
   const [editing, setEditing] = useState(false);
   const [draft, setDraft] = useState(prefs);
   const [newSlot, setNewSlot] = useState(slot);
+  const [reason, setReason] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [pending, startTransition] = useTransition();
   const timeText = timePrefText(prefs, t);
@@ -282,6 +283,8 @@ function SlotPreferences({
               onClick={() => {
                 setDraft(prefs);
                 setNewSlot(slot);
+                setReason("");
+                setError(null);
                 setEditing(true);
               }}
             >
@@ -358,6 +361,19 @@ function SlotPreferences({
           onChange={(e) => set({ note: e.target.value })}
         />
       </div>
+      {closed && (
+        <div>
+          <label className="label" htmlFor={`change-reason-${day}-${slot}`}>{t("Motivo del cambio")}</label>
+          <input
+            id={`change-reason-${day}-${slot}`}
+            className="input"
+            required
+            maxLength={REASON_MAX}
+            value={reason}
+            onChange={(e) => setReason(e.target.value)}
+          />
+        </div>
+      )}
       {error && <p className="text-red-700">{error}</p>}
       <div className="flex gap-2">
         <button
@@ -368,7 +384,7 @@ function SlotPreferences({
             startTransition(async () => {
               setError(null);
               if (closed) {
-                const res = await requestChange(day, slot, newSlot, draft);
+                const res = await requestChange(day, slot, newSlot, draft, reason);
                 if ("error" in res) setError(res.error);
                 else setEditing(false);
                 return;

@@ -6,7 +6,7 @@ import { translateKnown } from "@/lib/i18n";
 import { getT } from "@/lib/i18n/server";
 import { createClient } from "@/lib/supabase/server";
 import { formatDay, isISODate } from "@/lib/dates";
-import { ABSENCE_REASON_MAX, changeText, scheduledSessions } from "@/lib/late-changes";
+import { REASON_MAX, changeText, scheduledSessions } from "@/lib/late-changes";
 import { notifyAdmins, notifyUsers } from "@/lib/notify-users";
 import { parsePreferences } from "@/lib/preferences";
 import { SLOTS, type Preferences, type PublishedSnapshot, type Slot } from "@/lib/types";
@@ -30,7 +30,8 @@ export async function declareAbsence(day: string, slot: Slot, reason: string): P
   if (!isISODate(day) || !SLOTS.includes(slot)) return { error: t("Dati non validi") };
   const profile = await getCurrentProfile();
   const supabase = await createClient();
-  const text = String(reason ?? "").trim().slice(0, ABSENCE_REASON_MAX) || null;
+  const text = String(reason ?? "").trim().slice(0, REASON_MAX);
+  if (!text) return { error: t("Scrivi il motivo.") };
 
   // Termini e presenza li controlla il database
   const { error } = await supabase.rpc("declare_absence", { p_day: day, p_slot: slot, p_reason: text });
@@ -45,7 +46,7 @@ export async function declareAbsence(day: string, slot: Slot, reason: string): P
       title: `🚫 ${t("Assenza comunicata")}`,
       body:
         t("{name} non ci sarà {day}, {slot}.", { name, day: formatDay(day, lang), slot: t(slot) }) +
-        (text ? ` “${text}”` : "") +
+        ` ${t("Motivo")}: “${text}”.` +
         (where ? ` ${t("È nell'orario pubblicato: {where}.", { where })}` : ""),
       url: `/admin?giorno=${day}`,
     })),
@@ -60,11 +61,19 @@ export async function declareAbsence(day: string, slot: Slot, reason: string): P
 }
 
 /** Dopo la scadenza l'atleta chiede di cambiare una presenza già data: decide l'admin. */
-export async function requestChange(day: string, slot: Slot, newSlot: Slot, prefs: Partial<Preferences>): Promise<Result> {
+export async function requestChange(
+  day: string,
+  slot: Slot,
+  newSlot: Slot,
+  prefs: Partial<Preferences>,
+  reason: string,
+): Promise<Result> {
   const t = await getT();
   if (!isISODate(day) || !SLOTS.includes(slot) || !SLOTS.includes(newSlot)) return { error: t("Dati non validi") };
   const parsed = parsePreferences(prefs);
   if ("error" in parsed) return { error: t(parsed.error) };
+  const text = String(reason ?? "").trim().slice(0, REASON_MAX);
+  if (!text) return { error: t("Scrivi il motivo.") };
   const profile = await getCurrentProfile();
   const supabase = await createClient();
   const p = parsed.value;
@@ -77,6 +86,7 @@ export async function requestChange(day: string, slot: Slot, newSlot: Slot, pref
     p_time_from: p.time_from,
     p_time_to: p.time_to,
     p_note: p.note,
+    p_reason: text,
   });
   if (error) return { error: translateKnown(t, error.message) };
   if (!created) return { error: t("Non hai cambiato nulla.") };
@@ -86,7 +96,7 @@ export async function requestChange(day: string, slot: Slot, newSlot: Slot, pref
   await notifyAdmins((t, lang) => ({
     title: `✏️ ${t("Richiesta di cambio")}`,
     body:
-      `${profile.first_name} ${profile.last_name}, ${formatDay(day, lang)}, ${t(slot)}: ${changeText({ ...p, slot, new_slot: newSlot }, t)}.` +
+      `${profile.first_name} ${profile.last_name}, ${formatDay(day, lang)}, ${t(slot)}: ${changeText({ ...p, slot, new_slot: newSlot }, t)}. ${t("Motivo")}: “${text}”.` +
       (where ? ` ${t("È nell'orario pubblicato: {where}.", { where })}` : ""),
     url: `/admin?giorno=${day}`,
   }));

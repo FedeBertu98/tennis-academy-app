@@ -242,9 +242,9 @@ export const en = {
 
   // Richieste in ritardo (atleti)
   "Chiedi di essere inserito": "Ask to be added",
-  "Richiesta per la mattina: messaggio (facoltativo)": "Request for the morning: message (optional)",
-  "Richiesta per la sessione del pomeriggio: messaggio (facoltativo)": "Request for the afternoon session: message (optional)",
-  "es. posso arrivare dalle 15:30": "e.g. I can come from 15:30",
+  "Richiesta per la mattina: motivo del ritardo": "Request for the morning: reason for being late",
+  "Richiesta per il pomeriggio: motivo del ritardo": "Request for the afternoon: reason for being late",
+  "es. mi sono dimenticato, posso arrivare dalle 15:30": "e.g. I forgot, I can come from 15:30",
   "Invia richiesta": "Send request",
   "Lo staff decide se inserirti: riceverai la risposta con una notifica.":
     "The staff decides whether to add you: you will get the answer in a notification.",
@@ -258,8 +258,11 @@ export const en = {
 
   // Modifiche e assenze dopo la scadenza
   "Comunica assenza": "Report absence",
-  "Assenza della mattina: motivo (facoltativo)": "Morning absence: reason (optional)",
-  "Assenza del pomeriggio: motivo (facoltativo)": "Afternoon absence: reason (optional)",
+  "Assenza della mattina: motivo": "Morning absence: reason",
+  "Assenza del pomeriggio: motivo": "Afternoon absence: reason",
+  "Motivo del cambio": "Reason for the change",
+  Motivo: "Reason",
+  "Scrivi il motivo.": "Please write the reason.",
   "Conferma assenza": "Confirm absence",
   "Lo staff viene avvisato subito. Per tornare in lista dovrai chiedere di essere inserito.":
     "The staff is notified right away. To get back on the list you will have to ask to be added.",

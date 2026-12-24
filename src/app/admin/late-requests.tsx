@@ -40,7 +40,7 @@ export function LateRequests({ items, day }: { items: LateItem[]; day: string })
                 , {t(r.slot)}
                 {r.status === "rejected" && <span className="text-stone-500"> · {t("rifiutata")}</span>}
               </div>
-              {r.message && <div className="text-stone-600">“{r.message}”</div>}
+              {r.message && <div className="text-stone-600">{t("Motivo")}: “{r.message}”</div>}
             </div>
             <form action={action} className="flex gap-2">
               <input type="hidden" name="id" value={r.id} />

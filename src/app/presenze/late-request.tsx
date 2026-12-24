@@ -97,15 +97,16 @@ export function LateRequestBox({
       <label className="label" htmlFor={`late-${day}-${slot}`}>
         {t(
           slot === "mattina"
-            ? "Richiesta per la mattina: messaggio (facoltativo)"
-            : "Richiesta per la sessione del pomeriggio: messaggio (facoltativo)",
+            ? "Richiesta per la mattina: motivo del ritardo"
+            : "Richiesta per il pomeriggio: motivo del ritardo",
         )}
       </label>
       <input
         id={`late-${day}-${slot}`}
         className="input"
+        required
         maxLength={LATE_MESSAGE_MAX}
-        placeholder={t("es. posso arrivare dalle 15:30")}
+        placeholder={t("es. mi sono dimenticato, posso arrivare dalle 15:30")}
         value={message}
         onChange={(e) => setMessage(e.target.value)}
       />

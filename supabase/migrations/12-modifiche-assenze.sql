@@ -1,6 +1,7 @@
 -- =====================================================================
 -- Dopo la scadenza: comunicare un'assenza (vale subito) e chiedere di cambiare
 -- una presenza già data (serve l'approvazione dell'admin).
+-- Assenze, cambi e richieste in ritardo hanno sempre un motivo.
 -- Si può eseguire anche più di una volta.
 -- =====================================================================
 
@@ -27,6 +28,7 @@ create table if not exists public.change_requests (
     or (time_pref = 'tra'   and time_from is not null and time_to is not null and time_from < time_to)
   )
 );
+alter table public.change_requests add column if not exists reason text check (char_length(reason) <= 300);
 create index if not exists change_requests_day_idx on public.change_requests (day);
 create unique index if not exists change_requests_one_pending
   on public.change_requests (athlete_id, day, slot) where status = 'pending';
@@ -95,6 +97,9 @@ begin
   if me is null then
     raise exception 'Sessione scaduta, accedi di nuovo';
   end if;
+  if coalesce(trim(p_reason), '') = '' then
+    raise exception 'Scrivi il motivo.';
+  end if;
   if now() < public.deadline_for(p_day) or now() >= public.absence_close_for(p_day, p_slot) then
     raise exception 'Non è più possibile comunicare l''assenza dall''app: contatta lo staff.';
   end if;
@@ -108,7 +113,7 @@ begin
   delete from public.late_requests r
     where r.athlete_id = me and r.day = p_day and r.slot = p_slot and r.status <> 'rejected';
   insert into public.absences (athlete_id, day, slot, reason)
-  values (me, p_day, p_slot, nullif(left(trim(p_reason), 300), ''))
+  values (me, p_day, p_slot, left(trim(p_reason), 300))
   on conflict (athlete_id, day, slot) do update set reason = excluded.reason, created_at = now();
 end;
 $$;
@@ -116,9 +121,10 @@ $$;
 -- L'atleta chiede di cambiare una presenza già data; il termine è quello delle richieste
 -- in ritardo. Una nuova richiesta sostituisce quella ancora in attesa.
 -- Restituisce false se non c'è nulla da cambiare.
+drop function if exists public.request_change(date, text, text, public.surface, public.time_pref, time, time, text);
 create or replace function public.request_change(
   p_day date, p_slot text, p_new_slot text, p_surface public.surface, p_time_pref public.time_pref,
-  p_time_from time, p_time_to time, p_note text)
+  p_time_from time, p_time_to time, p_note text, p_reason text)
 returns boolean
 language plpgsql security definer set search_path = public
 as $$
@@ -126,6 +132,9 @@ declare
   me uuid := auth.uid();
   a public.availability;
 begin
+  if coalesce(trim(p_reason), '') = '' then
+    raise exception 'Scrivi il motivo.';
+  end if;
   if now() < public.deadline_for(p_day)
      or not coalesce(now() < public.late_close_for(p_day, p_slot), false)
      or not coalesce(now() < public.late_close_for(p_day, p_new_slot), false) then
@@ -150,8 +159,8 @@ begin
   end if;
   delete from public.change_requests c
     where c.athlete_id = me and c.day = p_day and c.slot = p_slot and c.status = 'pending';
-  insert into public.change_requests (athlete_id, day, slot, new_slot, surface, time_pref, time_from, time_to, note)
-  values (me, p_day, p_slot, p_new_slot, p_surface, p_time_pref, p_time_from, p_time_to, p_note);
+  insert into public.change_requests (athlete_id, day, slot, new_slot, surface, time_pref, time_from, time_to, note, reason)
+  values (me, p_day, p_slot, p_new_slot, p_surface, p_time_pref, p_time_from, p_time_to, p_note, left(trim(p_reason), 300));
   return true;
 end;
 $$;
@@ -272,14 +281,29 @@ create policy "cambi: ritiro" on public.change_requests
 revoke all on public.change_requests from anon, authenticated;
 grant select, delete on public.change_requests to authenticated;
 
+-- Richieste in ritardo: come nella migration 08, ma il motivo (message) è obbligatorio
+drop policy if exists "richieste: invio" on public.late_requests;
+create policy "richieste: invio" on public.late_requests
+  for insert to authenticated with check (
+    athlete_id = auth.uid()
+    and trim(message) <> ''
+    and now() >= public.deadline_for(day)
+    and now() < public.late_close_for(day, slot)
+    and slot = any (public.day_slots(day))
+    and not exists (
+      select 1 from public.availability a
+      where a.athlete_id = auth.uid() and a.day = late_requests.day and a.slot = late_requests.slot
+    )
+  );
+
 revoke execute on function
   public.absence_close_for(date, text), public.absence_windows(date, date),
   public.is_scheduled(uuid, date, text), public.declare_absence(date, text, text),
-  public.request_change(date, text, text, public.surface, public.time_pref, time, time, text),
+  public.request_change(date, text, text, public.surface, public.time_pref, time, time, text, text),
   public.decide_change_request(bigint, boolean),
   public.clear_absence(), public.clear_pending_changes(), public.published_trainings(date, date) from public, anon;
 grant execute on function
   public.absence_windows(date, date), public.declare_absence(date, text, text),
-  public.request_change(date, text, text, public.surface, public.time_pref, time, time, text),
+  public.request_change(date, text, text, public.surface, public.time_pref, time, time, text, text),
   public.decide_change_request(bigint, boolean),
   public.published_trainings(date, date) to authenticated;

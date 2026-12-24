@@ -2,7 +2,7 @@
 
 import { useState, useTransition } from "react";
 import { useT } from "@/components/lang";
-import { ABSENCE_REASON_MAX, type Absence } from "@/lib/late-changes";
+import { REASON_MAX, type Absence } from "@/lib/late-changes";
 import type { Slot } from "@/lib/types";
 import { declareAbsence } from "./change-actions";
 
@@ -50,12 +50,13 @@ export function AbsenceBox({
   return (
     <div className="space-y-2 rounded-lg border border-red-200 bg-red-50 p-3 text-sm">
       <label className="label" htmlFor={`absence-${day}-${slot}`}>
-        {t(slot === "mattina" ? "Assenza della mattina: motivo (facoltativo)" : "Assenza del pomeriggio: motivo (facoltativo)")}
+        {t(slot === "mattina" ? "Assenza della mattina: motivo" : "Assenza del pomeriggio: motivo")}
       </label>
       <input
         id={`absence-${day}-${slot}`}
         className="input"
-        maxLength={ABSENCE_REASON_MAX}
+        required
+        maxLength={REASON_MAX}
         value={reason}
         onChange={(e) => setReason(e.target.value)}
       />

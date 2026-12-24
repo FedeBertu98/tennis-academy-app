@@ -77,7 +77,7 @@ l'amministratore vede la lista dei disponibili e (dal passo 2) compone e pubblic
 ## Richieste in ritardo
 
 - Dopo la scadenza l'atleta trova in **Presenze** il pulsante "Chiedi di essere inserito" (una richiesta per
-  fascia, con messaggio facoltativo). Gli admin ricevono una notifica e accettano o rifiutano da **Disponibili**;
+  fascia, con il motivo, obbligatorio). Gli admin ricevono una notifica e accettano o rifiutano da **Disponibili**;
   l'atleta riceve la risposta. Se accettata, entra tra i disponibili con l'etichetta "in ritardo".
 - **Impostazioni → Richieste in ritardo**: attive o no, e fino a quanto tempo prima dell'inizio
   dell'allenamento (prima fascia standard della mattina o del pomeriggio). Il termine è controllato dal database.
@@ -85,10 +85,10 @@ l'amministratore vede la lista dei disponibili e (dal passo 2) compone e pubblic
 
 ## Modifiche e assenze dopo la scadenza
 
-- **Cambio**: in **Presenze** l'atleta chiede di cambiare superficie, orari, nota o fascia di una presenza già data,
+- **Cambio**: in **Presenze** l'atleta chiede di cambiare superficie, orari, nota o fascia di una presenza già data, con motivo obbligatorio,
   entro lo stesso termine delle richieste in ritardo. L'admin riceve una notifica e accetta o rifiuta da
   **Disponibili**; fino ad allora la presenza resta com'era. L'atleta riceve la risposta.
-- **Assenza**: vale subito, senza approvazione, con motivo facoltativo. Si può comunicare fino all'inizio dell'ultima
+- **Assenza**: vale subito, senza approvazione, con motivo obbligatorio. Si può comunicare fino all'inizio dell'ultima
   fascia standard della mattina o del pomeriggio, anche a orario pubblicato e anche se le richieste in ritardo sono
   disattivate. L'atleta esce dai disponibili; vengono avvisati gli admin e gli allenatori dei suoi allenamenti
   pubblicati. In **Orario** compare "assente" allo staff.

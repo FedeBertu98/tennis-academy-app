@@ -40,6 +40,7 @@ export function ChangeRequests({ items, day }: { items: ChangeItem[]; day: strin
               </div>
               {r.current && <div className="text-stone-500">{t("Ora: {prefs}", { prefs: preferencesText(r.current, t) })}</div>}
               <div className="text-stone-800">{t("Chiede: {prefs}", { prefs: changeText(r, t) })}</div>
+              {r.reason && <div className="text-stone-600">{t("Motivo")}: “{r.reason}”</div>}
             </div>
             <form action={action} className="flex gap-2">
               <input type="hidden" name="id" value={r.id} />
