@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useT } from "@/components/lang";
 import { LanguageSwitch } from "@/components/language-switch";
 import { signIn, signUp, type AuthState } from "./actions";
+import { ResendForm } from "./resend-form";
 
 export default function LoginPage() {
   const t = useT();
@@ -83,6 +84,8 @@ export default function LoginPage() {
           </Link>
         )}
       </form>
+
+      {state.toConfirm && state.email && <ResendForm key={state.email} email={state.email} />}
 
       <div className="mt-6 flex justify-center">
         <LanguageSwitch />

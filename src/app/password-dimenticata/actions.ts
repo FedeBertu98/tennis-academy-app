@@ -1,7 +1,7 @@
 "use server";
 
-import { headers } from "next/headers";
 import { getT } from "@/lib/i18n/server";
+import { siteOrigin } from "@/lib/origin";
 import { createClient } from "@/lib/supabase/server";
 
 export type ResetState = { error?: string; ok?: boolean };
@@ -10,15 +10,13 @@ export async function requestReset(_: ResetState, formData: FormData): Promise<R
   const t = await getT();
   const email = String(formData.get("email") ?? "").trim();
   if (!email) return { error: t("Inserisci la tua email.") };
-  const h = await headers();
-  const origin =
-    process.env.NEXT_PUBLIC_SITE_URL ?? `${h.get("x-forwarded-proto") ?? "https"}://${h.get("host")}`;
   const supabase = await createClient();
   const { error } = await supabase.auth.resetPasswordForEmail(email, {
-    redirectTo: `${origin}/auth/callback?next=/nuova-password`,
+    redirectTo: `${await siteOrigin()}/auth/callback?next=/nuova-password`,
   });
-  if (error && /rate limit/i.test(error.message))
+  if (error && /rate limit|for security purposes/i.test(error.message))
     return { error: t("Troppe richieste in poco tempo: riprova tra qualche minuto o chiedi allo staff.") };
+  if (error) console.error("Email per la nuova password non inviata:", error.code, error.message);
   // Per sicurezza rispondiamo sempre allo stesso modo, anche se l'email non esiste
   return { ok: true };
 }
