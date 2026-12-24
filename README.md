@@ -73,6 +73,15 @@ l'amministratore vede la lista dei disponibili e (dal passo 2) compone e pubblic
   dell'allenamento (prima fascia standard della mattina o del pomeriggio). Il termine è controllato dal database.
 - Le notifiche usano `SUPABASE_SECRET_KEY` e le chiavi VAPID.
 
+## Comunicazioni
+
+- L'admin pubblica avvisi da **Comunicazioni** (titolo, messaggio, allegati fino a 20 MB l'uno), li modifica o li elimina.
+  Destinatari: tutti, solo atleti, solo allenatori o una o più persone scelte; gli altri non vedono né l'avviso né gli
+  allegati (controllo nel database). Atleti e allenatori li leggono; nel menu compare il numero di quelli non ancora letti.
+- La notifica push ai destinatari è facoltativa per ogni comunicazione (`SUPABASE_SECRET_KEY` e chiavi VAPID).
+- Gli allegati stanno nell'archivio privato `comunicazioni` di Supabase Storage, creato dalla migration 10: il browser
+  li carica direttamente lì e li apre con collegamenti temporanei (24 ore).
+
 ## Lingue
 
 - Italiano o inglese: ognuno sceglie da **Profilo → Lingua** (o dalla pagina di accesso). Vale per l'app, il PDF
