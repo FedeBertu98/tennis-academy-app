@@ -1,6 +1,6 @@
 import type { Key } from "./i18n";
 import { FITP_RANKINGS } from "./ranking";
-import type { RankingType, Sex } from "./types";
+import type { Sex } from "./types";
 
 export type ProfileValues = {
   first_name: string;
@@ -8,8 +8,8 @@ export type ProfileValues = {
   phone: string | null;
   birth_date: string | null;
   sex: Sex | null;
-  ranking_type: RankingType;
-  ranking_value: string | null;
+  ranking_fitp: string | null;
+  ranking_int: string | null;
 };
 
 /** Legge e valida i campi del profilo da un form. `strict` = dati obbligatori per un atleta. */
@@ -20,21 +20,13 @@ export function parseProfileForm(formData: FormData, strict: boolean): { error: 
   const birth_date = String(formData.get("birth_date") ?? "") || null;
   const sexRaw = String(formData.get("sex") ?? "");
   const sex = sexRaw === "M" || sexRaw === "F" ? sexRaw : null;
-  const ranking_type = String(formData.get("ranking_type") ?? "nc") as RankingType;
-  let ranking_value: string | null = null;
+  const ranking_fitp = String(formData.get("ranking_fitp") ?? "") || null;
+  const ranking_int = String(formData.get("ranking_int") ?? "").trim() || null;
 
   if (!first_name || !last_name) return { error: "Nome e cognome sono obbligatori." };
   if (strict && !birth_date) return { error: "Inserisci la data di nascita." };
   if (strict && !sex) return { error: "Indica il sesso (serve per i livelli di gioco)." };
-  if (!["fitp", "internazionale", "nc"].includes(ranking_type)) return { error: "Tipo di classifica non valido." };
+  if (ranking_fitp && !FITP_RANKINGS.includes(ranking_fitp)) return { error: "Scegli la classifica FITP." };
 
-  if (ranking_type === "fitp") {
-    ranking_value = String(formData.get("ranking_fitp") ?? "");
-    if (!FITP_RANKINGS.includes(ranking_value)) return { error: "Scegli la classifica FITP." };
-  } else if (ranking_type === "internazionale") {
-    ranking_value = String(formData.get("ranking_int") ?? "").trim();
-    if (!ranking_value)
-      return { error: "Scrivi la classifica internazionale (es. ATP 450, WTA 300, ITF Junior 120)." };
-  }
-  return { values: { first_name, last_name, phone, birth_date, sex, ranking_type, ranking_value } };
+  return { values: { first_name, last_name, phone, birth_date, sex, ranking_fitp, ranking_int } };
 }

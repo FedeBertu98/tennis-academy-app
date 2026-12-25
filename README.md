@@ -6,8 +6,8 @@ l'amministratore vede la lista dei disponibili e (dal passo 2) compone e pubblic
 ## Cosa c'è (passo 1)
 
 - **Registrazione e login** con email e password (Supabase Auth).
-- **Profilo**: nome, cognome, data di nascita, telefono, classifica FITP (menu 1 → 4.NC),
-  internazionale (testo libero, es. "ATP 450") o non classificato.
+- **Profilo**: nome, cognome, data di nascita, telefono, classifica italiana FITP (menu 1 → 4.NC)
+  e internazionale (testo libero, es. "ATP 450"): entrambe, una sola o nessuna (migration 19).
 - **Presenze** (atleti): prossimi 14 giorni, per ognuno "Mattina" e/o "Pomeriggio",
   con conto alla rovescia fino alla scadenza (default: ore 20:00 del giorno prima).
   Dopo la scadenza la giornata si blocca (controllo anche nel database).
@@ -15,7 +15,7 @@ l'amministratore vede la lista dei disponibili e (dal passo 2) compone e pubblic
   esigenze di orario (dopo le / prima delle / dalle-alle) e una nota. Sono indicative:
   l'admin le vede e decide.
 - **Disponibili** (admin e allenatori): per ogni giorno, lista mattina e pomeriggio ordinata
-  per classifica, filtro per livello, evidenza di chi fa entrambe le sessioni,
+  per classifica (FITP; a parità, prima chi ha anche quella internazionale), filtro per livello, evidenza di chi fa entrambe le sessioni,
   pulsante "Copia nomi" per incollare nel foglio Google finché l'orario in app non è pronto.
 - **Admin**: scadenza modificabile per singolo giorno, aggiunta o rimozione di un atleta
   da una sessione anche dopo la scadenza.

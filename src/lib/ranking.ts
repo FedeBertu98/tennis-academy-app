@@ -1,5 +1,5 @@
 import type { Key } from "./i18n";
-import type { Profile, RankingType } from "./types";
+import type { Profile } from "./types";
 
 /** Classifiche FITP dalla più alta alla più bassa. */
 export const FITP_RANKINGS = [
@@ -10,26 +10,24 @@ export const FITP_RANKINGS = [
   "4.NC",
 ];
 
-export function rankingLabel(type: RankingType, value: string | null) {
-  if (type === "nc" || !value) return "NC";
-  if (type === "fitp") return `FITP ${value}`;
-  return value;
+type Rankings = Pick<Profile, "ranking_fitp" | "ranking_int">;
+
+/** Le classifiche del giocatore, es. "FITP 2.4 · ATP 450"; "NC" se non ne ha. */
+export function rankingLabel(p: Rankings) {
+  return [p.ranking_fitp && `FITP ${p.ranking_fitp}`, p.ranking_int].filter(Boolean).join(" · ") || "NC";
 }
 
 /**
  * Chiave di ordinamento: numero più basso = giocatore più forte.
- * Internazionali prima (ordinati per numero), poi FITP, poi non classificati.
+ * Conta la classifica FITP, che permette di confrontare tutti; a parità, prima chi ha anche
+ * quella internazionale. Chi ha solo l'internazionale sta in cima, chi non ne ha in fondo.
  */
-export function rankingSortKey(p: Pick<Profile, "ranking_type" | "ranking_value">) {
-  if (p.ranking_type === "internazionale") {
-    const n = parseInt((p.ranking_value ?? "").replace(/\D+/g, ""), 10);
-    return Number.isFinite(n) ? n / 100000 : 0.99;
-  }
-  if (p.ranking_type === "fitp" && p.ranking_value) {
-    const i = FITP_RANKINGS.indexOf(p.ranking_value);
-    if (i >= 0) return 1 + i;
-  }
-  return 1000;
+export function rankingSortKey(p: Rankings) {
+  const n = parseInt((p.ranking_int ?? "").replace(/\D+/g, ""), 10);
+  const int = Number.isFinite(n) ? Math.min(n / 100000, 0.98) : 0.98;
+  const i = p.ranking_fitp ? FITP_RANKINGS.indexOf(p.ranking_fitp) : -1;
+  if (i >= 0) return 1 + i + (p.ranking_int ? int : 0.99);
+  return p.ranking_int ? int : 1000;
 }
 
 /** Fascia di livello usata per i filtri. */
@@ -43,13 +41,19 @@ export const RANKING_GROUPS: { id: RankingGroup; label: Key }[] = [
   { id: "nc", label: "NC" },
 ];
 
-export function rankingGroup(p: Pick<Profile, "ranking_type" | "ranking_value">): RankingGroup {
-  if (p.ranking_type === "internazionale") return "int";
-  if (p.ranking_type === "fitp" && p.ranking_value) {
-    if (p.ranking_value === "1" || p.ranking_value.startsWith("2.")) return "1-2";
-    if (p.ranking_value.startsWith("3.")) return "3";
-    if (p.ranking_value === "4.NC") return "nc";
-    if (p.ranking_value.startsWith("4.")) return "4";
+/** Chi ha entrambe le classifiche rientra sia tra gli internazionali sia nella sua categoria FITP. */
+export function inRankingGroup(p: Rankings, group: RankingGroup) {
+  const fitp = p.ranking_fitp ?? "";
+  switch (group) {
+    case "int":
+      return Boolean(p.ranking_int);
+    case "1-2":
+      return fitp === "1" || fitp.startsWith("2.");
+    case "3":
+      return fitp.startsWith("3.");
+    case "4":
+      return fitp.startsWith("4.") && fitp !== "4.NC";
+    case "nc":
+      return fitp === "4.NC" || (!fitp && !p.ranking_int);
   }
-  return "nc";
 }

@@ -31,9 +31,9 @@ async function Content({ params, searchParams }: PageProps<"/admin/statistiche/[
   const supabase = await createClient();
   const { data: athlete } = await supabase
     .from("profiles")
-    .select("id, first_name, last_name, ranking_type, ranking_value")
+    .select("id, first_name, last_name, ranking_fitp, ranking_int")
     .eq("id", id)
-    .maybeSingle<Pick<Profile, "id" | "first_name" | "last_name" | "ranking_type" | "ranking_value">>();
+    .maybeSingle<Pick<Profile, "id" | "first_name" | "last_name" | "ranking_fitp" | "ranking_int">>();
   if (!athlete) notFound();
   const { data, error } = await supabase.rpc("athlete_attendance", {
     p_athlete: id,
@@ -56,7 +56,7 @@ async function Content({ params, searchParams }: PageProps<"/admin/statistiche/[
       <div>
         <h1 className="text-xl font-semibold">{athlete.last_name} {athlete.first_name}</h1>
         <p className="text-sm text-stone-600">
-          {rankingLabel(athlete.ranking_type, athlete.ranking_value)} ·{" "}
+          {rankingLabel(athlete)} ·{" "}
           <Link href={`/admin/utenti/${id}`} className="underline">{t("Vai alla scheda utente")}</Link>
         </p>
       </div>

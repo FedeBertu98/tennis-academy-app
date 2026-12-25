@@ -420,8 +420,8 @@ function Pool({
                             : "border-stone-300 bg-white"
                       }`}
                     >
-                      <div className="flex items-center justify-between gap-1">
-                        <span className="truncate">
+                      <div className="flex flex-wrap items-center justify-between gap-x-1">
+                        <span className="max-w-full truncate">
                           {n > 0 ? "✓ " : ""}{a.name}
                           {a.late?.includes(slot) && (
                             <span className="ml-1 rounded bg-red-50 px-1 text-xs text-red-800">{t("in ritardo")}</span>
