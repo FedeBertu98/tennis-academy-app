@@ -5,6 +5,7 @@ import { Loading, T } from "@/components/lang";
 import { LanguageSwitch } from "@/components/language-switch";
 import { ProfileForm } from "./profile-form";
 import { PushToggle } from "@/components/push-toggle";
+import { EmailForm } from "@/components/email-form";
 import { PasswordForm } from "@/components/password-form";
 
 export default function ProfiloPage({ searchParams }: PageProps<"/profilo">) {
@@ -27,6 +28,11 @@ async function Content({ searchParams }: Pick<PageProps<"/profilo">, "searchPara
           <T k="Benvenuto! Completa i tuoi dati per iniziare a segnare le presenze." />
         </p>
       )}
+      {sp.email && (
+        <p className="rounded-lg bg-brand-50 p-3 text-sm text-brand-900">
+          <T k="Email aggiornata ✓ Da ora accedi con il nuovo indirizzo. La password resta la stessa." />
+        </p>
+      )}
       <p className="text-sm text-stone-600">
         {profile.email} · <T k={ROLE_LABEL[profile.role]} />
       </p>
@@ -39,6 +45,7 @@ async function Content({ searchParams }: Pick<PageProps<"/profilo">, "searchPara
       </section>
       <PushToggle />
       <ProfileForm profile={profile} />
+      <EmailForm />
       <PasswordForm />
     </>
   );
