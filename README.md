@@ -37,6 +37,8 @@ l'amministratore vede la lista dei disponibili e (dal passo 2) compone e pubblic
   (con "I miei allenamenti" e pulsante Stampa/PDF). Le modifiche successive restano in bozza
   finché non premi "Pubblica aggiornamento".
 
+- **Giornate passate**: sola lettura; l'admin può però eliminarne l'orario con "Elimina orario"
+  (sparisce per tutti e dalle statistiche, le presenze segnate restano).
 - **Campo occupato**: blocco viola su un campo in un orario (nessun allenatore richiesto).
 - **Nota per atleta** nella sessione (es. "h.10", "1H", "30min"), visibile nell'orario pubblicato.
 - **Fasce standard** (Impostazioni): orari di inizio e durata; il pulsante "＋ Fasce standard" le crea
