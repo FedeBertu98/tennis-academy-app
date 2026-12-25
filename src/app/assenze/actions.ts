@@ -38,7 +38,7 @@ async function publishedSessions(supabase: Supa, coachId: string, rows: Pick<Coa
   );
 }
 
-/** Segna l'assenza di un allenatore: la propria, oppure quella di chiunque se lo fa un admin. */
+/** Segna l'assenza di un allenatore o di un preparatore: la propria, oppure quella di chiunque se lo fa un admin. */
 export async function addCoachAbsence(input: {
   coachId: string;
   from: string;
@@ -47,7 +47,7 @@ export async function addCoachAbsence(input: {
   reason: string;
 }): Promise<{ ok: true; toReplace: ToReplace[] } | { error: string }> {
   const t = await getT();
-  const me = await requireRole("coach", "admin");
+  const me = await requireRole("coach", "trainer", "admin");
   const slots = SLOTS.filter((s) => input.slots?.includes(s));
   const to = input.to || input.from;
   if (!isISODate(input.from) || !isISODate(to) || !slots.length) return { error: t("Dati non validi") };
@@ -73,7 +73,7 @@ export async function addCoachAbsence(input: {
   if (me.role !== "admin") {
     const periods = groupAbsences(rows.map((r) => ({ ...r, coach_id: coachId, reason })));
     await notifyAdmins((t, lang) => ({
-      title: `🚫 ${t(toReplace.length ? "Allenatore da sostituire" : "Assenza di un allenatore")}`,
+      title: `🚫 ${t(toReplace.length ? "Allenatore da sostituire" : me.role === "trainer" ? "Assenza di un preparatore fisico" : "Assenza di un allenatore")}`,
       body:
         `${me.first_name} ${me.last_name}: ${periods.map((p) => periodText(p, t, lang)).join("; ")}. ${t("Motivo")}: “${reason}”.` +
         (toReplace.length
@@ -92,10 +92,10 @@ export async function addCoachAbsence(input: {
   return { ok: true, toReplace };
 }
 
-/** Toglie un periodo di assenza: l'allenatore torna disponibile. */
+/** Toglie un periodo di assenza: la persona torna disponibile. */
 export async function removeCoachAbsence(p: AbsencePeriod): Promise<{ ok: true } | { error: string }> {
   const t = await getT();
-  const me = await requireRole("coach", "admin");
+  const me = await requireRole("coach", "trainer", "admin");
   const slots = SLOTS.filter((s) => p.slots?.includes(s));
   if (!isISODate(p.from) || !isISODate(p.to) || !slots.length) return { error: t("Dati non validi") };
   const coachId = me.role === "admin" ? p.coach_id : me.id;
@@ -111,7 +111,7 @@ export async function removeCoachAbsence(p: AbsencePeriod): Promise<{ ok: true }
   if (error) return { error: t("Operazione non riuscita, riprova") };
   if (count && me.role !== "admin")
     await notifyAdmins((t, lang) => ({
-      title: `✅ ${t("Allenatore di nuovo disponibile")}`,
+      title: `✅ ${t(me.role === "trainer" ? "Preparatore fisico di nuovo disponibile" : "Allenatore di nuovo disponibile")}`,
       body: `${me.first_name} ${me.last_name}: ${periodText({ ...p, slots }, t, lang)}.`,
       url: "/assenze",
     }));

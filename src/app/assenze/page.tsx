@@ -8,6 +8,7 @@ import { translator } from "@/lib/i18n";
 import { getLang } from "@/lib/i18n/server";
 import { inactiveIds } from "@/lib/inactive";
 import { createClient } from "@/lib/supabase/server";
+import { ROLE_LABEL, type Role } from "@/lib/types";
 import { CoachAbsenceForm } from "./absence-form";
 import { RemoveAbsence } from "./remove-button";
 
@@ -19,9 +20,9 @@ export default function AssenzePage({ searchParams }: PageProps<"/assenze">) {
   );
 }
 
-/** L'allenatore segna le proprie assenze; l'admin vede e segna quelle di tutti. */
+/** Allenatori e preparatori segnano le proprie assenze; l'admin vede e segna quelle di tutti. */
 async function Content({ searchParams }: Pick<PageProps<"/assenze">, "searchParams">) {
-  const [me, lang, sp] = await Promise.all([requireRole("coach", "admin"), getLang(), searchParams]);
+  const [me, lang, sp] = await Promise.all([requireRole("coach", "trainer", "admin"), getLang(), searchParams]);
   const t = translator(lang);
   const isAdmin = me.role === "admin";
   const today = todayISO();
@@ -47,29 +48,29 @@ async function Content({ searchParams }: Pick<PageProps<"/assenze">, "searchPara
 
   const [{ data: staff }, off] = isAdmin
     ? await Promise.all([
-        supabase.from("profiles").select("id, first_name, last_name").in("role", ["coach", "admin"]).order("last_name"),
+        supabase.from("profiles").select("id, first_name, last_name, role").in("role", ["coach", "trainer", "admin"]).order("last_name"),
         inactiveIds(supabase),
       ])
     : [{ data: [] }, new Set<string>()];
-  const coaches = (staff ?? []).map((c) => ({ id: c.id as string, name: `${c.last_name} ${c.first_name}`.trim() }));
-  const names = new Map(coaches.map((c) => [c.id, c.name]));
+  const people = (staff ?? []).map((c) => ({ id: c.id as string, name: `${c.last_name} ${c.first_name}`.trim(), role: c.role as Role }));
+  const names = new Map(people.map((c) => [c.id, c]));
   const periods = groupAbsences(rows).filter((p) => !isAdmin || (names.has(p.coach_id) && !off.has(p.coach_id)));
 
   return (
     <div className="space-y-4">
       <div>
-        <h1 className="text-xl font-semibold">{t(isAdmin ? "Assenze degli allenatori" : "Le tue assenze")}</h1>
+        <h1 className="text-xl font-semibold">{t(isAdmin ? "Assenze dello staff" : "Le tue assenze")}</h1>
         <p className="text-sm text-stone-600">
           {t(
             isAdmin
-              ? "Chi non ha segnato un'assenza è considerato disponibile. Quando un allenatore ne segna una ricevi una notifica."
+              ? "Chi non ha segnato un'assenza è considerato disponibile. Quando un allenatore o un preparatore fisico ne segna una ricevi una notifica."
               : "Sei considerato disponibile, salvo i giorni che segni qui. Gli amministratori ricevono una notifica.",
           )}
         </p>
       </div>
-      {isAdmin && <PushToggle hideWhenOn prompt="Ricevi una notifica quando un allenatore segna un'assenza" />}
+      {isAdmin && <PushToggle hideWhenOn prompt="Ricevi una notifica quando un allenatore o un preparatore fisico segna un'assenza" />}
       <CoachAbsenceForm
-        coaches={isAdmin ? coaches.filter((c) => !off.has(c.id)) : undefined}
+        people={isAdmin ? people.filter((c) => !off.has(c.id)) : undefined}
         today={today}
         initialDay={isISODate(sp.giorno) && sp.giorno >= today ? sp.giorno : today}
       />
@@ -84,7 +85,14 @@ async function Content({ searchParams }: Pick<PageProps<"/assenze">, "searchPara
               return (
                 <li key={`${p.coach_id}${p.from}${p.slots}${p.reason}`} className="flex items-start justify-between gap-3 py-2">
                   <div className="min-w-0 break-words">
-                    {isAdmin && <strong className="block">{names.get(p.coach_id)}</strong>}
+                    {isAdmin && (
+                      <span className="block">
+                        <strong>{names.get(p.coach_id)?.name}</strong>
+                        {names.get(p.coach_id)?.role === "trainer" && (
+                          <span className="ml-1 text-xs text-stone-500">{t(ROLE_LABEL.trainer)}</span>
+                        )}
+                      </span>
+                    )}
                     <span className={isAdmin ? "" : "font-medium"}>{when}</span>
                     <div className="text-stone-600">{p.reason}</div>
                   </div>

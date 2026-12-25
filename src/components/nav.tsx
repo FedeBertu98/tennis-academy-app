@@ -24,7 +24,7 @@ export async function Nav() {
       ? [
           { href: "/admin", label: "Disponibili" },
           { href: "/admin/orario", label: "Orario" },
-          { href: "/assenze", label: "Allenatori" },
+          { href: "/assenze", label: "Assenze" },
           { href: "/preparazione", label: "Preparazione" },
           { href: "/comunicazioni", label: "Comunicazioni" },
           { href: "/admin/campi", label: "Campi" },
@@ -44,6 +44,7 @@ export async function Nav() {
         ? [
             { href: "/preparazione", label: "Preparazione" },
             { href: "/orario", label: "Orario" },
+            { href: "/assenze", label: "Assenze" },
             { href: "/comunicazioni", label: "Comunicazioni" },
             { href: "/profilo", label: "Profilo" },
           ]
