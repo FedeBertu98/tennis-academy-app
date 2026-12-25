@@ -5,16 +5,23 @@ import Link from "next/link";
 import { useLang, useT } from "@/components/lang";
 import { formatDay } from "@/lib/dates";
 import { REASON_MAX } from "@/lib/late-changes";
-import { SLOTS, type Slot } from "@/lib/types";
+import type { Key } from "@/lib/i18n";
+import { SLOTS, type Role, type Slot } from "@/lib/types";
 import { addCoachAbsence, type ToReplace } from "./actions";
 
+const GROUPS: { role: Role; label: Key }[] = [
+  { role: "coach", label: "Allenatori" },
+  { role: "trainer", label: "Preparatori fisici" },
+  { role: "admin", label: "Amministratori" },
+];
+
 export function CoachAbsenceForm({
-  coaches,
+  people,
   today,
   initialDay,
 }: {
   /** solo per l'admin: di chi è l'assenza. Senza, è quella di chi compila. */
-  coaches?: { id: string; name: string }[];
+  people?: { id: string; name: string; role: Role }[];
   today: string;
   initialDay: string;
 }) {
@@ -51,13 +58,20 @@ export function CoachAbsenceForm({
         });
       }}
     >
-      <h2 className="font-semibold">{t(coaches ? "Segna l'assenza di un allenatore" : "Segna un'assenza")}</h2>
-      {coaches && (
+      <h2 className="font-semibold">{t(people ? "Segna l'assenza di una persona dello staff" : "Segna un'assenza")}</h2>
+      {people && (
         <div>
-          <label className="label" htmlFor="coach">{t("Allenatore")}</label>
+          <label className="label" htmlFor="coach">{t("Chi è assente")}</label>
           <select id="coach" className="input" required value={coachId} onChange={(e) => setCoachId(e.target.value)}>
-            <option value="" disabled>{t("Scegli l'allenatore")}</option>
-            {coaches.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
+            <option value="" disabled>{t("Scegli la persona")}</option>
+            {GROUPS.map(({ role, label }) => {
+              const list = people.filter((p) => p.role === role);
+              return list.length > 0 && (
+                <optgroup key={role} label={t(label)}>
+                  {list.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}
+                </optgroup>
+              );
+            })}
           </select>
         </div>
       )}
@@ -99,22 +113,22 @@ export function CoachAbsenceForm({
           onChange={(e) => setReason(e.target.value)}
         />
         <p className="mt-1 text-xs text-stone-600">
-          {t(coaches ? "Lo vedono solo gli amministratori e l'allenatore." : "Lo vedono solo gli amministratori.")}
+          {t(people ? "Lo vedono solo gli amministratori e la persona assente." : "Lo vedono solo gli amministratori.")}
         </p>
       </div>
       {error && <p className="text-sm text-red-700">{error}</p>}
       {saved && (
         <div className="rounded-lg bg-brand-50 p-3 text-sm">
-          <p>{t(coaches ? "Assenza segnata." : "Assenza segnata: gli amministratori la vedono preparando l'orario.")}</p>
+          <p>{t(people ? "Assenza segnata." : "Assenza segnata: gli amministratori la vedono nell'app.")}</p>
           {saved.length > 0 && (
             <>
-              <p className="mt-1 font-medium">{t(coaches ? "È in allenamenti già pubblicati, da sostituire:" : "Eri in allenamenti già pubblicati, da sostituire:")}</p>
+              <p className="mt-1 font-medium">{t(people ? "È in allenamenti già pubblicati, da sostituire:" : "Eri in allenamenti già pubblicati, da sostituire:")}</p>
               <ul className="ml-4 list-disc">
                 {saved.map((s) => {
                   const text = `${formatDay(s.day, lang)}, ${s.court} ${s.start}`;
                   return (
                     <li key={`${s.day}${s.court}${s.start}`}>
-                      {coaches ? <Link className="underline" href={`/admin/orario?giorno=${s.day}`}>{text}</Link> : text}
+                      {people ? <Link className="underline" href={`/admin/orario?giorno=${s.day}`}>{text}</Link> : text}
                     </li>
                   );
                 })}
