@@ -1,6 +1,6 @@
 import type { Key, Translate } from "./i18n";
 
-export type Role = "athlete" | "coach" | "admin";
+export type Role = "athlete" | "coach" | "trainer" | "admin";
 export type RankingType = "fitp" | "internazionale" | "nc";
 export type Slot = "mattina" | "pomeriggio";
 
@@ -25,6 +25,7 @@ export const SEX_LABEL: Record<Sex, Key> = { M: "Maschile", F: "Femminile" };
 export const ROLE_LABEL: Record<Role, Key> = {
   athlete: "Atleta",
   coach: "Allenatore",
+  trainer: "Preparatore fisico",
   admin: "Amministratore",
 };
 
@@ -83,6 +84,18 @@ export const MORNING_END = "14:00";
 export function slotOf(start: string): Slot {
   return start.slice(0, 5) < MORNING_END ? "mattina" : "pomeriggio";
 }
+
+/** Presenza alla preparazione fisica, con il tipo di allenamento svolto. */
+export type FitnessRecord = {
+  id: number;
+  athlete_id: string;
+  first_name: string;
+  last_name: string;
+  slot: Slot;
+  types: string[];
+  note: string | null;
+  recorded_by_name: string | null;
+};
 
 /** Orario pubblicato (fotografia salvata al momento della pubblicazione). */
 export type SessionKind = "training" | "blocked";

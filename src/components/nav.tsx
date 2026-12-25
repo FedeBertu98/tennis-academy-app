@@ -25,6 +25,7 @@ export async function Nav() {
           { href: "/admin", label: "Disponibili" },
           { href: "/admin/orario", label: "Orario" },
           { href: "/assenze", label: "Allenatori" },
+          { href: "/preparazione", label: "Preparazione" },
           { href: "/comunicazioni", label: "Comunicazioni" },
           { href: "/admin/campi", label: "Campi" },
           { href: "/admin/utenti", label: "Utenti" },
@@ -36,6 +37,13 @@ export async function Nav() {
         ? [
             { href: "/orario", label: "Orario" },
             { href: "/assenze", label: "Assenze" },
+            { href: "/comunicazioni", label: "Comunicazioni" },
+            { href: "/profilo", label: "Profilo" },
+          ]
+        : role === "trainer"
+        ? [
+            { href: "/preparazione", label: "Preparazione" },
+            { href: "/orario", label: "Orario" },
             { href: "/comunicazioni", label: "Comunicazioni" },
             { href: "/profilo", label: "Profilo" },
           ]

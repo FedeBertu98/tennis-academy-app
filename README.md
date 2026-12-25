@@ -105,6 +105,16 @@ l'amministratore vede la lista dei disponibili e (dal passo 2) compone e pubblic
   impegnati a quell'ora e assenti. Assegnare un assente è possibile, con un avviso. L'orario pubblicato non cambia da solo.
 - Serve la migration 13.
 
+## Preparazione fisica
+
+- Ruolo **Preparatore fisico** (Utenti → Ruolo). In **Preparazione** segna, per giorno e fascia, chi si è presentato e
+  che tipo di allenamento ha svolto (uno o più tipi, con nota facoltativa); più atleti insieme o uno alla volta.
+  I disponibili di quella fascia sono in cima alla lista. Si possono segnare oggi e i giorni passati, non quelli futuri.
+- L'elenco dei tipi si modifica dalla stessa pagina; togliere un tipo non cambia gli allenamenti già registrati.
+- Vedono e modificano il registro i preparatori e gli admin; atleti e allenatori no. Dei profili degli atleti il
+  preparatore vede solo il nome.
+- Serve la migration 14.
+
 ## Comunicazioni
 
 - L'admin pubblica avvisi da **Comunicazioni** (titolo, messaggio, allegati fino a 20 MB l'uno), li modifica o li elimina.
