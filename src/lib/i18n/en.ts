@@ -128,8 +128,9 @@ export const en = {
   "Il tuo account è stato disattivato. Contatta l'academy.": "Your account has been deactivated. Contact the academy.",
   "Inserisci nome e cognome.": "Enter your first and last name.",
   "Inserisci la tua email.": "Enter your email.",
-  "Ti abbiamo inviato un'email: tocca il link per confermare l'account. Se eri già registrato non arriverà: accedi o usa Password dimenticata.":
-    "We have sent you an email: tap the link to confirm your account. If you had already signed up it will not arrive: log in or use Forgot your password.",
+  "Ti abbiamo inviato un'email: tocca il link per confermare l'account.": "We have sent you an email: tap the link to confirm your account.",
+  "Esiste già un account con questa email: accedi, oppure usa Password dimenticata per scegliere una password.":
+    "An account with this email already exists: log in, or use Forgot your password to choose a password.",
   "In questo momento non riusciamo a inviare l'email: riprova più tardi o chiedi allo staff.":
     "We cannot send the email right now: try again later or ask the staff.",
   "Non trovi l'email di conferma? Controlla anche lo spam oppure fattela rimandare.":
@@ -150,6 +151,23 @@ export const en = {
     "Too many requests in a short time: try again in a few minutes or ask the staff.",
   "Scegli una nuova password": "Choose a new password",
   "Cambia password": "Change password",
+  "Cambia email": "Change email",
+  "Nuova email": "New email",
+  "Salva email": "Save email",
+  "Ti mandiamo un link al nuovo indirizzo. Finché non lo confermi, continui ad accedere con l'email attuale.":
+    "We will send a link to the new address. Until you confirm it, you keep logging in with your current email.",
+  "È già la tua email attuale.": "This is already your current email.",
+  "Abbiamo inviato un link a {email}: aprilo per confermare. Controlla anche lo spam. Se l'indirizzo è sbagliato, ripeti il cambio con quello giusto.":
+    "We have sent a link to {email}: open it to confirm. Check your spam folder too. If the address is wrong, repeat the change with the right one.",
+  "Email aggiornata ✓ Da ora accedi con il nuovo indirizzo. La password resta la stessa.":
+    "Email updated ✓ From now on, log in with the new address. Your password stays the same.",
+  "Conferma la nuova email": "Confirm your new email",
+  "Tocca il pulsante per usare questo indirizzo per accedere all'app.": "Tap the button to use this address to log in to the app.",
+  "Conferma email": "Confirm email",
+  "Per completare il cambio, conferma anche dal link inviato all'altro indirizzo.":
+    "To complete the change, also confirm from the link sent to the other address.",
+  "Se hai già confermato la nuova email, accedi con quella. Altrimenti accedi con la vecchia e ripeti il cambio dal Profilo.":
+    "If you have already confirmed the new email, log in with it. Otherwise log in with the old one and repeat the change from your Profile.",
   "Nuova password": "New password",
   "Ripeti password": "Repeat password",
   "Salva password": "Save password",
@@ -582,6 +600,10 @@ export const en = {
   "Imposta una password temporanea": "Set a temporary password",
   "Utile se l'utente l'ha dimenticata e non riceve l'email.": "Useful if the user has forgotten it and does not receive the email.",
   "Imposta password": "Set password",
+  "Vale subito, senza conferma: controlla che sia scritta bene, perché l'utente la userà per accedere.":
+    "It takes effect straight away, with no confirmation: check the spelling, because the user will log in with it.",
+  "Email cambiata ✓ Avvisa l'utente: da ora accede con {email} e la stessa password. Se non ne ha ancora una, la sceglie da Password dimenticata.":
+    "Email changed ✓ Let the user know: from now on they log in with {email} and the same password. If they do not have one yet, they can choose it from Forgot your password.",
   "Password impostata ✓ Comunicala all'utente: {password}": "Password set ✓ Give it to the user: {password}",
   "Account creato ✓ Comunica a {name}: email {email} e password temporanea {password} (potrà cambiarla dal Profilo).":
     "Account created ✓ Give {name} the email {email} and temporary password {password} (it can be changed in the Profile).",

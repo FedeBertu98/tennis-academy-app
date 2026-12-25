@@ -1,7 +1,7 @@
 "use client";
 
 import { useActionState, useState } from "react";
-import { adminCreateUser, adminSetPassword, type AdminState } from "./actions";
+import { adminCreateUser, adminSetEmail, adminSetPassword, type AdminState } from "./actions";
 import { FITP_RANKINGS } from "@/lib/ranking";
 import { ROLE_LABEL, SEX_LABEL, type RankingType, type Role } from "@/lib/types";
 import { useT } from "@/components/lang";
@@ -116,6 +116,23 @@ export function SetPasswordForm({ id }: { id: string }) {
       </div>
       <Feedback state={state} />
       <button className="btn" disabled={pending}>{t("Imposta password")}</button>
+    </form>
+  );
+}
+
+export function SetEmailForm({ id, email }: { id: string; email: string | null }) {
+  const t = useT();
+  const [state, action, pending] = useActionState<AdminState, FormData>(adminSetEmail, {});
+  return (
+    <form action={action} className="card space-y-3">
+      <h2 className="font-semibold">{t("Cambia email")}</h2>
+      <p className="text-sm text-stone-600">
+        {t("Vale subito, senza conferma: controlla che sia scritta bene, perché l'utente la userà per accedere.")}
+      </p>
+      <input type="hidden" name="id" value={id} />
+      <input key={email} name="email" type="email" aria-label={t("Nuova email")} className="input" defaultValue={email ?? ""} autoComplete="off" required />
+      <Feedback state={state} />
+      <button className="btn" disabled={pending}>{t(pending ? "Salvataggio…" : "Salva email")}</button>
     </form>
   );
 }

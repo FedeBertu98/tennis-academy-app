@@ -6,6 +6,8 @@ import { getT } from "@/lib/i18n/server";
 import { createClient } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { requireRole } from "@/lib/auth";
+import { authError } from "@/lib/auth-errors";
+import { isEmail } from "@/lib/email";
 import { parseProfileForm } from "@/lib/profile-form";
 import { ROLE_LABEL, type Role } from "@/lib/types";
 
@@ -50,7 +52,7 @@ export async function adminCreateUser(_: AdminState, formData: FormData): Promis
   const email = String(formData.get("email") ?? "").trim().toLowerCase();
   const password = String(formData.get("password") ?? "");
   const role = String(formData.get("role") ?? "athlete") as Role;
-  if (!/^\S+@\S+\.\S+$/.test(email)) return { error: t("Email non valida.") };
+  if (!isEmail(email)) return { error: t("Email non valida.") };
   if (password.length < 8) return { error: t("La password temporanea deve avere almeno 8 caratteri.") };
   if (!Object.hasOwn(ROLE_LABEL, role)) return { error: t("Ruolo non valido.") };
   const parsed = parseProfileForm(formData, false);
@@ -96,6 +98,25 @@ export async function adminSetPassword(_: AdminState, formData: FormData): Promi
   const { error } = await admin.auth.admin.updateUserById(id, { password });
   if (error) return { error: t("Non riuscito: {error}", { error: error.message }) };
   return { ok: t("Password impostata ✓ Comunicala all'utente: {password}", { password }) };
+}
+
+/** L'admin cambia l'email di accesso di un utente: vale subito, senza conferma. */
+export async function adminSetEmail(_: AdminState, formData: FormData): Promise<AdminState> {
+  const t = await getT();
+  await requireRole("admin");
+  const admin = createAdminClient();
+  if (!admin) return { error: t(NO_KEY) };
+  const id = String(formData.get("id") ?? "");
+  const email = String(formData.get("email") ?? "").trim().toLowerCase();
+  if (!isEmail(email)) return { error: t("Email non valida.") };
+  // Qui Supabase, con un'email già usata, risponde solo con un errore generico: controlliamo prima
+  const { data: taken } = await admin.from("profiles").select("id").eq("email", email).neq("id", id).limit(1);
+  if (taken?.length) return { error: t("Esiste già un account con questa email.") };
+  // il database aggiorna anche l'email del profilo (migration 18)
+  const { error } = await admin.auth.admin.updateUserById(id, { email, email_confirm: true });
+  if (error) return { error: authError(error, t) };
+  revalidatePath("/", "layout");
+  return { ok: t("Email cambiata ✓ Avvisa l'utente: da ora accede con {email} e la stessa password. Se non ne ha ancora una, la sceglie da Password dimenticata.", { email }) };
 }
 
 export async function adminDeleteUser(formData: FormData) {

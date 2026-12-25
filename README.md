@@ -64,10 +64,19 @@ l'amministratore vede la lista dei disponibili e (dal passo 2) compone e pubblic
 - Le invia Supabase Auth dalla casella Gmail dell'academy (Authentication → SMTP: `smtp.gmail.com`, porta `465`,
   password per le app di Google). Senza SMTP Supabase scrive solo ai membri del progetto, 2 email l'ora.
 - Limiti: Gmail 500 email al giorno; Supabase 30 l'ora appena attivato l'SMTP (Authentication → Rate Limits).
-- I modelli sono in `supabase/email/` e vanno incollati in Authentication → Emails: *Confirm signup* e *Reset password*.
+- I modelli sono in `supabase/email/` e vanno incollati in Authentication → Emails: *Confirm signup*, *Reset password* e
+  *Change email address*.
   Portano a `/auth/conferma`, che usa il codice solo quando si tocca il pulsante: il *Site URL* deve essere
   l'indirizzo dell'app.
 - Cambiando la password dell'account Google la password per le app viene annullata: va creata di nuovo.
+
+## Cambio email
+
+- **Profilo → Cambia email**: arriva un link al nuovo indirizzo; fino alla conferma si accede con quello vecchio.
+  In Supabase, *Secure email change* (Authentication → Sign In / Providers → Email) deve essere disattivato, altrimenti
+  serve la conferma anche dal vecchio indirizzo.
+- **Admin → Utenti → utente → Cambia email**: vale subito, senza conferma (`SUPABASE_SECRET_KEY`).
+- Presenze, orari e password restano gli stessi. Serve la migration 18, che aggiorna l'email anche nel profilo.
 
 ## Giorni di allenamento
 

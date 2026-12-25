@@ -10,7 +10,7 @@ import { ProfileForm } from "@/app/profilo/profile-form";
 import { adminDeleteUser, adminUpdateProfile, changeRole, setUserActive } from "../actions";
 import { fullProfiles } from "@/lib/full-profiles";
 import { inactiveIds } from "@/lib/inactive";
-import { SetPasswordForm } from "../admin-forms";
+import { SetEmailForm, SetPasswordForm } from "../admin-forms";
 import { ConfirmButton } from "@/components/confirm-button";
 
 export default function UtentePage({ params }: PageProps<"/admin/utenti/[id]">) {
@@ -76,6 +76,7 @@ async function Content({ params }: Pick<PageProps<"/admin/utenti/[id]">, "params
       )}
 
       <ProfileForm profile={u} action={adminUpdateProfile} forAdmin />
+      <SetEmailForm id={u.id} email={u.email} />
       <SetPasswordForm id={u.id} />
 
       {u.id !== me.id && (

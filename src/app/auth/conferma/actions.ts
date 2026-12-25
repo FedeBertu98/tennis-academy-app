@@ -23,6 +23,15 @@ export async function confirmLink(_: ConfirmState, formData: FormData): Promise<
     }
     return { invalid: true };
   }
+  if (type === "email_change") {
+    // Senza sessione il cambio non è ancora completo: succede se in Supabase è attivo "Secure email change"
+    if (!data.session) {
+      const t = await getT();
+      return { error: t("Per completare il cambio, conferma anche dal link inviato all'altro indirizzo.") };
+    }
+    revalidatePath("/", "layout");
+    redirect("/profilo?email=1");
+  }
   if (data.user) await adoptDeviceLang(supabase, data.user.id);
   revalidatePath("/", "layout");
   redirect(type === "recovery" ? "/nuova-password" : "/profilo?benvenuto=1");

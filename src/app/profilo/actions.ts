@@ -1,6 +1,8 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
+import { authError } from "@/lib/auth-errors";
+import { isEmail } from "@/lib/email";
 import { getT } from "@/lib/i18n/server";
 import { createClient } from "@/lib/supabase/server";
 import { parseProfileForm } from "@/lib/profile-form";
@@ -41,4 +43,21 @@ export async function changePassword(_: PasswordState, formData: FormData): Prom
     return { error: t("Cambio password non riuscito: {error}", { error: error.message }) };
   }
   return { ok: true };
+}
+
+export type EmailState = { error?: string; sentTo?: string };
+
+/** Chiede il cambio email: resta valida quella attuale finché non si apre il link inviato alla nuova. */
+export async function changeEmail(_: EmailState, formData: FormData): Promise<EmailState> {
+  const t = await getT();
+  const email = String(formData.get("email") ?? "").trim().toLowerCase();
+  if (!isEmail(email)) return { error: t("Email non valida.") };
+  const supabase = await createClient();
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+  if (!user) return { error: t("Sessione scaduta, accedi di nuovo") };
+  if (user.email?.toLowerCase() === email) return { error: t("È già la tua email attuale.") };
+  const { error } = await supabase.auth.updateUser({ email });
+  return error ? { error: authError(error, t) } : { sentTo: email };
 }

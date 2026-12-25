@@ -78,7 +78,7 @@ export default function LoginPage() {
         <button className="btn w-full" disabled={pending}>
           {t(pending ? "Attendi…" : mode === "login" ? "Accedi" : "Crea account")}
         </button>
-        {mode === "login" && (
+        {(mode === "login" || state.error) && (
           <Link href="/password-dimenticata" className="block text-center text-sm text-brand-800 underline">
             {t("Password dimenticata?")}
           </Link>
