@@ -92,6 +92,10 @@ async function Content({ searchParams }: Pick<PageProps<"/preparazione">, "searc
         ))}
       </div>
 
+      <Link href={`/preparazione/riepilogo?mese=${day.slice(0, 7)}`} className="btn-secondary w-full">
+        📊 {t("Riepilogo del mese")}
+      </Link>
+
       <MarkForm key={`${day}${slot}`} day={day} slot={slot} athletes={athletes} types={typeNames} />
 
       <section className="card">

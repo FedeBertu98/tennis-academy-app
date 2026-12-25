@@ -113,7 +113,9 @@ l'amministratore vede la lista dei disponibili e (dal passo 2) compone e pubblic
 - L'elenco dei tipi si modifica dalla stessa pagina; togliere un tipo non cambia gli allenamenti già registrati.
 - Vedono e modificano il registro i preparatori e gli admin; atleti e allenatori no. Dei profili degli atleti il
   preparatore vede solo il nome.
-- Serve la migration 14.
+- **Riepilogo del mese** (stesse persone): presenze per tipo di allenamento e, per ogni atleta, quante volte è venuto,
+  che tipi ha svolto e l'elenco degli allenamenti. Mattina e pomeriggio dello stesso giorno contano come due presenze.
+- Servono le migration 14 e 15.
 
 ## Comunicazioni
 
