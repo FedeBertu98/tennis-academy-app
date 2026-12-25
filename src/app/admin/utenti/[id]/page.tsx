@@ -8,6 +8,7 @@ import { createClient } from "@/lib/supabase/server";
 import { ROLE_LABEL, type Profile, type Role } from "@/lib/types";
 import { ProfileForm } from "@/app/profilo/profile-form";
 import { adminDeleteUser, adminUpdateProfile, changeRole, setUserActive } from "../actions";
+import { fullProfiles } from "@/lib/full-profiles";
 import { inactiveIds } from "@/lib/inactive";
 import { SetPasswordForm } from "../admin-forms";
 import { ConfirmButton } from "@/components/confirm-button";
@@ -28,11 +29,9 @@ async function Content({ params }: Pick<PageProps<"/admin/utenti/[id]">, "params
   const t = await getT();
   const { id } = await params;
   const supabase = await createClient();
-  const { data: u } = await supabase
-    .from("profiles")
-    .select("id, role, first_name, last_name, email, phone, birth_date, ranking_type, ranking_value, sex")
-    .eq("id", id)
-    .maybeSingle<Profile>();
+  const { data: u } = await fullProfiles(supabase, (profiles) =>
+    profiles.select("id, role, first_name, last_name, email, phone, birth_date, ranking_type, ranking_value, sex").eq("id", id).maybeSingle<Profile>(),
+  );
   if (!u) notFound();
   const inactive = (await inactiveIds(supabase)).has(u.id);
 

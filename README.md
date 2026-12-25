@@ -151,6 +151,14 @@ l'amministratore vede la lista dei disponibili e (dal passo 2) compone e pubblic
   poi presentato in campo. Un giorno conta come allenamento se c'è almeno un atleta disponibile o in orario.
 - I calcoli sono nelle funzioni `attendance_stats` e `athlete_attendance` (migration 11), riservate agli admin.
 
+## Privacy
+
+- Email, telefono e data di nascita li leggono solo l'interessato e gli admin, anche a livello di database: la tabella
+  `profiles` non li restituisce e l'app usa la funzione `full_profiles` (`src/lib/full-profiles.ts`).
+- Eliminando un utente il suo nome sparisce anche dagli orari già pubblicati.
+- Serve la migration 16, da eseguire dopo aver messo online la versione dell'app che la usa. Non rieseguire poi
+  `schema.sql` o `fix-01-permessi.sql`: riaprirebbero la lettura dei contatti.
+
 ## Aggiornare il database
 
 Su un'installazione esistente esegui nel SQL Editor, in ordine, i file in `supabase/migrations/`

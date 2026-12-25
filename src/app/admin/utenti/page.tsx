@@ -6,6 +6,7 @@ import type { Key } from "@/lib/i18n";
 import { getT } from "@/lib/i18n/server";
 import { createClient } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
+import { fullProfiles } from "@/lib/full-profiles";
 import { inactiveIds } from "@/lib/inactive";
 import { rankingLabel } from "@/lib/ranking";
 import type { Profile, Role } from "@/lib/types";
@@ -32,11 +33,9 @@ async function Content() {
   await requireRole("admin");
   const t = await getT();
   const supabase = await createClient();
-  const { data } = await supabase
-    .from("profiles")
-    .select("id, role, first_name, last_name, email, phone, birth_date, ranking_type, ranking_value, sex")
-    .order("last_name")
-    .returns<Profile[]>();
+  const { data } = await fullProfiles(supabase, (profiles) =>
+    profiles.select("id, role, first_name, last_name, email, phone, birth_date, ranking_type, ranking_value, sex").order("last_name").returns<Profile[]>(),
+  );
   const users = data ?? [];
   // chi ha attivato le notifiche (lettura con chiave di servizio: ognuno vede solo le proprie)
   const admin = createAdminClient();
