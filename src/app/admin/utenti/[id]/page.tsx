@@ -30,7 +30,7 @@ async function Content({ params }: Pick<PageProps<"/admin/utenti/[id]">, "params
   const { id } = await params;
   const supabase = await createClient();
   const { data: u } = await fullProfiles(supabase, (profiles) =>
-    profiles.select("id, role, first_name, last_name, email, phone, birth_date, ranking_type, ranking_value, sex").eq("id", id).maybeSingle<Profile>(),
+    profiles.select("id, role, first_name, last_name, email, phone, birth_date, ranking_fitp, ranking_int, sex").eq("id", id).maybeSingle<Profile>(),
   );
   if (!u) notFound();
   const inactive = (await inactiveIds(supabase)).has(u.id);

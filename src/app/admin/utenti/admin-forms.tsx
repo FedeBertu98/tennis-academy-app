@@ -2,9 +2,9 @@
 
 import { useActionState, useState } from "react";
 import { adminCreateUser, adminSetEmail, adminSetPassword, type AdminState } from "./actions";
-import { FITP_RANKINGS } from "@/lib/ranking";
-import { ROLE_LABEL, SEX_LABEL, type RankingType, type Role } from "@/lib/types";
+import { ROLE_LABEL, SEX_LABEL, type Role } from "@/lib/types";
 import { useT } from "@/components/lang";
+import { RankingFields } from "@/components/ranking-fields";
 
 function randomPassword() {
   const chars = "abcdefghjkmnpqrstuvwxyz23456789";
@@ -21,7 +21,6 @@ function Feedback({ state }: { state: AdminState }) {
 export function CreateUserForm() {
   const t = useT();
   const [state, action, pending] = useActionState<AdminState, FormData>(adminCreateUser, {});
-  const [type, setType] = useState<RankingType>("nc");
   const [pwd, setPwd] = useState(randomPassword);
 
   return (
@@ -69,31 +68,7 @@ export function CreateUserForm() {
           <label className="label" htmlFor="phone">{t("Telefono (facoltativo)")}</label>
           <input id="phone" name="phone" type="tel" className="input" />
         </div>
-        <div>
-          <label className="label" htmlFor="ranking_type">{t("Classifica")}</label>
-          <select id="ranking_type" name="ranking_type" className="input" value={type} onChange={(e) => setType(e.target.value as RankingType)}>
-            <option value="nc">{t("Non classificato")}</option>
-            <option value="fitp">FITP</option>
-            <option value="internazionale">{t("Internazionale")}</option>
-          </select>
-        </div>
-        <div>
-          {type === "fitp" && (
-            <>
-              <label className="label" htmlFor="ranking_fitp">{t("Classifica FITP")}</label>
-              <select id="ranking_fitp" name="ranking_fitp" className="input" required defaultValue="">
-                <option value="" disabled>{t("Scegli…")}</option>
-                {FITP_RANKINGS.map((r) => <option key={r} value={r}>{r}</option>)}
-              </select>
-            </>
-          )}
-          {type === "internazionale" && (
-            <>
-              <label className="label" htmlFor="ranking_int">{t("Classifica internazionale")}</label>
-              <input id="ranking_int" name="ranking_int" className="input" placeholder={t("es. ATP 450")} required />
-            </>
-          )}
-        </div>
+        <RankingFields />
       </div>
       <Feedback state={state} />
       <button className="btn" disabled={pending}>{t(pending ? "Creazione…" : "Crea account")}</button>

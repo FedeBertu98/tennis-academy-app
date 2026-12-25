@@ -51,8 +51,8 @@ async function Content({ searchParams }: Pick<PageProps<"/admin/statistiche">, "
     supabase.rpc("attendance_stats", { d_from: period.from, d_to: period.to }),
     supabase
       .from("profiles")
-      .select("id, first_name, last_name, ranking_type, ranking_value")
-      .returns<Pick<Profile, "id" | "first_name" | "last_name" | "ranking_type" | "ranking_value">[]>(),
+      .select("id, first_name, last_name, ranking_fitp, ranking_int")
+      .returns<Pick<Profile, "id" | "first_name" | "last_name" | "ranking_fitp" | "ranking_int">[]>(),
     inactiveIds(supabase),
   ]);
   const picker = <PeriodPicker period={period} path="/admin/statistiche" today={todayISO()} t={t} />;
@@ -69,7 +69,7 @@ async function Content({ searchParams }: Pick<PageProps<"/admin/statistiche">, "
       return {
         id: a.id,
         name: p ? `${p.last_name} ${p.first_name}`.trim() : "",
-        ranking: p ? rankingLabel(p.ranking_type, p.ranking_value) : "",
+        ranking: p ? rankingLabel(p) : "",
         inactive: off.has(a.id),
         days: a.days,
         offered: a.offered,

@@ -32,7 +32,7 @@ async function Content() {
   await requireRole("admin");
   const supabase = await createClient();
   const { data } = await fullProfiles(supabase, (profiles) =>
-    profiles.select("id, role, first_name, last_name, email, phone, birth_date, ranking_type, ranking_value, sex").returns<Profile[]>(),
+    profiles.select("id, role, first_name, last_name, email, phone, birth_date, ranking_fitp, ranking_int, sex").returns<Profile[]>(),
   );
   const users = data ?? [];
   // chi ha attivato le notifiche (lettura con chiave di servizio: ognuno vede solo le proprie)
@@ -47,7 +47,7 @@ async function Content() {
       name: `${u.last_name} ${u.first_name}`.trim(),
       email: u.email,
       phone: u.phone,
-      ranking: rankingLabel(u.ranking_type, u.ranking_value),
+      ranking: rankingLabel(u),
       sex: u.sex,
       inactive: off.has(u.id),
       push: withPush && withPush.has(u.id),

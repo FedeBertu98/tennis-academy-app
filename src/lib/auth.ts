@@ -13,7 +13,7 @@ export async function getCurrentProfile(): Promise<Profile> {
   if (!user) redirect("/login");
 
   const { data: profile } = await fullProfiles(supabase, (profiles) =>
-    profiles.select("id, role, first_name, last_name, email, phone, birth_date, ranking_type, ranking_value, sex").eq("id", user.id).single<Profile>(),
+    profiles.select("id, role, first_name, last_name, email, phone, birth_date, ranking_fitp, ranking_int, sex").eq("id", user.id).single<Profile>(),
   );
   if (!profile) redirect("/login");
   return profile;
@@ -30,7 +30,6 @@ export function isProfileComplete(p: Profile) {
   return Boolean(
     p.first_name &&
       p.last_name &&
-      (p.role !== "athlete" || (p.birth_date && p.sex)) &&
-      (p.ranking_type === "nc" || p.ranking_value),
+      (p.role !== "athlete" || (p.birth_date && p.sex)),
   );
 }

@@ -1,7 +1,6 @@
 import type { Key, Translate } from "./i18n";
 
 export type Role = "athlete" | "coach" | "trainer" | "admin";
-export type RankingType = "fitp" | "internazionale" | "nc";
 export type Slot = "mattina" | "pomeriggio";
 
 export const SLOTS: Slot[] = ["mattina", "pomeriggio"];
@@ -14,8 +13,8 @@ export type Profile = {
   email: string | null;
   phone: string | null;
   birth_date: string | null;
-  ranking_type: RankingType;
-  ranking_value: string | null;
+  ranking_fitp: string | null; // es. "2.4"
+  ranking_int: string | null; // es. "ATP 350"
   sex: Sex | null;
 };
 

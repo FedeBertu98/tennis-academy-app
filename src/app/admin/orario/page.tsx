@@ -19,7 +19,7 @@ export default function OrarioAdminPage({ searchParams }: PageProps<"/admin/orar
   );
 }
 
-type AthleteRow = Pick<Profile, "id" | "first_name" | "last_name" | "ranking_type" | "ranking_value" | "sex">;
+type AthleteRow = Pick<Profile, "id" | "first_name" | "last_name" | "ranking_fitp" | "ranking_int" | "sex">;
 
 async function Content({ searchParams }: Pick<PageProps<"/admin/orario">, "searchParams">) {
   await requireRole("admin");
@@ -40,7 +40,7 @@ async function Content({ searchParams }: Pick<PageProps<"/admin/orario">, "searc
       .eq("day", day),
     supabase
       .from("profiles")
-      .select("id, first_name, last_name, ranking_type, ranking_value, sex")
+      .select("id, first_name, last_name, ranking_fitp, ranking_int, sex")
       .eq("role", "athlete")
       .order("last_name")
       .returns<AthleteRow[]>(),
@@ -73,7 +73,7 @@ async function Content({ searchParams }: Pick<PageProps<"/admin/orario">, "searc
   const athletes: PoolAthlete[] = (athletesRes.data ?? []).map((a) => ({
     id: a.id,
     name: `${a.last_name} ${a.first_name}`.trim(),
-    ranking: rankingLabel(a.ranking_type, a.ranking_value),
+    ranking: rankingLabel(a),
     sex: a.sex,
     sortKey: rankingSortKey(a),
     slots: {},

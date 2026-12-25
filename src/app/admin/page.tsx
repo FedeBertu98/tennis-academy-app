@@ -9,7 +9,7 @@ import { createClient } from "@/lib/supabase/server";
 import { addDays, formatDay, formatDeadline, isISODate, toRomeLocal, todayISO } from "@/lib/dates";
 import {
   RANKING_GROUPS,
-  rankingGroup,
+  inRankingGroup,
   rankingLabel,
   rankingSortKey,
   type RankingGroup,
@@ -34,7 +34,7 @@ import { ChangeRequests } from "./change-requests";
 import { LateRequests } from "./late-requests";
 import { AdminAvailabilityForm, EditAvailability } from "./availability-form";
 
-type Athlete = Pick<Profile, "id" | "first_name" | "last_name" | "ranking_type" | "ranking_value" | "sex">;
+type Athlete = Pick<Profile, "id" | "first_name" | "last_name" | "ranking_fitp" | "ranking_int" | "sex">;
 type Row = Preferences & { slot: Slot; profiles: Athlete };
 
 export default function AdminPage({ searchParams }: PageProps<"/admin">) {
@@ -62,7 +62,7 @@ async function Content({ searchParams }: Pick<PageProps<"/admin">, "searchParams
     supabase
       .from("availability")
       .select(
-        "slot, surface, time_pref, time_from, time_to, note, profiles!inner(id, first_name, last_name, ranking_type, ranking_value, sex)",
+        "slot, surface, time_pref, time_from, time_to, note, profiles!inner(id, first_name, last_name, ranking_fitp, ranking_int, sex)",
       )
       .eq("day", day)
       .returns<Row[]>(),
@@ -70,7 +70,7 @@ async function Content({ searchParams }: Pick<PageProps<"/admin">, "searchParams
     isAdmin
       ? supabase
           .from("profiles")
-          .select("id, first_name, last_name, ranking_type, ranking_value, sex")
+          .select("id, first_name, last_name, ranking_fitp, ranking_int, sex")
           .eq("role", "athlete")
           .order("last_name")
           .returns<Athlete[]>()
@@ -78,7 +78,7 @@ async function Content({ searchParams }: Pick<PageProps<"/admin">, "searchParams
     // tutte quelle del giorno aperto + quelle in attesa da oggi in poi
     supabase
       .from("late_requests")
-      .select("id, athlete_id, day, slot, message, status, profiles(id, first_name, last_name, ranking_type, ranking_value, sex)")
+      .select("id, athlete_id, day, slot, message, status, profiles(id, first_name, last_name, ranking_fitp, ranking_int, sex)")
       .or(`day.eq.${day},and(status.eq.pending,day.gte.${todayISO()})`)
       .order("day")
       .order("created_at")
@@ -123,7 +123,7 @@ async function Content({ searchParams }: Pick<PageProps<"/admin">, "searchParams
     .map(({ profiles: p, ...r }) => ({
       ...r,
       name: `${p.last_name} ${p.first_name}`,
-      ranking: `${p.sex ? `${p.sex} · ` : ""}${rankingLabel(p.ranking_type, p.ranking_value)}`,
+      ranking: `${p.sex ? `${p.sex} · ` : ""}${rankingLabel(p)}`,
     }));
 
   const off = await inactiveIds(supabase);
@@ -133,7 +133,7 @@ async function Content({ searchParams }: Pick<PageProps<"/admin">, "searchParams
   const daySlots = deadline?.slots ?? [];
   const allRows = data ?? [];
   const rows = allRows.filter(
-    (r) => (!level || rankingGroup(r.profiles) === level) && (!sex || r.profiles.sex === sex),
+    (r) => (!level || inRankingGroup(r.profiles, level)) && (!sex || r.profiles.sex === sex),
   );
   const bySlot = Object.fromEntries(
     SLOTS.map((s) => [
@@ -314,7 +314,7 @@ async function Content({ searchParams }: Pick<PageProps<"/admin">, "searchParams
                           <span className="flex shrink-0 items-center gap-2">
                             <span className="rounded bg-stone-100 px-2 py-0.5 text-xs text-stone-700">
                               {p.sex ? `${p.sex} · ` : ""}
-                              {rankingLabel(p.ranking_type, p.ranking_value)}
+                              {rankingLabel(p)}
                             </span>
                             {isAdmin && (
                               <form action={adminRemoveAvailability}>
@@ -362,7 +362,7 @@ async function Content({ searchParams }: Pick<PageProps<"/admin">, "searchParams
                     slot={slot}
                     athletes={addable.map((a) => ({
                       id: a.id,
-                      label: `${a.last_name} ${a.first_name} (${a.sex ? `${a.sex} · ` : ""}${rankingLabel(a.ranking_type, a.ranking_value)})`,
+                      label: `${a.last_name} ${a.first_name} (${a.sex ? `${a.sex} · ` : ""}${rankingLabel(a)})`,
                     }))}
                   />
                 </div>

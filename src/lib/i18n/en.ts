@@ -70,20 +70,14 @@ export const en = {
   Indifferente: "No preference",
   "Terra rossa": "Clay",
   Cemento: "Hard",
-  Classifica: "Ranking",
-  "Classifica FITP": "FITP ranking",
-  "Classifica internazionale": "International ranking",
-  FITP: "FITP",
-  Internazionale: "International",
+  "Classifica italiana (FITP)": "Italian ranking (FITP)",
+  "Classifica internazionale (facoltativa)": "International ranking (optional)",
   Internazionali: "International",
   "Non classificato": "Unranked",
   "1ª e 2ª cat.": "Cat. 1 and 2",
   "3ª cat.": "Cat. 3",
   "4ª cat.": "Cat. 4",
   NC: "NC",
-  "Scegli…": "Choose…",
-  "Scegli la classifica FITP": "Choose your FITP ranking",
-  "es. ATP 450": "e.g. ATP 450",
   "es. ATP 450, WTA 300, ITF Junior 120": "e.g. ATP 450, WTA 300, ITF Junior 120",
 
   // Esigenze di orario
@@ -188,10 +182,7 @@ export const en = {
   "Nome e cognome sono obbligatori.": "First and last name are required.",
   "Inserisci la data di nascita.": "Enter your date of birth.",
   "Indica il sesso (serve per i livelli di gioco).": "Select your sex (needed for playing levels).",
-  "Tipo di classifica non valido.": "Invalid ranking type.",
   "Scegli la classifica FITP.": "Choose the FITP ranking.",
-  "Scrivi la classifica internazionale (es. ATP 450, WTA 300, ITF Junior 120).":
-    "Enter the international ranking (e.g. ATP 450, WTA 300, ITF Junior 120).",
 
   // Errori generali
   "Dati non validi": "Invalid data",
