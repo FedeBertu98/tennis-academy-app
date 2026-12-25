@@ -16,6 +16,7 @@ async function HomeRedirect(): Promise<React.ReactNode> {
   if (!isProfileComplete(profile)) redirect("/profilo?benvenuto=1");
   if (profile.role === "admin") redirect("/admin");
   if (profile.role === "athlete") redirect("/presenze");
+  if (profile.role === "trainer") redirect("/preparazione");
   redirect("/orario");
   return null;
 }

@@ -108,7 +108,7 @@ async function Content({ searchParams }: Pick<PageProps<"/orario">, "searchParam
             <PrintButton day={day} />
           </div>
 
-          {me.role !== "admin" && (
+          {(me.role === "athlete" || me.role === "coach") && (
             <section className="card border-brand-300 bg-brand-50 print:hidden">
               <h2 className="mb-2 font-semibold">{t("I miei allenamenti")}</h2>
               {mine.length === 0 ? (

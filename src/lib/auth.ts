@@ -33,8 +33,7 @@ export function isProfileComplete(p: Profile) {
   return Boolean(
     p.first_name &&
       p.last_name &&
-      p.birth_date &&
-      (p.role !== "athlete" || p.sex) &&
+      (p.role !== "athlete" || (p.birth_date && p.sex)) &&
       (p.ranking_type === "nc" || p.ranking_value),
   );
 }

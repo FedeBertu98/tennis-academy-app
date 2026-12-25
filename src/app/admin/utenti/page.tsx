@@ -46,6 +46,7 @@ async function Content() {
   const groups: { role: Role; title: Key }[] = [
     { role: "athlete", title: "Atleti" },
     { role: "coach", title: "Allenatori" },
+    { role: "trainer", title: "Preparatori fisici" },
     { role: "admin", title: "Amministratori" },
   ];
 

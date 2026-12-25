@@ -7,7 +7,7 @@ import { createClient } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { requireRole } from "@/lib/auth";
 import { parseProfileForm } from "@/lib/profile-form";
-import type { Role } from "@/lib/types";
+import { ROLE_LABEL, type Role } from "@/lib/types";
 
 const NO_KEY =
   "Manca la chiave segreta di Supabase (SUPABASE_SECRET_KEY) su Vercel: senza, non posso creare o eliminare account né impostare password.";
@@ -15,7 +15,7 @@ const NO_KEY =
 export async function changeRole(formData: FormData) {
   const id = String(formData.get("id") ?? "");
   const role = String(formData.get("role") ?? "") as Role;
-  if (!["athlete", "coach", "admin"].includes(role)) return;
+  if (!Object.hasOwn(ROLE_LABEL, role)) return;
   const supabase = await createClient();
   // La funzione nel database controlla che chi chiama sia admin
   await supabase.rpc("set_user_role", { target: id, new_role: role });
@@ -52,7 +52,7 @@ export async function adminCreateUser(_: AdminState, formData: FormData): Promis
   const role = String(formData.get("role") ?? "athlete") as Role;
   if (!/^\S+@\S+\.\S+$/.test(email)) return { error: t("Email non valida.") };
   if (password.length < 8) return { error: t("La password temporanea deve avere almeno 8 caratteri.") };
-  if (!["athlete", "coach", "admin"].includes(role)) return { error: t("Ruolo non valido.") };
+  if (!Object.hasOwn(ROLE_LABEL, role)) return { error: t("Ruolo non valido.") };
   const parsed = parseProfileForm(formData, false);
   if ("error" in parsed) return { error: t(parsed.error) };
 
