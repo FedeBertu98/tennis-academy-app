@@ -1,6 +1,7 @@
 import { Suspense } from "react";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { getCurrentProfile } from "@/lib/auth";
+import type { Profile } from "@/lib/types";
 import { AUDIENCE_LABEL, BUCKET, fileSize, isPreviewable, type Announcement, type Person } from "@/lib/announcements";
 import { ConfirmButton } from "@/components/confirm-button";
 import { Loading, T } from "@/components/lang";
@@ -8,6 +9,7 @@ import { PushToggle } from "@/components/push-toggle";
 import { formatDeadline } from "@/lib/dates";
 import { translator } from "@/lib/i18n";
 import { getLang } from "@/lib/i18n/server";
+import { fullProfiles } from "@/lib/full-profiles";
 import { inactiveIds } from "@/lib/inactive";
 import { createClient } from "@/lib/supabase/server";
 import { deleteAnnouncement } from "./actions";
@@ -131,7 +133,13 @@ async function Content() {
 /** Utenti attivi tra cui l'admin può scegliere i destinatari (escluso lui). */
 async function selectablePeople(supabase: SupabaseClient, me: string): Promise<Person[]> {
   const [{ data }, off] = await Promise.all([
-    supabase.from("profiles").select("id, first_name, last_name, email, role").order("last_name").order("first_name"),
+    fullProfiles(supabase, (profiles) =>
+      profiles
+        .select("id, first_name, last_name, email, role")
+        .order("last_name")
+        .order("first_name")
+        .returns<Pick<Profile, "id" | "first_name" | "last_name" | "email" | "role">[]>(),
+    ),
     inactiveIds(supabase),
   ]);
   return (data ?? [])

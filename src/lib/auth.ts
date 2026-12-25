@@ -1,5 +1,6 @@
 import "server-only";
 import { redirect } from "next/navigation";
+import { fullProfiles } from "./full-profiles";
 import { createClient } from "./supabase/server";
 import type { Profile, Role } from "./types";
 
@@ -11,13 +12,9 @@ export async function getCurrentProfile(): Promise<Profile> {
   } = await supabase.auth.getUser();
   if (!user) redirect("/login");
 
-  const { data: profile } = await supabase
-    .from("profiles")
-    .select(
-      "id, role, first_name, last_name, email, phone, birth_date, ranking_type, ranking_value, sex",
-    )
-    .eq("id", user.id)
-    .single<Profile>();
+  const { data: profile } = await fullProfiles(supabase, (profiles) =>
+    profiles.select("id, role, first_name, last_name, email, phone, birth_date, ranking_type, ranking_value, sex").eq("id", user.id).single<Profile>(),
+  );
   if (!profile) redirect("/login");
   return profile;
 }
