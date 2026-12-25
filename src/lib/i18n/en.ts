@@ -375,6 +375,11 @@ export const en = {
   "Pubblica orario": "Publish schedule",
   "Pubblica aggiornamento": "Publish update",
   "Vedi / stampa": "View / print",
+  "Elimina orario": "Delete schedule",
+  "Orario eliminato": "Schedule deleted",
+  "Eliminare definitivamente l'orario di {day}? Nessuno lo vedrà più e i suoi allenamenti usciranno dalle statistiche. Le presenze segnate dagli atleti restano.":
+    "Permanently delete the schedule for {day}? Nobody will see it any more and its training sessions will drop out of the statistics. The attendance marked by athletes is kept.",
+  "Si può eliminare solo l'orario di una giornata passata": "Only the schedule of a past day can be deleted",
   "Ritirare l'orario pubblicato? Atleti e allenatori non lo vedranno più.": "Withdraw the published schedule? Athletes and coaches will no longer see it.",
   "1 richiesta degli atleti in attesa di risposta": "1 athlete request waiting for an answer",
   "{n} richieste degli atleti in attesa di risposta": "{n} athlete requests waiting for an answer",

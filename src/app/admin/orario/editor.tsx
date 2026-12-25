@@ -14,6 +14,7 @@ import {
   createSession,
   createStandardGrid,
   deleteEmptySessions,
+  deletePastSchedule,
   deleteSession,
   publishDay,
   setAthleteNote,
@@ -175,6 +176,25 @@ export function Editor({
               {t("Ritira")}
             </button>
           </>
+        )}
+        {readOnly && (publishedAt || sessions.length > 0) && (
+          <button
+            className="text-xs text-red-700 underline"
+            disabled={pending}
+            onClick={() => {
+              if (
+                confirm(
+                  t(
+                    "Eliminare definitivamente l'orario di {day}? Nessuno lo vedrà più e i suoi allenamenti usciranno dalle statistiche. Le presenze segnate dagli atleti restano.",
+                    { day: formatDay(day, lang) },
+                  ),
+                )
+              )
+                run(() => deletePastSchedule(day), t("Orario eliminato"));
+            }}
+          >
+            {t("Elimina orario")}
+          </button>
         )}
       </div>
 

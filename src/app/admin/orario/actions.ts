@@ -211,3 +211,25 @@ export async function unpublishDay(day: string): Promise<Result> {
   revalidatePath("/orario");
   return done();
 }
+
+/**
+ * Elimina del tutto l'orario di un giorno passato: versione pubblicata e sessioni.
+ * Disponibilità, assenze e richieste degli atleti restano.
+ */
+export async function deletePastSchedule(day: string): Promise<Result> {
+  const t = await getT();
+  if (!isISODate(day)) return { error: t("Data non valida") };
+  if (!isPastDay(day)) return { error: t("Si può eliminare solo l'orario di una giornata passata") };
+  const supabase = await createClient();
+  // prima il ritiro: controlla che sia un admin e, se il passo dopo fallisce, si può riprovare
+  const { error } = await supabase.rpc("unpublish_day", { d: day });
+  if (error) return { error: translateKnown(t, error.message) };
+  revalidatePath("/orario");
+  revalidatePath("/admin/statistiche", "layout");
+  const { error: e } = await supabase.from("sessions").delete().eq("day", day);
+  if (e) {
+    revalidatePath("/admin/orario");
+    return { error: t("Eliminazione non riuscita") };
+  }
+  return done();
+}
