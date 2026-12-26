@@ -171,6 +171,36 @@ export const en = {
   "La nuova password deve essere diversa da quella attuale.": "The new password must be different from the current one.",
   "Cambio password non riuscito: {error}": "Could not change the password: {error}",
 
+  // Registrazione di allenatori e preparatori, da approvare
+  "Mi registro come": "I'm signing up as",
+  "Un amministratore dovrà approvare la richiesta prima che tu possa usare l'app.": "An administrator has to approve your request before you can use the app.",
+  "Ti abbiamo inviato un'email: tocca il link per confermare l'account. Poi un amministratore dovrà approvare la richiesta.":
+    "We've sent you an email: tap the link to confirm your account. An administrator will then have to approve your request.",
+  "In attesa di approvazione": "Awaiting approval",
+  Richiesta: "Request",
+  "Richiesta in attesa": "Request pending",
+  "Ciao {name}, la tua registrazione è arrivata.": "Hi {name}, we've received your registration.",
+  "Ruolo richiesto": "Requested role",
+  "Un amministratore deve approvarla: fino ad allora non puoi vedere orari e comunicazioni. Se hai scelto il ruolo sbagliato, avvisa lo staff: può correggerlo senza farti registrare di nuovo.":
+    "An administrator has to approve it: until then you can't see schedules or announcements. If you chose the wrong role, tell the staff: they can correct it without you signing up again.",
+  "Controlla di nuovo": "Check again",
+  "Ricevi una notifica quando la richiesta viene approvata": "Get a notification when your request is approved",
+  "Nuova richiesta di registrazione": "New registration request",
+  "{name} chiede di registrarsi come: {role}.": "{name} is asking to register as: {role}.",
+  "Registrazione approvata": "Registration approved",
+  "Ora puoi usare l'app. Il tuo ruolo: {role}.": "You can now use the app. Your role: {role}.",
+  "Richieste di registrazione": "Registration requests",
+  "{n} da approvare": "{n} to approve",
+  "Non ha ancora confermato l'email: potrai approvare quando l'avrà fatto.": "Email not confirmed yet: you can approve once it is.",
+  Approva: "Approve",
+  "Approva con questo ruolo": "Approve with this role",
+  "In attesa di approvazione. Ruolo richiesto: {role}": "Awaiting approval. Requested role: {role}",
+  "Rifiutare la richiesta di {name}? L'account viene eliminato; la persona potrà registrarsi di nuovo.":
+    "Decline {name}'s request? The account is deleted; they can sign up again.",
+  "Questa richiesta ha già avuto una risposta.": "This request has already been answered.",
+  "{name} approvato. Ruolo: {role}": "{name} approved. Role: {role}",
+  "Richiesta di {name} rifiutata": "{name}'s request declined",
+
   // Profilo
   "Il tuo profilo": "Your profile",
   "Vale per l'app e per le notifiche che ricevi.": "Used for the app and for the notifications you receive.",

@@ -3,9 +3,10 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { requireRole } from "@/lib/auth";
 import { Loading, T } from "@/components/lang";
+import { requestedRole } from "@/lib/staff-requests";
 import { getT } from "@/lib/i18n/server";
 import { createClient } from "@/lib/supabase/server";
-import { ROLE_LABEL, type Profile, type Role } from "@/lib/types";
+import { ASSIGNABLE_ROLES, ROLE_LABEL, type Profile } from "@/lib/types";
 import { ProfileForm } from "@/app/profilo/profile-form";
 import { adminDeleteUser, adminUpdateProfile, changeRole, setUserActive } from "../actions";
 import { fullProfiles } from "@/lib/full-profiles";
@@ -33,6 +34,8 @@ async function Content({ params }: Pick<PageProps<"/admin/utenti/[id]">, "params
     profiles.select("id, role, first_name, last_name, email, phone, birth_date, ranking_fitp, ranking_int, sex").eq("id", id).maybeSingle<Profile>(),
   );
   if (!u) notFound();
+  // chi aspetta l'approvazione trova già proposto il ruolo che ha chiesto
+  const requested = u.role === "pending" ? await requestedRole(supabase, u.id) : null;
   const inactive = (await inactiveIds(supabase)).has(u.id);
 
   return (
@@ -66,12 +69,15 @@ async function Content({ params }: Pick<PageProps<"/admin/utenti/[id]">, "params
         <form action={changeRole} className="card flex flex-wrap items-center gap-2 text-sm">
           <input type="hidden" name="id" value={u.id} />
           <span className="font-semibold">{t("Ruolo")}</span>
-          <select name="role" defaultValue={u.role} className="input w-auto py-1">
-            {(Object.keys(ROLE_LABEL) as Role[]).map((r) => (
+          <select key={u.role} name="role" defaultValue={requested ?? u.role} className="input w-auto py-1">
+            {ASSIGNABLE_ROLES.map((r) => (
               <option key={r} value={r}>{t(ROLE_LABEL[r])}</option>
             ))}
           </select>
-          <button className="btn-secondary py-1">{t("Salva ruolo")}</button>
+          <button className="btn-secondary py-1">{t(u.role === "pending" ? "Approva con questo ruolo" : "Salva ruolo")}</button>
+          {requested && (
+            <p className="w-full text-stone-600">{t("In attesa di approvazione. Ruolo richiesto: {role}", { role: t(ROLE_LABEL[requested]) })}</p>
+          )}
         </form>
       )}
 

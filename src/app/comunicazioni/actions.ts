@@ -94,7 +94,7 @@ export async function saveAnnouncement(input: AnnouncementInput): Promise<{ erro
   const ids = (people ?? [])
     .filter(
       (p) =>
-        audience === "all" ||
+        (audience === "all" && p.role !== "pending") ||
         (audience === "athletes" && p.role === "athlete") ||
         (audience === "coaches" && p.role === "coach") ||
         (audience === "users" && recipients.includes(p.id)),

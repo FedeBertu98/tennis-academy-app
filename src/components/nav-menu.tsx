@@ -17,12 +17,12 @@ function isActive(pathname: string, href: string, all: NavLink[]) {
 
 export function NavMenu({
   links,
-  unread,
+  badges,
   signOut,
 }: {
   links: NavLink[];
-  /** comunicazioni non ancora lette */
-  unread: number;
+  /** numero da mostrare accanto a una voce: comunicazioni non lette, registrazioni da approvare */
+  badges: Record<string, number>;
   signOut: () => Promise<void>;
 }) {
   const t = useT();
@@ -45,7 +45,7 @@ export function NavMenu({
             }
           >
             {t(l.label)}
-            {l.href === "/comunicazioni" && <Unread n={unread} />}
+            <Badge href={l.href} n={badges[l.href]} />
           </Link>
         ))}
         <form action={signOut}>
@@ -65,7 +65,7 @@ export function NavMenu({
           className="flex items-center gap-2 rounded-md bg-brand-600 px-3 py-1.5 text-sm"
         >
           {current && <span>{t(current.label)}</span>}
-          {!open && <Unread n={unread} />}
+          {!open && links.map((l) => <Badge key={l.href} href={l.href} n={badges[l.href]} />)}
           <span className="text-lg leading-none">{open ? "✕" : "☰"}</span>
         </button>
 
@@ -90,7 +90,7 @@ export function NavMenu({
                       }`}
                     >
                       {t(l.label)}
-                      {l.href === "/comunicazioni" && <Unread n={unread} />}
+                      <Badge href={l.href} n={badges[l.href]} />
                     </Link>
                   </li>
                 ))}
@@ -110,13 +110,13 @@ export function NavMenu({
   );
 }
 
-function Unread({ n }: { n: number }) {
+function Badge({ href, n }: { href: string; n?: number }) {
   const t = useT();
   if (!n) return null;
   return (
     <span
       className="ml-1 inline-flex h-5 min-w-5 items-center justify-center rounded-full bg-gold-500 px-1 text-xs font-bold text-brand-900"
-      aria-label={t("{n} da leggere", { n })}
+      aria-label={t(href === "/comunicazioni" ? "{n} da leggere" : "{n} da approvare", { n })}
     >
       {n}
     </span>

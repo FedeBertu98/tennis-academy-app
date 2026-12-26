@@ -3,11 +3,13 @@ import Link from "next/link";
 import { requireRole } from "@/lib/auth";
 import { Loading, T } from "@/components/lang";
 import { createClient } from "@/lib/supabase/server";
+import type { SupabaseClient } from "@supabase/supabase-js";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { fullProfiles } from "@/lib/full-profiles";
 import { inactiveIds } from "@/lib/inactive";
 import { rankingLabel } from "@/lib/ranking";
-import type { Profile } from "@/lib/types";
+import { isRequestableRole, type Profile } from "@/lib/types";
+import { StaffRequests, type StaffRequest } from "./staff-requests";
 import { UsersList, type UserRow } from "./users-list";
 
 export default function UtentiPage() {
@@ -54,5 +56,33 @@ async function Content() {
     }))
     .sort((a, b) => Number(a.inactive) - Number(b.inactive) || a.name.localeCompare(b.name, "it"));
 
-  return <UsersList users={rows} />;
+  const requests = await staffRequests(users, supabase, admin);
+
+  return (
+    <>
+      <StaffRequests items={requests} />
+      <UsersList users={rows} />
+    </>
+  );
+}
+
+/** Chi si è registrato come allenatore o preparatore e aspetta una risposta, dal più vecchio. */
+async function staffRequests(users: Profile[], db: SupabaseClient, admin: SupabaseClient | null): Promise<StaffRequest[]> {
+  if (!users.some((u) => u.role === "pending")) return [];
+  const { data } = await db.from("profiles").select("id, requested_role").eq("role", "pending").order("created_at");
+  const items = await Promise.all(
+    (data ?? []).map(async ({ id, requested_role }) => {
+      const user = users.find((u) => u.id === id);
+      if (!user || !isRequestableRole(requested_role)) return null;
+      const { data: account } = admin ? await admin.auth.admin.getUserById(id) : { data: null };
+      return {
+        id: user.id,
+        name: `${user.last_name} ${user.first_name}`.trim(),
+        email: user.email,
+        role: requested_role,
+        confirmed: !account?.user || Boolean(account.user.email_confirmed_at),
+      };
+    }),
+  );
+  return items.filter((r) => r !== null);
 }

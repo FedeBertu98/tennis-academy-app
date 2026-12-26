@@ -143,7 +143,7 @@ async function selectablePeople(supabase: SupabaseClient, me: string): Promise<P
     inactiveIds(supabase),
   ]);
   return (data ?? [])
-    .filter((p) => p.id !== me && !off.has(p.id))
+    .filter((p) => p.id !== me && p.role !== "pending" && !off.has(p.id))
     .map((p) => ({ id: p.id, name: `${p.last_name} ${p.first_name}`.trim() || p.email || "?", role: p.role }));
 }
 
