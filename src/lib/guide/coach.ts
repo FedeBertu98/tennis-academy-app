@@ -1,0 +1,59 @@
+import { SECTION, absenceTooLate, forgotPassword, infoSection, installApp, noNotifications, notifications, staffAbsence, undoAbsence } from "./common";
+import type { GuideSection } from "./types";
+
+export const coachGuide: GuideSection[] = [
+  {
+    title: SECTION.start,
+    topics: [
+      installApp,
+      notifications({
+        it: `Ricevi una notifica quando:
+- esce o cambia un orario in cui sei assegnato;
+- un atleta di un tuo allenamento già pubblicato comunica un'assenza;
+- c'è una nuova comunicazione per te, se l'amministratore sceglie di avvisare.`,
+        en: `You get a notification when:
+- a schedule you are assigned to comes out or changes;
+- an athlete in one of your published sessions reports an absence;
+- there is a new announcement for you, if the administrator chooses to notify you.`,
+      }),
+    ],
+  },
+  {
+    title: { it: "Allenamenti e assenze", en: "Training and absences" },
+    topics: [
+      {
+        id: "vedere-allenamenti",
+        title: { it: "Vedere i tuoi allenamenti", en: "See your training sessions" },
+        body: {
+          it: (l) => `
+La pagina ${l("Orario")} si apre sul prossimo giorno pubblicato. Con le frecce, o toccando una data, cambi giorno.
+
+- ${l("I miei allenamenti")}, in alto, mostra per ogni sessione ora, campo, giocatori ed eventuali altri allenatori.
+- La nota accanto a un nome indica una presenza parziale, per esempio «h.10» o «30min».
+- L'etichetta ${l("assente")} indica un atleta che ha comunicato di non venire.
+- «Oggi non sei in programma» vuol dire che in quel giorno non hai allenamenti assegnati.
+- Sotto trovi l'orario completo di tutti i campi. Con **📄 PDF** lo scarichi o lo condividi.
+
+L'orario lo compone l'amministratore: dall'app non puoi modificarlo. **Può cambiare anche dopo la pubblicazione**, quindi ricontrollalo prima di andare in campo.`,
+          en: (l) => `
+The ${l("Orario")} page opens on the next published day. Use the arrows, or tap a date, to change day.
+
+- ${l("I miei allenamenti")}, at the top, shows the time, court, players and any other coaches for each session.
+- A note next to a name means partial attendance, for example “h.10” (from 10:00) or “30min”.
+- The label ${l("assente")} marks an athlete who said they are not coming.
+- “You are not on the schedule for this day” means you have no sessions assigned that day.
+- Below it you find the full schedule for all courts. Use **📄 PDF** to download or share it.
+
+The administrator builds the schedule: you can't change it in the app. **It can change even after it is published**, so check it again before going on court.`,
+        },
+      },
+      staffAbsence({
+        it: "Se eri già in un orario pubblicato, l'app ti mostra gli allenamenti da coprire. Il tuo nome resta nell'orario finché l'amministratore non ti sostituisce.",
+        en: "If you were already in a published schedule, the app shows you the sessions to cover. Your name stays in the schedule until the administrator replaces you.",
+      }),
+      undoAbsence,
+    ],
+  },
+  infoSection,
+  { title: SECTION.help, topics: [absenceTooLate, noNotifications, forgotPassword] },
+];

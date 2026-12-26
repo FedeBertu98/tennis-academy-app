@@ -1,0 +1,553 @@
+import { SECTION, account, forgotPassword, installApp, noNotifications, notifications } from "./common";
+import { fitnessTopics } from "./trainer";
+import type { GuideSection } from "./types";
+
+export const adminGuide: GuideSection[] = [
+  {
+    title: SECTION.start,
+    topics: [
+      {
+        id: "giornata-tipo",
+        title: { it: "La giornata tipo", en: "A typical day" },
+        body: {
+          it: (l) => `
+1. **Aspetta la scadenza.** Fino a quel momento gli atleti possono cambiare le presenze.
+1. **Controlla chi c'è.** In ${l("Disponibili")} rispondi alle richieste, guarda le assenze e aggiungi chi ti ha avvisato a voce.
+1. **Componi l'orario.** Crea le sessioni, assegna atleti e allenatori.
+1. **Pubblica.** Atleti e allenatori inseriti ricevono la notifica, se l'hanno attivata.
+1. **Se cambia qualcosa**, modifica l'orario e tocca ${l("Pubblica aggiornamento")}. Finché non lo fai, gli altri vedono la versione precedente.
+
+Comporre l'orario è più comodo dal computer; il resto si fa bene anche dal telefono.`,
+          en: (l) => `
+1. **Wait for the deadline.** Until then, athletes can change their attendance.
+1. **Check who is coming.** In ${l("Disponibili")}, answer requests, look at absences and add anyone who told you in person.
+1. **Build the schedule.** Create the sessions, assign athletes and coaches.
+1. **Publish.** The athletes and coaches in it get a notification, if they turned it on.
+1. **If something changes**, edit the schedule and tap ${l("Pubblica aggiornamento")}. Until you do, everyone else sees the previous version.
+
+Building the schedule is easier on a computer; everything else works well on a phone.`,
+        },
+      },
+      installApp,
+      notifications({
+        it: `Ricevi una notifica quando arriva:
+- una richiesta in ritardo o di cambio;
+- un'assenza di un atleta, di un allenatore o di un preparatore;
+- una registrazione da approvare.`,
+        en: `You get a notification when there is:
+- a late request or a change request;
+- an absence of an athlete, a coach or a fitness trainer;
+- a registration to approve.`,
+      }),
+      {
+        id: "pagine-per-ruolo",
+        title: { it: "Che cosa vede ogni ruolo", en: "What each role can see" },
+        body: {
+          it: (l) => `
+- **Atleta:** ${l("Presenze")}, ${l("Orario")}, ${l("Comunicazioni")}, ${l("Profilo")}.
+- **Allenatore:** ${l("Orario")} con i propri allenamenti, ${l("Assenze")}, ${l("Comunicazioni")}, ${l("Profilo")}.
+- **Preparatore fisico:** ${l("Preparazione")}, ${l("Orario")}, ${l("Assenze")}, ${l("Comunicazioni")}, ${l("Profilo")}.
+- **Amministratore:** tutto, tranne le presenze da atleta.
+
+In cima a questa pagina puoi scegliere quale guida leggere: trovi anche quelle che vedono atleti, allenatori e preparatori.`,
+          en: (l) => `
+- **Athlete:** ${l("Presenze")}, ${l("Orario")}, ${l("Comunicazioni")}, ${l("Profilo")}.
+- **Coach:** ${l("Orario")} with their own sessions, ${l("Assenze")}, ${l("Comunicazioni")}, ${l("Profilo")}.
+- **Fitness trainer:** ${l("Preparazione")}, ${l("Orario")}, ${l("Assenze")}, ${l("Comunicazioni")}, ${l("Profilo")}.
+- **Administrator:** everything, except marking attendance as an athlete.
+
+At the top of this page you can choose which guide to read, including the ones athletes, coaches and fitness trainers see.`,
+        },
+      },
+    ],
+  },
+  {
+    title: { it: "Preparare l'app", en: "Set up the app" },
+    topics: [
+      {
+        id: "campi",
+        title: { it: "Campi e superfici", en: "Courts and surfaces" },
+        body: {
+          it: (l) => `
+Nella pagina ${l("Campi")} aggiungi ogni campo con nome e superficie. Il numero a sinistra decide l'ordine nella griglia. Se un campo non si usa per un periodo, togli la spunta ${l("attivo")} e tocca ${l("Salva")}.
+
+In fondo, ${l("Superfici utilizzabili")} decide quali superfici puoi scegliere per un campo nuovo:
+
+- la spunta si salva da sola e non cambia i campi che ci sono già;
+- con ${l("Aggiungi")} ne crei un'altra, con nome e colore;
+- una superficie già usata non si può eliminare.
+
+Gli atleti possono preferire solo le superfici dei campi attivi.`,
+          en: (l) => `
+On the ${l("Campi")} page, add each court with its name and surface. The number on the left sets the order in the grid. If a court is not in use for a while, untick ${l("attivo")} and tap ${l("Salva")}.
+
+At the bottom, ${l("Superfici utilizzabili")} sets which surfaces you can choose for a new court:
+
+- ticks save by themselves and do not change existing courts;
+- ${l("Aggiungi")} creates another one, with a name and colour;
+- a surface that has already been used can't be deleted.
+
+Athletes can only prefer the surfaces of active courts.`,
+        },
+      },
+      {
+        id: "impostazioni",
+        title: { it: "Impostazioni", en: "Settings" },
+        body: {
+          it: (l) => `
+Si fanno una volta e si ritoccano solo quando serve. Ogni riquadro ha il suo pulsante per salvare.
+
+- ${l("Giorni di allenamento")}: le mattine e i pomeriggi in cui ci si allena ogni settimana. Nelle fasce senza spunta gli atleti non possono segnarsi.
+- ${l("Scadenza per comunicare la presenza")}: l'ora e il giorno entro cui segnarsi, validi per tutti i giorni.
+- ${l("Richieste in ritardo")}: se accettarle e fino a quanto tempo prima dell'allenamento. Vale anche per le richieste di cambio, non per le assenze.
+- ${l("Promemoria automatico")}: una notifica agli atleti prima della scadenza, a tutti o solo a chi non si è ancora segnato.
+- ${l("Fasce standard dell'orario")}: gli orari abituali, scritti come inizio-fine e separati da virgola, per esempio 09:00-11:00, 14:00-15:30.
+
+Le sessioni che iniziano prima delle 14:00 contano come mattina, le altre come pomeriggio.`,
+          en: (l) => `
+You set these once and change them only when needed. Each box has its own save button.
+
+- ${l("Giorni di allenamento")}: the mornings and afternoons with training every week. Athletes can't sign up for slots that are not ticked.
+- ${l("Scadenza per comunicare la presenza")}: the time and day by which athletes must sign up, the same for every day.
+- ${l("Richieste in ritardo")}: whether to accept them and how long before training. This also applies to change requests, but not to absences.
+- ${l("Promemoria automatico")}: a notification to athletes before the deadline, to all of them or only to those who have not signed up yet.
+- ${l("Fasce standard dell'orario")}: your usual times, written as start-end and separated by commas, for example 09:00-11:00, 14:00-15:30.
+
+Sessions that start before 14:00 count as morning, the others as afternoon.`,
+        },
+      },
+      {
+        id: "eccezioni",
+        title: { it: "Cambiare un solo giorno", en: "Change a single day" },
+        body: {
+          it: (l) => `
+Apri quel giorno in ${l("Disponibili")}.
+
+- **Festività o evento:** cambia le spunte ${l("Mattina")} e ${l("Pomeriggio")} e tocca ${l("Salva per questo giorno")}. Senza spunte il giorno è libero.
+- **Spostare la scadenza:** scegli data e ora e tocca ${l("Cambia")}.
+- **Tornare alla regola abituale:** tocca ${l("Ripristina regola")} o ${l("Ripristina regola generale")}.`,
+          en: (l) => `
+Open that day in ${l("Disponibili")}.
+
+- **Holiday or event:** change the ${l("Mattina")} and ${l("Pomeriggio")} ticks and tap ${l("Salva per questo giorno")}. With no ticks, the day is off.
+- **Move the deadline:** choose the date and time and tap ${l("Cambia")}.
+- **Go back to the usual rule:** tap ${l("Ripristina regola")} or ${l("Ripristina regola generale")}.`,
+        },
+      },
+    ],
+  },
+  {
+    title: { it: "Disponibili, richieste e assenze", en: "Availability, requests and absences" },
+    topics: [
+      {
+        id: "disponibili",
+        title: { it: "Gestire i disponibili", en: "Manage availability" },
+        body: {
+          it: (l) => `
+La pagina ${l("Disponibili")} si apre sul prossimo giorno di allenamento e mostra chi c'è la mattina e il pomeriggio, con superficie, orari e note.
+
+- **Filtrare:** usa i pulsanti per livello e sesso.
+- **Aggiungere un atleta:** sceglilo in fondo all'elenco della fascia e tocca ${l("Aggiungi")}. Funziona anche dopo la scadenza.
+- **Correggere le preferenze:** tocca ✎ sotto il nome.
+- **Togliere un atleta:** tocca × accanto al nome. L'app non chiede conferma.
+
+Le giornate passate si possono solo consultare.`,
+          en: (l) => `
+The ${l("Disponibili")} page opens on the next training day and shows who is there in the morning and afternoon, with surface, times and notes.
+
+- **Filter:** use the buttons for level and sex.
+- **Add an athlete:** choose them at the bottom of the session list and tap ${l("Aggiungi")}. This also works after the deadline.
+- **Correct preferences:** tap ✎ under the name.
+- **Remove an athlete:** tap × next to the name. The app does not ask you to confirm.
+
+Past days are read only.`,
+        },
+      },
+      {
+        id: "ordine-classifiche",
+        title: { it: "Ordine per classifica e «NC»", en: "Ranking order and “NC”" },
+        body: {
+          it: (l) => `
+Gli atleti sono elencati dal più forte al meno forte:
+
+1. chi ha solo la classifica internazionale;
+1. chi ha la classifica FITP, in ordine; a parità viene prima chi ha anche quella internazionale, poi chi ha l'UTR più alto;
+1. chi ha solo l'UTR;
+1. chi non ha nulla (NC).
+
+**«NC»** può voler dire non classificato, oppure che l'atleta si è dimenticato di inserire la classifica: l'app non lo avvisa. Nel dubbio chiedi, e inseriscila tu da ${l("Utenti")}.
+
+Il filtro NC mostra anche chi ha solo l'UTR e chi è 4.NC. Chi ha sia la FITP sia l'internazionale compare in entrambi i filtri.`,
+          en: (l) => `
+Athletes are listed from strongest to weakest:
+
+1. those with only an international ranking;
+1. those with a FITP ranking, in order; if equal, first those who also have an international one, then those with the higher UTR;
+1. those with only a UTR;
+1. those with nothing (NC).
+
+**“NC”** can mean unranked, or that the athlete forgot to enter their ranking: the app does not warn them. If in doubt, ask, and enter it yourself from ${l("Utenti")}.
+
+The NC filter also shows those with only a UTR and those ranked 4.NC. Anyone with both FITP and international rankings appears under both filters.`,
+        },
+      },
+      {
+        id: "richieste",
+        title: { it: "Rispondere a richieste in ritardo e di cambio", en: "Answer late and change requests" },
+        body: {
+          it: (l) => `
+Le trovi in cima a ${l("Disponibili")} con il motivo, anche quelle dei giorni successivi.
+
+- **Richiesta in ritardo:** con ${l("Accetta")} l'atleta entra tra i disponibili con l'etichetta ${l("in ritardo")}. Devi comunque inserirlo nell'orario. Con ${l("Rifiuta")} non viene inserito; se ci ripensi, tocca ${l("Accetta comunque")}.
+- **Richiesta di cambio:** vedi com'è la presenza ora e che cosa chiede l'atleta. Con ${l("Accetta")} cambia, con ${l("Rifiuta")} resta com'era.
+
+L'atleta riceve la risposta con una notifica, se l'ha attivata.`,
+          en: (l) => `
+You find them at the top of ${l("Disponibili")} with the reason, including those for the following days.
+
+- **Late request:** with ${l("Accetta")} the athlete joins the availability list with the label ${l("in ritardo")}. You still have to put them in the schedule. With ${l("Rifiuta")} they are not added; if you change your mind, tap ${l("Accetta comunque")}.
+- **Change request:** you see the attendance as it is now and what the athlete asks for. ${l("Accetta")} changes it, ${l("Rifiuta")} leaves it as it was.
+
+The athlete gets the answer in a notification, if they turned it on.`,
+        },
+      },
+      {
+        id: "assenze-atleti",
+        title: { it: "Quando un atleta comunica un'assenza", en: "When an athlete reports an absence" },
+        body: {
+          it: (l) => `
+Vale subito, senza approvazione: l'atleta esce dai disponibili. Ricevono la notifica gli amministratori e gli allenatori dei suoi allenamenti già pubblicati.
+
+**L'orario non cambia da solo.** Correggi le sessioni in ${l("Orario")}, dove un avviso elenca chi è assente ma ancora inserito, poi tocca ${l("Pubblica aggiornamento")}.`,
+          en: (l) => `
+It takes effect right away, with no approval: the athlete leaves the availability list. Administrators and the coaches of their published sessions get a notification.
+
+**The schedule does not change by itself.** Fix the sessions in ${l("Orario")}, where a warning lists who is absent but still included, then tap ${l("Pubblica aggiornamento")}.`,
+        },
+      },
+      {
+        id: "assenze-staff",
+        title: { it: "Assenze di allenatori e preparatori", en: "Absences of coaches and fitness trainers" },
+        body: {
+          it: (l) => `
+Sono considerati disponibili, salvo quando segnano un'assenza. Il motivo lo leggono solo la persona assente e gli amministratori.
+
+- **Vedere chi manca:** la pagina ${l("Assenze")} elenca le prossime assenze di tutti.
+- **Segnarla al posto loro:** scegli la persona, il giorno o il periodo, scrivi il motivo e tocca ${l("Segna assenza")}.
+- **Annullarla:** tocca ${l("Togli")} accanto al periodo.
+
+Se un allenatore era in allenamenti già pubblicati, la notifica te li indica: scegli un sostituto in ${l("Orario")} e tocca ${l("Pubblica aggiornamento")}.`,
+          en: (l) => `
+They are considered available unless they mark an absence. Only the absent person and administrators can read the reason.
+
+- **See who is missing:** the ${l("Assenze")} page lists everyone's upcoming absences.
+- **Mark it for them:** choose the person, the day or period, write the reason and tap ${l("Segna assenza")}.
+- **Cancel it:** tap ${l("Togli")} next to the period.
+
+If a coach was in sessions already published, the notification tells you which: choose a replacement in ${l("Orario")} and tap ${l("Pubblica aggiornamento")}.`,
+        },
+      },
+    ],
+  },
+  {
+    title: { it: "Orario", en: "Schedule" },
+    topics: [
+      {
+        id: "comporre-orario",
+        title: { it: "Comporre l'orario", en: "Build the schedule" },
+        body: {
+          it: (l) => `
+1. Apri ${l("Orario")} e controlla la data in alto.
+1. Crea le sessioni con uno dei tre modi qui sotto.
+1. Tocca un atleta nell'elenco, poi ${l("Aggiungi")} sulla sessione giusta. Chi è già assegnato ha ✓.
+1. Scegli almeno un allenatore per ogni sessione, dal menu **＋ allenatore…**. Sono divisi in liberi, già impegnati e assenti.
+1. Tocca ${l("Elimina sessioni vuote")} per togliere quelle senza atleti.
+
+**Tre modi per creare le sessioni**
+
+- ${l("Fasce standard")} le crea su tutti i campi attivi.
+- ${l("Copia campi e orari da")} riprende un altro giorno, con o senza allenatori. Gli atleti non vengono copiati.
+- ${l("Sessione / occupato")}, sotto un campo, ne crea una sola. Se il campo non è utilizzabile scegli ${l("Campo occupato")}.
+
+**Altre cose utili**
+
+- Per inserire chi non si è segnato, cercalo in ${l("Altri atleti")}.
+- Con ✎ accanto al nome aggiungi una nota breve, per esempio «h.10» o «30min».
+- Con ${l("Modifica")} cambi orario e titolo di una sessione, o la elimini.`,
+          en: (l) => `
+1. Open ${l("Orario")} and check the date at the top.
+1. Create the sessions in one of the three ways below.
+1. Tap an athlete in the list, then ${l("Aggiungi")} on the right session. Athletes already assigned have a ✓.
+1. Choose at least one coach for each session, from the **＋ coach…** menu. They are grouped as free, already busy and absent.
+1. Tap ${l("Elimina sessioni vuote")} to remove those without athletes.
+
+**Three ways to create sessions**
+
+- ${l("Fasce standard")} creates them on all active courts.
+- ${l("Copia campi e orari da")} reuses another day, with or without coaches. Athletes are not copied.
+- ${l("Sessione / occupato")}, under a court, creates just one. If the court can't be used, choose ${l("Campo occupato")}.
+
+**Also useful**
+
+- To add someone who did not sign up, search for them under ${l("Altri atleti")}.
+- Use ✎ next to a name to add a short note, for example “h.10” (from 10:00) or “30min”.
+- Use ${l("Modifica")} to change a session's time and title, or to delete it.`,
+        },
+      },
+      {
+        id: "avvisi-orario",
+        title: { it: "Avvisi rossi e gialli nell'orario", en: "Red and yellow warnings in the schedule" },
+        body: {
+          it: () => `
+**Bloccano la pubblicazione**
+
+- Manca l'allenatore.
+- Due sessioni si sovrappongono sullo stesso campo, o il campo è occupato.
+- Un atleta è in due sessioni alla stessa ora.
+
+**Non la bloccano**
+
+- Un allenatore è su due campi alla stessa ora.
+- Superficie, orario o disponibilità dell'atleta non sono rispettati.
+- Un atleta o un allenatore inserito ha comunicato l'assenza.`,
+          en: () => `
+**These block publishing**
+
+- A coach is missing.
+- Two sessions overlap on the same court, or the court is not available.
+- An athlete is in two sessions at the same time.
+
+**These do not**
+
+- A coach is on two courts at the same time.
+- An athlete's surface, time or availability is not respected.
+- An athlete or coach in the schedule has reported an absence.`,
+        },
+      },
+      {
+        id: "pubblicare",
+        title: { it: "Pubblicare e condividere", en: "Publish and share" },
+        body: {
+          it: (l) => `
+- ${l("Pubblica orario")} lo rende visibile a tutti e avvisa solo chi è inserito.
+- ${l("Pubblica aggiornamento")} serve dopo ogni modifica. La scritta «Pubblicato, con modifiche non ancora pubblicate» ti ricorda che manca.
+- ${l("Ritira")} nasconde l'orario ad atleti e allenatori. La bozza resta.
+- ${l("Vedi / stampa")} apre l'orario pubblicato. Da lì **📄 PDF** lo scarica o, dal telefono, lo condivide, per esempio su WhatsApp.`,
+          en: (l) => `
+- ${l("Pubblica orario")} makes it visible to everyone and notifies only those included.
+- ${l("Pubblica aggiornamento")} is needed after every change. The text “Published, with changes not yet published” reminds you.
+- ${l("Ritira")} hides the schedule from athletes and coaches. The draft stays.
+- ${l("Vedi / stampa")} opens the published schedule. From there, **📄 PDF** downloads it or, on a phone, shares it, for example on WhatsApp.`,
+        },
+      },
+      {
+        id: "eliminare-orario",
+        title: { it: "Eliminare l'orario di un giorno passato", en: "Delete the schedule of a past day" },
+        body: {
+          it: (l) => `
+Apri quel giorno in ${l("Orario")} e tocca ${l("Elimina orario")}. Sparisce per tutti **in modo definitivo** e i suoi allenamenti escono dalle statistiche. Le presenze segnate dagli atleti restano.`,
+          en: (l) => `
+Open that day in ${l("Orario")} and tap ${l("Elimina orario")}. It disappears for everyone **permanently** and its sessions drop out of the statistics. The attendance marked by athletes stays.`,
+        },
+      },
+    ],
+  },
+  {
+    title: { it: "Comunicazioni", en: "Announcements" },
+    topics: [
+      {
+        id: "inviare-comunicazione",
+        title: { it: "Inviare una comunicazione", en: "Send an announcement" },
+        body: {
+          it: (l) => `
+1. In ${l("Comunicazioni")} tocca ${l("Nuova comunicazione")}.
+1. Scegli i destinatari: tutti, solo atleti, solo allenatori, solo preparatori o persone scelte. Gli altri non vedono né l'avviso né gli allegati.
+1. Scrivi titolo e messaggio. Puoi allegare fino a 10 file da 20 MB l'uno.
+1. Lascia la spunta ${l("Invia una notifica ai destinatari")} se vuoi avvisarli, poi tocca ${l("Pubblica")}.
+
+Puoi modificarla o eliminarla in seguito. Quando la modifichi, la notifica parte solo se rimetti la spunta. L'app non mostra chi ha letto e non permette di rispondere.`,
+          en: (l) => `
+1. In ${l("Comunicazioni")}, tap ${l("Nuova comunicazione")}.
+1. Choose the recipients: everyone, athletes only, coaches only, fitness trainers only or selected people. Nobody else sees the announcement or its attachments.
+1. Write a title and message. You can attach up to 10 files of 20 MB each.
+1. Leave ${l("Invia una notifica ai destinatari")} ticked if you want to notify them, then tap ${l("Pubblica")}.
+
+You can edit or delete it later. When you edit it, a notification is sent only if you tick the box again. The app does not show who has read it and does not allow replies.`,
+        },
+      },
+    ],
+  },
+  {
+    title: { it: "Utenti", en: "Users" },
+    topics: [
+      {
+        id: "approvare-staff",
+        title: { it: "Approvare allenatori e preparatori", en: "Approve coaches and fitness trainers" },
+        body: {
+          it: (l) => `
+Chi si registra sceglie Atleta, Allenatore o Preparatore fisico. Gli atleti entrano subito; gli altri aspettano la tua approvazione e intanto non vedono orari e comunicazioni. Trovi le richieste in cima a ${l("Utenti")}.
+
+- ${l("Approva")}: la persona entra con il ruolo che ha chiesto.
+- ${l("Rifiuta")}: dopo una conferma l'account viene eliminato. La persona può registrarsi di nuovo.
+- **Ha scelto il ruolo sbagliato:** tocca il suo nome, cambia il ruolo e tocca ${l("Approva con questo ruolo")}.
+
+Puoi approvare solo dopo che la persona ha confermato l'email. Conviene poi avvisarla: riceve una notifica solo se l'ha attivata.`,
+          en: (l) => `
+People who sign up choose Athlete, Coach or Fitness trainer. Athletes get in right away; the others wait for your approval and meanwhile can't see schedules or announcements. Requests are at the top of ${l("Utenti")}.
+
+- ${l("Approva")}: the person gets in with the role they asked for.
+- ${l("Rifiuta")}: after you confirm, the account is deleted. The person can sign up again.
+- **They chose the wrong role:** tap their name, change the role and tap ${l("Approva con questo ruolo")}.
+
+You can approve only after the person has confirmed their email. It is a good idea to tell them: they get a notification only if they turned it on.`,
+        },
+      },
+      {
+        id: "nuovo-utente",
+        title: { it: "Creare un account", en: "Create an account" },
+        body: {
+          it: (l) => `
+Atleti, allenatori e preparatori possono registrarsi da soli. Se preferisci farlo tu:
+
+1. In ${l("Utenti")} tocca ${l("Nuovo utente")}, compila i dati e scegli il ruolo.
+1. Tocca ${l("Crea account")} e comunica alla persona email e password temporanea.
+
+L'account è subito attivo.`,
+          en: (l) => `
+Athletes, coaches and fitness trainers can sign up by themselves. If you prefer to do it:
+
+1. In ${l("Utenti")}, tap ${l("Nuovo utente")}, fill in the details and choose the role.
+1. Tap ${l("Crea account")} and give the person their email and temporary password.
+
+The account is active right away.`,
+        },
+      },
+      {
+        id: "scheda-utente",
+        title: { it: "Trovare e modificare un utente", en: "Find and edit a user" },
+        body: {
+          it: (l) => `
+In ${l("Utenti")} scrivi il nome in ${l("Cerca per nome")}, oppure scegli il ruolo e scorri l'elenco. 🔔 indica chi ha le notifiche attive, 🔕 chi non le ha. Tocca un nome per aprire la scheda. Da lì puoi:
+
+- correggere dati e classifiche;
+- cambiare il ruolo con ${l("Salva ruolo")}. Un amministratore può fare tutto quello che fai tu: dai questo ruolo solo a chi ne ha bisogno;
+- impostare una password temporanea;
+- cambiare l'email con cui accede: vale subito, senza conferma.`,
+          en: (l) => `
+In ${l("Utenti")}, type the name in ${l("Cerca per nome")}, or choose a role and browse the list. 🔔 marks people with notifications on, 🔕 those without. Tap a name to open their page. There you can:
+
+- correct details and rankings;
+- change the role with ${l("Salva ruolo")}. An administrator can do everything you can: give this role only to those who need it;
+- set a temporary password;
+- change the email they log in with: it takes effect right away, with no confirmation.`,
+        },
+      },
+      {
+        id: "disattivare",
+        title: { it: "Disattivare o eliminare un account", en: "Deactivate or delete an account" },
+        body: {
+          it: (l) => `
+Si fa dalla scheda della persona, in ${l("Utenti")}.
+
+- ${l("Disattiva account")}: per chi smette o si ferma. Non può accedere, ma dati e storico restano e puoi riattivarlo.
+- ${l("Elimina account")}: cancella anche le presenze e **non si può annullare**.
+
+Nel dubbio, disattiva.`,
+          en: (l) => `
+You do this from the person's page, in ${l("Utenti")}.
+
+- ${l("Disattiva account")}: for people who stop or take a break. They can't log in, but their data and history stay and you can reactivate them.
+- ${l("Elimina account")}: also deletes their attendance and **can't be undone**.
+
+If in doubt, deactivate.`,
+        },
+      },
+      {
+        id: "giocatore-prova",
+        title: { it: "Trasformare un giocatore di prova in un account vero", en: "Turn a test player into a real account" },
+        body: {
+          it: (l) => `
+1. Apri la sua scheda in ${l("Utenti")} e in ${l("Cambia email")} inserisci il suo indirizzo reale.
+1. Digli di toccare ${l("Password dimenticata?")} nella pagina di accesso, **senza registrarsi di nuovo**.
+
+Così sceglie la password e poi completa il profilo.`,
+          en: (l) => `
+1. Open their page in ${l("Utenti")} and enter their real address under ${l("Cambia email")}.
+1. Tell them to tap ${l("Password dimenticata?")} on the login page, **without signing up again**.
+
+They choose a password and then complete their profile.`,
+        },
+      },
+    ],
+  },
+  { title: { it: "Preparazione fisica", en: "Fitness training" }, topics: fitnessTopics },
+  {
+    title: { it: "Statistiche", en: "Statistics" },
+    topics: [
+      {
+        id: "statistiche",
+        title: { it: "Leggere le statistiche", en: "Read the statistics" },
+        body: {
+          it: (l) => `
+In ${l("Statistiche")} scegli un periodo e vedi atleti al giorno, frequenza media e andamento. Tocca un atleta per il suo dettaglio.
+
+**I numeri dicono chi si è segnato, non chi è venuto.**
+
+- ${l("Presenza")}: l'atleta era tra i disponibili.
+- ${l("In orario")}: era inserito in un orario pubblicato.
+
+Chi comunica l'assenza dall'app non viene contato; chi non viene senza avvisare risulta presente. Per numeri più precisi, togli dai disponibili chi ti avvisa a voce, prima della fine della giornata.`,
+          en: (l) => `
+In ${l("Statistiche")}, choose a period to see athletes per day, average attendance rate and trend. Tap an athlete for their details.
+
+**The numbers show who signed up, not who came.**
+
+- ${l("Presenza")}: the athlete was on the availability list.
+- ${l("In orario")}: they were in a published schedule.
+
+Anyone who reports an absence in the app is not counted; anyone who does not come without saying so counts as present. For more accurate numbers, remove those who tell you in person from the availability list before the end of the day.`,
+        },
+      },
+    ],
+  },
+  { title: { it: "Profilo", en: "Profile" }, topics: [account] },
+  {
+    title: SECTION.help,
+    topics: [
+      {
+        id: "non-riesco-a-pubblicare",
+        title: { it: "Non riesco a pubblicare l'orario", en: "I can't publish the schedule" },
+        body: {
+          it: (l) => `
+Risolvi prima i problemi in rosso. Spesso è una sessione vuota senza allenatore: usa ${l("Elimina sessioni vuote")}.
+
+Se invece gli atleti vedono un orario vecchio, tocca ${l("Pubblica aggiornamento")}.`,
+          en: (l) => `
+Fix the problems in red first. Often it is an empty session without a coach: use ${l("Elimina sessioni vuote")}.
+
+If athletes see an old schedule instead, tap ${l("Pubblica aggiornamento")}.`,
+        },
+      },
+      {
+        id: "problemi-atleta",
+        title: { it: "Un atleta ha un problema", en: "An athlete has a problem" },
+        body: {
+          it: (l) => `
+- **Non riceve notifiche:** se in ${l("Utenti")} ha 🔕, deve attivarle dal suo telefono. Su iPhone solo dopo aver aggiunto l'app alla schermata Home.
+- **Non riceve l'email di conferma:** fagli controllare lo spam. I messaggi arrivano da noreply@galimbertitennis.it.
+- **Ha dimenticato la password e l'email non arriva:** dalla sua scheda imposta una password temporanea.
+- **Non riesce a segnare le presenze:** se nell'elenco ha ${l("profilo incompleto")}, deve completarlo. Altrimenti controlla la scadenza e i giorni di allenamento.
+- **Non compare tra quelli da assegnare:** controlla che non sia disattivato e che il ruolo sia ${l("Atleta")}.`,
+          en: (l) => `
+- **Gets no notifications:** if they have 🔕 in ${l("Utenti")}, they must turn them on from their phone. On iPhone, only after adding the app to the Home Screen.
+- **Does not get the confirmation email:** have them check their spam folder. Messages come from noreply@galimbertitennis.it.
+- **Forgot the password and the email does not arrive:** set a temporary password from their page.
+- **Can't mark attendance:** if the list says ${l("profilo incompleto")}, they must complete it. Otherwise check the deadline and the training days.
+- **Is not among those to assign:** check that they are not deactivated and that their role is ${l("Atleta")}.`,
+        },
+      },
+      noNotifications,
+      forgotPassword,
+    ],
+  },
+];

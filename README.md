@@ -155,6 +155,14 @@ l'amministratore vede la lista dei disponibili e (dal passo 2) compone e pubblic
   traduzione va in `src/lib/i18n/en.ts`: se manca, il progetto non compila.
 - Nomi dei campi, note e motivi restano come li scrive lo staff.
 
+## Guida
+
+- **Profilo → Apri la guida**: istruzioni per argomento, diverse per atleti, allenatori, preparatori e admin, in italiano e
+  inglese. L'admin può leggere anche quelle degli altri ruoli.
+- I testi sono in `src/lib/guide/`, un file per ruolo (`common.ts` per gli argomenti condivisi). **Chi cambia una funzione
+  dell'app aggiorna la guida nella stessa pull request.** I nomi di pulsanti e pagine si scrivono con `l("…")`: vengono
+  dalle traduzioni dell'app, quindi se un testo cambia nome la guida non compila finché non si corregge.
+
 ## Promemoria automatico
 
 - **Impostazioni → Promemoria automatico**: quanto tempo prima della scadenza avvisare gli atleti

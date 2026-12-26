@@ -1,0 +1,184 @@
+import type { GuideSection, Localized, Topic } from "./types";
+
+/** Argomenti uguali per più ruoli. */
+
+export const SECTION: Record<"start" | "info" | "help", Localized> = {
+  start: { it: "Per iniziare", en: "Getting started" },
+  info: { it: "Avvisi e profilo", en: "Announcements and profile" },
+  help: { it: "Se qualcosa non funziona", en: "If something doesn't work" },
+};
+
+export const installApp: Topic = {
+  id: "app-sul-telefono",
+  title: { it: "Mettere l'app sul telefono", en: "Put the app on your phone" },
+  body: {
+    it: (l) => `
+**iPhone**
+1. Apri l'app con Safari.
+1. Tocca ${l("Condividi")}, il quadrato con la freccia.
+1. Scegli ${l("Aggiungi alla schermata Home")}.
+
+Da quel momento apri l'app dalla sua icona. La prima volta può chiederti di accedere di nuovo.
+
+**Android**
+1. Apri l'app con Chrome.
+1. Tocca il menu con i tre puntini.
+1. Scegli **Aggiungi a schermata Home** o **Installa app**.`,
+    en: (l) => `
+**iPhone**
+1. Open the app in Safari.
+1. Tap ${l("Condividi")}, the square with the arrow.
+1. Choose ${l("Aggiungi alla schermata Home")}.
+
+From then on, open the app from its icon. The first time, it may ask you to log in again.
+
+**Android**
+1. Open the app in Chrome.
+1. Tap the menu with three dots.
+1. Choose **Add to Home screen** or **Install app**.`,
+  },
+};
+
+/** Come attivare le notifiche, seguito dai casi in cui quel ruolo le riceve. */
+export function notifications(when: Localized): Topic {
+  return {
+    id: "notifiche",
+    title: { it: "Attivare le notifiche", en: "Turn on notifications" },
+    body: {
+      it: (l) => `
+1. Su iPhone, aggiungi prima l'app alla schermata Home e aprila da quell'icona.
+1. Nella pagina ${l("Profilo")} tocca ${l("Attiva notifiche")}.
+1. Dai il permesso quando il telefono te lo chiede.
+
+Se usi più dispositivi, attivale su ognuno.
+
+${when.it}`,
+      en: (l) => `
+1. On iPhone, first add the app to your Home Screen and open it from that icon.
+1. On the ${l("Profilo")} page, tap ${l("Attiva notifiche")}.
+1. Allow notifications when your phone asks.
+
+If you use more than one device, turn them on for each one.
+
+${when.en}`,
+    },
+  };
+}
+
+export const readAnnouncements: Topic = {
+  id: "comunicazioni",
+  title: { it: "Leggere le comunicazioni", en: "Read announcements" },
+  body: {
+    it: (l) => `
+Nella pagina ${l("Comunicazioni")} trovi gli avvisi dell'academy, con eventuali foto e documenti da aprire. Il numero nel menu indica quanti ne hai ancora da leggere.
+
+Dall'app non si può rispondere: per domande contatta lo staff su WhatsApp o per telefono.`,
+    en: (l) => `
+The ${l("Comunicazioni")} page has the academy's announcements, with any photos and documents to open. The number in the menu shows how many you still have to read.
+
+You can't reply in the app: if you have questions, contact the staff on WhatsApp or by phone.`,
+  },
+};
+
+export const account: Topic = {
+  id: "account",
+  title: { it: "Cambiare password, email o lingua", en: "Change your password, email or language" },
+  body: {
+    it: (l) => `
+Si fa tutto dalla pagina ${l("Profilo")}.
+
+- **Password:** scrivi quella nuova due volte, almeno 8 caratteri. Se lo staff ti ha dato una password temporanea, cambiala qui.
+- **Email:** scrivi quella nuova in ${l("Cambia email")} e apri il link che ricevi al nuovo indirizzo. Finché non lo confermi, accedi con l'email di prima. Il resto non cambia.
+- **Lingua:** scegli italiano o inglese. Vale per l'app, il PDF dell'orario e le notifiche.`,
+    en: (l) => `
+You do all of this on the ${l("Profilo")} page.
+
+- **Password:** type the new one twice, at least 8 characters. If the staff gave you a temporary password, change it here.
+- **Email:** type the new one under ${l("Cambia email")} and open the link sent to the new address. Until you confirm it, keep logging in with your old email. Nothing else changes.
+- **Language:** choose Italian or English. It applies to the app, the schedule PDF and notifications.`,
+  },
+};
+
+export const forgotPassword: Topic = {
+  id: "password-dimenticata",
+  title: { it: "Ho dimenticato la password", en: "I forgot my password" },
+  body: {
+    it: (l) => `
+Nella pagina di accesso tocca ${l("Password dimenticata?")} e segui il link che ricevi. Guarda anche nello spam. Se l'email non arriva, chiedi allo staff una password temporanea.`,
+    en: (l) => `
+On the login page, tap ${l("Password dimenticata?")} and follow the link you receive. Check your spam folder too. If the email does not arrive, ask the staff for a temporary password.`,
+  },
+};
+
+export const noNotifications: Topic = {
+  id: "notifiche-non-arrivano",
+  title: { it: "Non riesco ad attivare le notifiche", en: "I can't turn on notifications" },
+  body: {
+    it: (l) => `
+- **Su iPhone manca il pulsante** (${l("Attiva notifiche")}): apri l'app dall'icona nella schermata Home, non da Safari.
+- **L'app dice che sono bloccate:** riattivale nelle impostazioni del telefono o del browser, poi riapri l'app.
+- **Hai cambiato telefono:** attivale di nuovo su quello nuovo.`,
+    en: (l) => `
+- **On iPhone the button is missing** (${l("Attiva notifiche")}): open the app from its icon on the Home Screen, not in Safari.
+- **The app says they are blocked:** turn them back on in your phone or browser settings, then reopen the app.
+- **You have a new phone:** turn them on again on the new one.`,
+  },
+};
+
+/** Assenze di allenatori e preparatori. `published` è la parte che vale solo per chi è in orario. */
+export function staffAbsence(published?: Localized): Topic {
+  return {
+    id: "assenza",
+    title: { it: "Segnare un'assenza", en: "Mark an absence" },
+    body: {
+      it: (l) => `
+**Sei considerato disponibile, salvo i giorni che segni come assenza.** Segnala appena lo sai, meglio se prima che esca l'orario.
+
+1. Apri la pagina ${l("Assenze")}.
+1. Scegli il giorno. Per più giorni di fila indica anche l'ultimo.
+1. Tocca ${l("Tutto il giorno")}, ${l("Mattina")} o ${l("Pomeriggio")}.
+1. Scrivi il motivo: è obbligatorio e, oltre a te, lo leggono solo gli amministratori.
+1. Tocca ${l("Segna assenza")}.
+
+L'assenza vale subito e gli amministratori ricevono una notifica.${published ? ` ${published.it}` : ""}
+
+Per il giorno stesso puoi segnarla fino all'inizio dell'ultima fascia della mattina o del pomeriggio. Dopo, avvisa un amministratore su WhatsApp o per telefono.`,
+      en: (l) => `
+**You are considered available, except on the days you mark as absent.** Mark them as soon as you know, ideally before the schedule is out.
+
+1. Open the ${l("Assenze")} page.
+1. Choose the day. For several days in a row, enter the last one too.
+1. Tap ${l("Tutto il giorno")}, ${l("Mattina")} or ${l("Pomeriggio")}.
+1. Write the reason: it is required and, apart from you, only administrators can read it.
+1. Tap ${l("Segna assenza")}.
+
+The absence takes effect right away and administrators get a notification.${published ? ` ${published.en}` : ""}
+
+For the same day, you can mark it until the last morning or afternoon slot starts. After that, tell an administrator on WhatsApp or by phone.`,
+    },
+  };
+}
+
+export const undoAbsence: Topic = {
+  id: "togliere-assenza",
+  title: { it: "Tornare disponibile", en: "Become available again" },
+  body: {
+    it: (l) => `
+Nella pagina ${l("Assenze")}, sotto ${l("Prossime assenze")}, tocca ${l("Togli")}. Viene tolto l'intero periodo: se una parte ti serve ancora, segnala di nuovo.`,
+    en: (l) => `
+On the ${l("Assenze")} page, under ${l("Prossime assenze")}, tap ${l("Togli")}. This removes the whole period: if you still need part of it, mark that part again.`,
+  },
+};
+
+export const absenceTooLate: Topic = {
+  id: "assenza-in-ritardo",
+  title: { it: "Non riesco più a segnare un'assenza", en: "I can no longer mark an absence" },
+  body: {
+    it: () => `
+Il termine è passato: avvisa subito un amministratore su WhatsApp o per telefono.`,
+    en: () => `
+The time limit has passed: tell an administrator right away on WhatsApp or by phone.`,
+  },
+};
+
+export const infoSection: GuideSection = { title: SECTION.info, topics: [readAnnouncements, account] };

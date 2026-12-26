@@ -805,4 +805,12 @@ export const en = {
   "Mattina e pomeriggio dello stesso giorno contano come due presenze. Chi ha svolto più tipi nello stesso allenamento conta in ognuno.": "Morning and afternoon on the same day count as two attendances. An athlete who did several types in one session counts in each.",
   "presenze:": "attendances:",
   "Mai presenti in questo mese": "Never present this month",
+
+  // Guida (gli argomenti sono in src/lib/guide)
+  Guida: "Guide",
+  "Come si usa l'app: istruzioni brevi, un argomento alla volta.": "How to use the app: short instructions, one topic at a time.",
+  "Apri la guida": "Open the guide",
+  "Tocca un argomento per aprirlo.": "Tap a topic to open it.",
+  "Vedi la guida di": "Show the guide for",
+  "Non hai trovato la risposta? Contatta lo staff su WhatsApp o per telefono.": "Didn't find the answer? Contact the staff on WhatsApp or by phone.",
 } as const;
