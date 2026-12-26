@@ -68,7 +68,7 @@ Your preferences help the staff, but it isn't always possible to follow them.`,
         title: { it: "Sono qui per uno stage", en: "I'm here for a camp" },
         body: {
           it: (l) => `
-Nella pagina ${l("Presenze")} i giorni del tuo stage sono **già segnati**, mattina e pomeriggio: non devi fare altro.
+Nella pagina ${l("Presenze")} i giorni del tuo stage sono **già segnati**, nelle fasce previste (mattina, pomeriggio o entrambe): non devi fare altro.
 
 - Se una volta non vieni, togli la presenza prima della scadenza. Dopo, usa ${l("Comunica assenza")}.
 - Puoi indicare superficie, orari e note come tutti gli altri.
@@ -76,7 +76,7 @@ Nella pagina ${l("Presenze")} i giorni del tuo stage sono **già segnati**, matt
 
 Puoi usare l'app fino a una settimana dopo la partenza.`,
           en: (l) => `
-On the ${l("Presenze")} page the days of your camp are **already marked**, morning and afternoon: you don't have to do anything.
+On the ${l("Presenze")} page the days of your camp are **already marked**, for the sessions you booked (morning, afternoon or both): you don't have to do anything.
 
 - If you are not coming to a session, remove your attendance before the deadline. After it, use ${l("Comunica assenza")}.
 - You can state your surface, times and notes like everyone else.

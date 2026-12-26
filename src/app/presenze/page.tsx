@@ -83,6 +83,7 @@ async function Content() {
     loadStages(supabase, profile.id),
   ]);
   const stage = stages.get(profile.id);
+  const marked = new Set((rows ?? []).map((r) => `${r.day}|${r.slot}`));
   const absenceUntil = new Map(
     ((absenceWindows ?? []) as { day: string; slot: Slot; closes_at: string }[]).map((w) => [`${w.day}|${w.slot}`, w.closes_at]),
   );
@@ -95,7 +96,9 @@ async function Content() {
     .map((d) => ({
       day: d.day,
       deadline: d.deadline_at,
-      slots: (d.slots ?? []).filter((s) => SLOTS.includes(s)),
+      // chi è in stage può segnarsi solo nei giorni e nelle fasce dello stage (lo controlla anche il
+      // database), ma vede anche le presenze che gli ha aggiunto lo staff
+      slots: (d.slots ?? []).filter((s) => SLOTS.includes(s) && (!stage || inStage(stage, d.day, s) || marked.has(`${d.day}|${s}`))),
       lateUntil: Object.fromEntries(SLOTS.map((s) => [s, closesAt.get(`${d.day}|${s}`) ?? null])) as DayInfo["lateUntil"],
       requests: (requests ?? []).filter((r) => r.day === d.day),
       absenceUntil: Object.fromEntries(
@@ -105,8 +108,7 @@ async function Content() {
       absences: (absences ?? []).filter((a) => a.day === d.day),
       scheduled: SLOTS.filter((s) => scheduledSessions(snapshots.get(d.day), profile.id, s).length > 0),
     }))
-    // chi è in stage può segnarsi solo nei giorni dello stage (lo controlla anche il database)
-    .filter((d) => d.slots.length > 0 && (!stage || inStage(stage, d.day)));
+    .filter((d) => d.slots.length > 0);
 
   const entries: Record<string, Preferences> = {};
   for (const r of (rows ?? []) as (Preferences & { day: string; slot: Slot })[]) {

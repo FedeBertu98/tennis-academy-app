@@ -12,8 +12,8 @@ import { isEmail } from "@/lib/email";
 import { parseProfileForm } from "@/lib/profile-form";
 import { notifyUsers } from "@/lib/notify-users";
 import { setAccountActive } from "@/lib/account-active";
-import { parseStageDates } from "@/lib/stage";
-import { ROLE_LABEL, isAssignableRole, isRequestableRole, type Role } from "@/lib/types";
+import { parseStage } from "@/lib/stage";
+import { ROLE_LABEL, isAssignableRole, isRequestableRole, type Role, type Slot } from "@/lib/types";
 
 const NO_KEY =
   "Manca la chiave segreta di Supabase (SUPABASE_SECRET_KEY) su Vercel: senza, non posso creare o eliminare account né impostare password.";
@@ -112,7 +112,7 @@ export async function adminCreateUser(_: AdminState, formData: FormData): Promis
   if (!isAssignableRole(role)) return { error: t("Ruolo non valido.") };
   const parsed = parseProfileForm(formData, false);
   if ("error" in parsed) return { error: t(parsed.error) };
-  const dates = isStage ? parseStageDates(formData) : null;
+  const dates = isStage ? parseStage(formData) : null;
   if (dates && "error" in dates) return { error: t(dates.error) };
 
   const { data, error } = await admin.auth.admin.createUser({
@@ -134,7 +134,7 @@ export async function adminCreateUser(_: AdminState, formData: FormData): Promis
     if (re) return { error: t("Account creato, ma ruolo non impostato: {error}", { error: re.message }) };
   }
   if (dates) {
-    const { error: se } = await supabase.rpc("set_stage", { p_athlete: data.user.id, p_from: dates.from, p_to: dates.to });
+    const { error: se } = await supabase.rpc("set_stage", { p_athlete: data.user.id, p_from: dates.from, p_to: dates.to, p_slots: dates.slots });
     if (se) return { error: t("Account creato, ma date dello stage non salvate: {error}", { error: se.message }) };
   }
 
@@ -203,13 +203,13 @@ export async function setUserActive(formData: FormData) {
   revalidatePath("/admin", "layout");
 }
 
-/** Mette un atleta in stage o ne cambia le date. Se l'account era chiuso, lo riapre. */
+/** Mette un atleta in stage o ne cambia date e fasce. Se l'account era chiuso, lo riapre. */
 export async function saveStage(_: AdminState, formData: FormData): Promise<AdminState> {
   const t = await getT();
   await requireRole("admin");
-  const dates = parseStageDates(formData);
+  const dates = parseStage(formData);
   if ("error" in dates) return { error: t(dates.error) };
-  return applyStage(String(formData.get("id") ?? ""), dates, t("Date salvate ✓"));
+  return applyStage(String(formData.get("id") ?? ""), dates, t("Stage salvato ✓"));
 }
 
 /** Da stage ad atleta: spariscono le date e l'accesso non scade più. */
@@ -218,19 +218,19 @@ export async function convertStage(_: AdminState, formData: FormData): Promise<A
   await requireRole("admin");
   return applyStage(
     String(formData.get("id") ?? ""),
-    { from: null, to: null },
+    { from: null, to: null, slots: null },
     t("Ora è un atleta ✓ Avvisalo: da adesso le presenze le segna da solo."),
   );
 }
 
-async function applyStage(id: string, dates: { from: string | null; to: string | null }, ok: string): Promise<AdminState> {
+async function applyStage(id: string, dates: { from: string | null; to: string | null; slots: Slot[] | null }, ok: string): Promise<AdminState> {
   const t = await getT();
   const admin = createAdminClient();
   if (!admin) return { error: t(NO_KEY) };
   const supabase = await createClient();
   const { data: person } = await supabase.from("profiles").select("active").eq("id", id).maybeSingle();
   // La funzione nel database controlla che chi chiama sia admin
-  const { error } = await supabase.rpc("set_stage", { p_athlete: id, p_from: dates.from, p_to: dates.to });
+  const { error } = await supabase.rpc("set_stage", { p_athlete: id, p_from: dates.from, p_to: dates.to, p_slots: dates.slots });
   if (error) return { error: t("Non riuscito: {error}", { error: error.message }) };
   const reopened = person?.active !== false || (await setAccountActive(admin, id, true));
   revalidatePath("/admin", "layout");

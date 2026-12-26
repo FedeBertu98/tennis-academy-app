@@ -6,6 +6,7 @@ import { configured, sendLocalized, vapidInfo, type Target } from "@/lib/push";
 import { closeExpiredStages } from "@/lib/account-active";
 import { inStage, loadStages } from "@/lib/stage";
 import { inactiveIds } from "@/lib/inactive";
+import type { Slot } from "@/lib/types";
 import { addDays, formatDay, todayISO } from "@/lib/dates";
 
 /**
@@ -56,10 +57,10 @@ export async function POST(request: NextRequest) {
 
     const { data: athletes } = await db.from("profiles").select("id").eq("role", "athlete");
     const [off, stages] = await Promise.all([inactiveIds(db), loadStages(db)]);
-    // chi è in stage si avvisa solo per i giorni dello stage
+    // chi è in stage si avvisa solo per i giorni e le fasce dello stage
     const expected = (id: string) => {
       const stage = stages.get(id);
-      return !off.has(id) && (!stage || inStage(stage, d.day));
+      return !off.has(id) && (!stage || (d.slots ?? []).some((s) => inStage(stage, d.day, s as Slot)));
     };
     let ids = (athletes ?? []).map((a) => a.id as string).filter(expected);
     if (settings?.reminder_only_missing) {

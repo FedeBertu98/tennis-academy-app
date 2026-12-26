@@ -6,7 +6,7 @@ import { ASSIGNABLE_ROLES, ROLE_LABEL, SEX_LABEL } from "@/lib/types";
 import { useT } from "@/components/lang";
 import { RankingFields } from "@/components/ranking-fields";
 import { Feedback } from "./feedback";
-import { StageDates } from "./stage-forms";
+import { StageFields } from "./stage-forms";
 
 function randomPassword() {
   const chars = "abcdefghjkmnpqrstuvwxyz23456789";
@@ -69,7 +69,7 @@ export function CreateUserForm() {
             <option value="stage">{t("Atleta in stage")}</option>
           </select>
         </div>
-        {role === "stage" && <StageDates />}
+        {role === "stage" && <StageFields />}
         <div>
           <span className="label">{t("Sesso")}</span>
           <div className="flex gap-4 pt-2 text-sm">

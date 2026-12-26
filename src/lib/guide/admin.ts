@@ -428,31 +428,31 @@ The account is active right away.`,
         body: {
           it: (l) => `
 1. In ${l("Utenti")} tocca ${l("Nuovo utente")}, compila i dati e come ruolo scegli ${l("Atleta in stage")}.
-1. Inserisci ${l("Arrivo")} e ${l("Partenza")}, poi tocca ${l("Crea account")}.
+1. Inserisci ${l("Arrivo")} e ${l("Partenza")}, scegli se si allena mattina e pomeriggio o solo una delle due, poi tocca ${l("Crea account")}.
 1. Manda alla persona email e password temporanea. Può entrare già prima di arrivare.
 
-- **Presenze:** nei giorni di allenamento tra le due date è già tra i disponibili, mattina e pomeriggio. Se cambi i giorni di allenamento, le sue presenze si adeguano.
-- **Che cosa può fare:** usa l'app come un atleta. Può togliere una presenza, comunicare un'assenza e indicare le preferenze, ma non segnarsi fuori dalle date dello stage.
+- **Presenze:** nei giorni di allenamento tra le due date è già tra i disponibili, nelle fasce scelte. Se cambi i giorni di allenamento, le sue presenze si adeguano.
+- **Che cosa può fare:** usa l'app come un atleta. Può togliere una presenza, comunicare un'assenza e indicare le preferenze, ma non segnarsi in altri giorni o fasce. Se serve, la aggiungi tu da ${l("Disponibili")}.
 - **Fine dello stage:** l'accesso si chiude da solo una settimana dopo la partenza. Dati e storico restano.
 
 Nell'elenco ${l("Utenti")} li trovi sotto ${l("Stage")}. Dalla scheda puoi:
 
-- cambiare le date con ${l("Salva date")}: si aggiornano anche le presenze. Se la persona torna, basta inserire quelle nuove e l'account si riapre;
+- cambiare date e fasce con ${l("Salva stage")}: si aggiornano anche le presenze. Se la persona torna, basta inserire quelle nuove e l'account si riapre;
 - toccare ${l("Converti in atleta")} se resta in academy: l'accesso non scade più. Avvisala che da quel momento le presenze le segna da sola.
 
 Per un atleta che ha già un account usa ${l("Metti in stage")}, nella sua scheda.`,
           en: (l) => `
 1. In ${l("Utenti")}, tap ${l("Nuovo utente")}, fill in the details and choose ${l("Atleta in stage")} as the role.
-1. Enter ${l("Arrivo")} and ${l("Partenza")}, then tap ${l("Crea account")}.
+1. Enter ${l("Arrivo")} and ${l("Partenza")}, choose whether they train morning and afternoon or just one of them, then tap ${l("Crea account")}.
 1. Send the person their email and temporary password. They can log in even before they arrive.
 
-- **Attendance:** on training days between the two dates they are already on the availability list, morning and afternoon. If you change the training days, their attendance follows.
-- **What they can do:** they use the app like an athlete. They can remove an attendance, report an absence and state preferences, but not sign up outside the camp dates.
+- **Attendance:** on training days between the two dates they are already on the availability list, in the sessions you chose. If you change the training days, their attendance follows.
+- **What they can do:** they use the app like an athlete. They can remove an attendance, report an absence and state preferences, but not sign up on other days or sessions. If needed, you add them from ${l("Disponibili")}.
 - **End of the camp:** access closes by itself one week after departure. Data and history stay.
 
 In the ${l("Utenti")} list you find them under ${l("Stage")}. From their page you can:
 
-- change the dates with ${l("Salva date")}: attendance is updated too. If the person comes back, just enter the new dates and the account reopens;
+- change dates and sessions with ${l("Salva stage")}: attendance is updated too. If the person comes back, just enter the new dates and the account reopens;
 - tap ${l("Converti in atleta")} if they stay at the academy: access no longer expires. Tell them that from then on they mark their own attendance.
 
 For an athlete who already has an account, use ${l("Metti in stage")} on their page.`,

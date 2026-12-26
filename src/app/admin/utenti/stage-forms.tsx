@@ -3,11 +3,11 @@
 import { startTransition, useActionState } from "react";
 import { useLang, useT } from "@/components/lang";
 import { formatDay } from "@/lib/dates";
-import type { Stage } from "@/lib/stage";
+import { stageSlotsKey, type Stage } from "@/lib/stage";
 import { convertStage, saveStage, type AdminState } from "./actions";
 import { Feedback } from "./feedback";
 
-export function StageDates({ stage }: { stage?: Stage | null }) {
+export function StageFields({ stage }: { stage?: Stage | null }) {
   const t = useT();
   return (
     <>
@@ -18,6 +18,14 @@ export function StageDates({ stage }: { stage?: Stage | null }) {
       <div>
         <label className="label" htmlFor="stage_to">{t("Partenza")}</label>
         <input id="stage_to" name="stage_to" type="date" className="input" defaultValue={stage?.to} required />
+      </div>
+      <div>
+        <label className="label" htmlFor="stage_slots">{t("Si allena")}</label>
+        <select id="stage_slots" name="stage_slots" className="input" defaultValue={stage?.slots.length === 1 ? stage.slots[0] : "entrambe"}>
+          <option value="entrambe">{t("Mattina e pomeriggio")}</option>
+          <option value="mattina">{t("Solo mattina")}</option>
+          <option value="pomeriggio">{t("Solo pomeriggio")}</option>
+        </select>
       </div>
     </>
   );
@@ -42,14 +50,14 @@ export function StageCard({ id, stage, inactive }: { id: string; stage: Stage | 
       className="space-y-3"
     >
       <input type="hidden" name="id" value={id} />
-      <div key={`${stage?.from}|${stage?.to}`} className="grid gap-3 sm:grid-cols-2">
-        <StageDates stage={stage} />
+      <div key={`${stage?.from}|${stage?.to}|${stage?.slots}`} className="grid gap-3 sm:grid-cols-2">
+        <StageFields stage={stage} />
       </div>
       <p className="text-sm text-stone-600">
         {t("Le presenze dei giorni di allenamento tra queste date risultano già segnate. L'accesso si chiude da solo una settimana dopo la partenza.")}
       </p>
       <Feedback state={saved} />
-      <button className={stage ? "btn-secondary" : "btn"} disabled={saving}>{t(saving ? "Salvataggio…" : "Salva date")}</button>
+      <button className={stage ? "btn-secondary" : "btn"} disabled={saving}>{t(saving ? "Salvataggio…" : "Salva stage")}</button>
     </form>
   );
 
@@ -69,7 +77,7 @@ export function StageCard({ id, stage, inactive }: { id: string; stage: Stage | 
       <div>
         <h2 className="font-semibold">{t("Stage")}</h2>
         <p className="text-sm text-stone-600">
-          {t("Dal {from} al {to}.", { from: short(stage.from), to: short(stage.to) })}{" "}
+          {t("Dal {from} al {to}, {slots}.", { from: short(stage.from), to: short(stage.to), slots: t(stageSlotsKey(stage.slots)) })}{" "}
           {!inactive &&
             (stage.closes
               ? t("Può accedere fino al {day}.", { day: short(stage.closes) })

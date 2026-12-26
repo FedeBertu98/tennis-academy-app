@@ -1,6 +1,7 @@
 -- =====================================================================
 -- Account "stage": un atleta che resta solo per un periodo, dal giorno di
--- arrivo a quello di partenza. Le presenze di quei giorni sono già segnate,
+-- arrivo a quello di partenza, mattina e pomeriggio o solo una delle due fasce.
+-- Le presenze di quei giorni sono già segnate,
 -- l'accesso si chiude da solo una settimana dopo la partenza (lo fa l'app,
 -- con la chiamata del promemoria) e l'account si può convertire in atleta.
 -- Da eseguire PRIMA di mettere online la nuova versione dell'app: quella
@@ -13,6 +14,9 @@ begin;
 alter table public.profiles
   add column if not exists stage_from      date,
   add column if not exists stage_to        date,
+  -- fasce in cui si allena durante lo stage
+  add column if not exists stage_slots     text[] not null default '{mattina,pomeriggio}'
+    check (stage_slots <@ '{mattina,pomeriggio}' and cardinality(stage_slots) > 0),
   -- ultimo giorno di accesso; vuoto se l'admin ha riattivato l'account a mano
   add column if not exists stage_closes_on date,
   -- per chi è stato convertito: da quando contano i giorni di allenamento nelle statistiche
@@ -22,15 +26,16 @@ alter table public.profiles add constraint profiles_stage_check check (
   (stage_from is null and stage_to is null and stage_closes_on is null)
   or (stage_from is not null and stage_to is not null and stage_from <= stage_to));
 
-grant select (stage_from, stage_to, stage_closes_on, athlete_since) on public.profiles to authenticated;
+grant select (stage_from, stage_to, stage_slots, stage_closes_on, athlete_since) on public.profiles to authenticated;
 grant update (stage_closes_on) on public.profiles to service_role;
 
 -- ---------------------------------------------------------------------
--- Date dello stage (solo admin). Segna le presenze dei giorni nuovi e toglie quelle
--- dei giorni non più compresi: ciò che l'atleta ha già cambiato negli altri giorni resta.
+-- Date e fasce dello stage (solo admin). Segna le presenze nuove e toglie quelle non più
+-- comprese: ciò che l'atleta ha già cambiato nelle altre resta.
 -- Senza date l'account diventa un atleta come gli altri; le presenze già segnate restano.
 -- ---------------------------------------------------------------------
-create or replace function public.set_stage(p_athlete uuid, p_from date, p_to date)
+drop function if exists public.set_stage(uuid, date, date);
+create or replace function public.set_stage(p_athlete uuid, p_from date, p_to date, p_slots text[])
 returns void
 language plpgsql security definer set search_path = public
 as $$
@@ -48,7 +53,7 @@ begin
 
   if p_from is null and p_to is null then
     update public.profiles set
-      stage_from = null, stage_to = null, stage_closes_on = null,
+      stage_from = null, stage_to = null, stage_closes_on = null, stage_slots = default,
       athlete_since = case when p.stage_from <= today then p.stage_from else p.athlete_since end
       where id = p_athlete;
     return;
@@ -57,18 +62,22 @@ begin
   if p_from is null or p_to is null or p_from > p_to or p_to < today or p_to - p_from > 180 then
     raise exception 'Date dello stage non valide';
   end if;
-  update public.profiles set stage_from = p_from, stage_to = p_to, stage_closes_on = p_to + 7
+  if p_slots is null or cardinality(p_slots) = 0 or not p_slots <@ '{mattina,pomeriggio}' then
+    raise exception 'Fasce dello stage non valide';
+  end if;
+  update public.profiles set stage_from = p_from, stage_to = p_to, stage_slots = p_slots, stage_closes_on = p_to + 7
     where id = p_athlete;
 
   delete from public.availability a
     where a.athlete_id = p_athlete and a.day >= today
-      and a.day between p.stage_from and p.stage_to
-      and a.day not between p_from and p_to;
+      and a.day between p.stage_from and p.stage_to and a.slot = any (p.stage_slots)
+      and not (a.day between p_from and p_to and a.slot = any (p_slots));
   insert into public.availability (athlete_id, day, slot)
   select p_athlete, g::date, s.slot
   from generate_series(greatest(p_from, today), p_to, interval '1 day') g,
        unnest(public.day_slots(g::date)) as s(slot)
-  where p.stage_from is null or g::date not between p.stage_from and p.stage_to
+  where s.slot = any (p_slots)
+    and (p.stage_from is null or g::date not between p.stage_from and p.stage_to or not s.slot = any (p.stage_slots))
   on conflict on constraint availability_athlete_id_day_slot_key do nothing;
 end;
 $$;
@@ -88,7 +97,7 @@ as $$
   select p.id, p_day, s.slot
   from public.profiles p, unnest(p_after) as s(slot)
   where p.role = 'athlete' and p.active and p_day between p.stage_from and p.stage_to
-    and not s.slot = any (p_before)
+    and s.slot = any (p.stage_slots) and not s.slot = any (p_before)
   on conflict on constraint availability_athlete_id_day_slot_key do nothing;
 $$;
 
@@ -145,27 +154,29 @@ create trigger settings_stage_week after update of weekly_slots on public.settin
   for each row when (old.weekly_slots is distinct from new.weekly_slots) execute function public.stage_follow_week();
 
 -- ---------------------------------------------------------------------
--- Sicurezza: chi è in stage può segnarsi solo nei giorni dello stage
+-- Sicurezza: chi è in stage può segnarsi solo nei giorni e nelle fasce dello stage
 -- ---------------------------------------------------------------------
-create or replace function public.in_my_stage(d date)
+create or replace function public.in_my_stage(d date, p_slot text)
 returns boolean
 language sql stable security definer set search_path = public
 as $$
-  select coalesce((select d between p.stage_from and p.stage_to from public.profiles p where p.id = auth.uid()), true)
+  select coalesce((select d between p.stage_from and p.stage_to and p_slot = any (p.stage_slots) from public.profiles p
+                   where p.id = auth.uid() and p.stage_from is not null), true)
 $$;
 
 drop policy if exists "stage: solo nei suoi giorni" on public.availability;
 create policy "stage: solo nei suoi giorni" on public.availability
-  as restrictive for insert to authenticated with check (athlete_id <> auth.uid() or public.in_my_stage(day));
+  as restrictive for insert to authenticated with check (athlete_id <> auth.uid() or public.in_my_stage(day, slot));
 drop policy if exists "stage: solo nei suoi giorni" on public.late_requests;
 create policy "stage: solo nei suoi giorni" on public.late_requests
-  as restrictive for insert to authenticated with check (public.in_my_stage(day));
+  as restrictive for insert to authenticated with check (public.in_my_stage(day, slot));
+drop function if exists public.in_my_stage(date);
 
 revoke execute on function
-  public.set_stage(uuid, date, date), public.sync_stage_day(date, text[], text[]),
+  public.set_stage(uuid, date, date, text[]), public.sync_stage_day(date, text[], text[]),
   public.weekly_day_slots(jsonb, date), public.stage_follow_day(), public.stage_follow_week(),
-  public.in_my_stage(date) from public, anon, authenticated;
-grant execute on function public.set_stage(uuid, date, date), public.in_my_stage(date) to authenticated;
+  public.in_my_stage(date, text) from public, anon, authenticated;
+grant execute on function public.set_stage(uuid, date, date, text[]), public.in_my_stage(date, text) to authenticated;
 
 -- ---------------------------------------------------------------------
 -- Statistiche: come nella migration 11, ma per chi è in stage contano solo i giorni
