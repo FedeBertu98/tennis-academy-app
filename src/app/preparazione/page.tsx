@@ -2,6 +2,7 @@ import { Suspense } from "react";
 import Link from "next/link";
 import { requireRole } from "@/lib/auth";
 import { Loading } from "@/components/lang";
+import { PushToggle } from "@/components/push-toggle";
 import { addDays, formatDay, isISODate, toRomeLocal, todayISO } from "@/lib/dates";
 import { translator } from "@/lib/i18n";
 import { getLang } from "@/lib/i18n/server";
@@ -21,7 +22,7 @@ export default function PreparazionePage({ searchParams }: PageProps<"/preparazi
 
 /** Registro della preparazione fisica: chi si è presentato e che allenamento ha svolto. */
 async function Content({ searchParams }: Pick<PageProps<"/preparazione">, "searchParams">) {
-  await requireRole("trainer", "admin");
+  const me = await requireRole("trainer", "admin");
   const [lang, sp] = await Promise.all([getLang(), searchParams]);
   const t = translator(lang);
   const today = todayISO();
@@ -72,6 +73,9 @@ async function Content({ searchParams }: Pick<PageProps<"/preparazione">, "searc
           <span className="btn-secondary opacity-30" aria-hidden>→</span>
         )}
       </div>
+
+      {/* è la prima pagina che vede il preparatore: l'admin ha già l'invito in Disponibili */}
+      {me.role === "trainer" && <PushToggle hideWhenOn prompt="Ricevi una notifica per ogni comunicazione" />}
 
       <form className="flex items-center justify-center gap-2 text-sm" action="/preparazione">
         <input key={day} type="date" name="giorno" aria-label={t("Giorno")} max={today} defaultValue={day} className="input w-auto py-1" />
