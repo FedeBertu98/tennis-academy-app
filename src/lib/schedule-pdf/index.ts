@@ -4,6 +4,7 @@ import fontkit from "@pdf-lib/fontkit";
 import { PDFDocument, rgb, type PDFFont, type PDFImage, type PDFPage, type RGB } from "pdf-lib";
 import { translator, type Lang } from "@/lib/i18n";
 import { SURFACE_LABEL, slotOf, type CourtSurface, type PublishedSession, type Slot } from "@/lib/types";
+import { nameLabels, type Label, type PersonName } from "./names";
 
 const hex = (h: string) => rgb(parseInt(h.slice(1, 3), 16) / 255, parseInt(h.slice(3, 5), 16) / 255, parseInt(h.slice(5, 7), 16) / 255);
 const C = {
@@ -35,8 +36,8 @@ const MAX_COL = 210;
 const MAX_SIZE = 12;
 /** sotto questa misura mezz'ore non più uguali e, se non basta, mattina e pomeriggio su due pagine */
 const EVEN_SIZE = 7.5;
-/** misura minima finché i nomi più lunghi non entrano: poi si stringono solo quelli */
-const BASE_SIZE = 8;
+/** per far entrare i nomi più lunghi il testo non scende sotto questa misura: piuttosto si abbreviano */
+const BASE_SIZE = 9.5;
 const MIN_SIZE = 6.5;
 
 // I file sono inclusi nel deploy da outputFileTracingIncludes (next.config.ts)
@@ -56,7 +57,7 @@ type Layout = { size: number; heights: number[][]; total: number };
 export async function schedulePdf(
   dayLabel: string,
   sessions: PublishedSession[],
-  { lang = "it" as Lang, published = null as string | null } = {},
+  { lang = "it" as Lang, published = null as string | null, people = new Map<string, PersonName>() } = {},
 ) {
   const t = translator(lang);
   const pdf = await PDFDocument.create();
@@ -100,6 +101,10 @@ export async function schedulePdf(
     return [{ slot, title: t(slot === "mattina" ? "Mattina" : "Pomeriggio"), list, from, slots: (to - from) / 30 }];
   });
 
+  // senza nome e cognome separati si usa il nome salvato nell'orario
+  const labels = nameLabels(people);
+  const labelOf = (p: { id: string; name: string }): Label => labels.get(p.id) ?? { full: p.name, short: p.name };
+
   const noteSize = (size: number) => size * 0.82;
   const noteW = (note: string, size: number) => bold.widthOfTextAtSize(safe(note), noteSize(size)) + 6;
 
@@ -107,16 +112,22 @@ export async function schedulePdf(
   const cardOf = (s: PublishedSession, size: number): Card => {
     if (s.kind === "blocked") return { rows: [{ text: t("Occupato") }, ...(s.label ? [{ text: s.label }] : [])], coaches: [] };
     const rows: Row[] = s.label ? [{ text: s.label, muted: true }] : [];
+    const fits = (text: string, f: PDFFont, width = textW) => f.widthOfTextAtSize(safe(text), size) <= width;
     for (const a of s.athletes) {
+      const { full, short } = labelOf(a);
+      const name = fits(full, font) ? full : short;
       const note = a.note ? safe(a.note) : "";
-      if (!note) rows.push({ text: a.name });
-      else if (font.widthOfTextAtSize(safe(a.name), size) * 0.85 + noteW(note, size) + 3 <= textW) rows.push({ text: a.name, note });
-      else rows.push({ text: a.name }, { text: "", note });
+      if (!note) {
+        rows.push({ text: name });
+        continue;
+      }
+      const beside = [full, short].find((n) => fits(n, font, textW - noteW(note, size) - 3));
+      if (beside) rows.push({ text: beside, note });
+      else rows.push({ text: name }, { text: "", note });
     }
-    const names = s.coaches.map((c) => c.name);
-    const joined = names.join(", ");
-    const oneLine = bold.widthOfTextAtSize(safe(joined), size) * 0.85 <= textW;
-    return { rows, coaches: !names.length ? [] : oneLine ? [joined] : names };
+    const names = s.coaches.map(labelOf);
+    const together = [names.map((n) => n.full).join(", "), names.map((n) => n.short).join(", ")].find((n) => fits(n, bold));
+    return { rows, coaches: !names.length ? [] : together ? [together] : names.map((n) => (fits(n.full, bold) ? n.full : n.short)) };
   };
 
   // misure strette quanto basta: il caso tipico è 4 atleti più allenatori in un'ora e mezza
@@ -158,7 +169,7 @@ export async function schedulePdf(
     return { size, heights, total: heights.flat().reduce((a, h) => a + h, 0) + list.length * PART_H };
   };
 
-  const widest = Math.max(1, ...sessions.flatMap((s) => s.athletes.map((a) => font.widthOfTextAtSize(safe(a.name), 1))));
+  const widest = Math.max(1, ...sessions.flatMap((s) => s.athletes.map((a) => font.widthOfTextAtSize(safe(labelOf(a).full), 1))));
   /** Il testo più grande con cui tutto sta nella pagina. */
   const best = (list: Block[], avail: number) => {
     const start = Math.max(BASE_SIZE, Math.min(MAX_SIZE, Math.floor((textW / widest) * 4) / 4));
