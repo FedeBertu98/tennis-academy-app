@@ -1,6 +1,7 @@
 import { type NextRequest } from "next/server";
 import { createClient } from "@/lib/supabase/server";
-import { formatDay, isISODate } from "@/lib/dates";
+import { createAdminClient } from "@/lib/supabase/admin";
+import { formatDay, formatDeadline, isISODate } from "@/lib/dates";
 import type { PublishedSnapshot } from "@/lib/types";
 import { getLang } from "@/lib/i18n/server";
 import { translator } from "@/lib/i18n";
@@ -26,8 +27,12 @@ export async function GET(request: NextRequest) {
   const snap = data?.published_at ? (data.published_snapshot as PublishedSnapshot | null) : null;
   if (!snap?.sessions?.length) return new Response(t("orario non pubblicato"), { status: 404 });
 
-  const label = formatDay(day, lang);
-  const bytes = await schedulePdf(label.charAt(0).toUpperCase() + label.slice(1), snap.sessions, { mode: "timeline", lang });
+  const label = formatDay(day, lang, { year: "numeric" });
+  const bytes = await schedulePdf(label.charAt(0).toUpperCase() + label.slice(1), snap.sessions, {
+    lang,
+    people: await peopleOf(snap),
+    published: formatDeadline(data!.published_at, lang),
+  });
   return new Response(Buffer.from(bytes), {
     headers: {
       "Content-Type": "application/pdf",
@@ -35,4 +40,14 @@ export async function GET(request: NextRequest) {
       "Cache-Control": "private, no-store",
     },
   });
+}
+
+/**
+ * Nome e cognome separati, per poter abbreviare. Un atleta non può leggere i profili degli altri:
+ * si usa la chiave segreta, ma solo per i nomi di chi è nell'orario che sta già vedendo.
+ */
+async function peopleOf(snap: PublishedSnapshot) {
+  const ids = [...new Set(snap.sessions.flatMap((s) => [...s.athletes, ...s.coaches].map((p) => p.id)))];
+  const { data } = (await createAdminClient()?.from("profiles").select("id, first_name, last_name").in("id", ids)) ?? {};
+  return new Map((data ?? []).map((p) => [p.id as string, { first: p.first_name as string, last: p.last_name as string }]));
 }
