@@ -4,8 +4,8 @@ import { FITP_RANKINGS } from "@/lib/ranking";
 import type { Profile } from "@/lib/types";
 import { useT } from "./lang";
 
-/** Classifica italiana e internazionale: si possono compilare entrambe, una sola o nessuna. */
-export function RankingFields({ profile }: { profile?: Pick<Profile, "ranking_fitp" | "ranking_int"> }) {
+/** Classifica italiana, internazionale e UTR: tutte facoltative. */
+export function RankingFields({ profile }: { profile?: Pick<Profile, "ranking_fitp" | "ranking_int" | "utr"> }) {
   const t = useT();
   return (
     <>
@@ -34,6 +34,19 @@ export function RankingFields({ profile }: { profile?: Pick<Profile, "ranking_fi
           maxLength={40}
           placeholder={t("es. ATP 450, WTA 300, ITF Junior 120")}
           defaultValue={profile?.ranking_int ?? ""}
+        />
+      </div>
+      <div>
+        <label className="label" htmlFor="utr">{t("UTR (facoltativo)")}</label>
+        {/* testo e non numero: sulla tastiera italiana il decimale è la virgola */}
+        <input
+          id="utr"
+          name="utr"
+          inputMode="decimal"
+          className="input"
+          maxLength={5}
+          placeholder={t("es. 8.25")}
+          defaultValue={profile?.utr?.toFixed(2) ?? ""}
         />
       </div>
     </>

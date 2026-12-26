@@ -112,7 +112,7 @@ export function UsersList({ users }: { users: UserRow[] }) {
                   {u.inactive && <span className="rounded bg-stone-200 px-1.5 py-0.5 font-semibold">{t("disattivato")}</span>}
                   {u.role === "athlete" && !u.sex && <span className="text-amber-700">{t("profilo incompleto")}</span>}
                   {u.sex && <span className="rounded bg-stone-100 px-1.5 py-0.5">{u.sex}</span>}
-                  {u.role === "athlete" && <span className="rounded bg-stone-100 px-1.5 py-0.5">{u.ranking}</span>}
+                  {u.role === "athlete" && <span className="max-w-36 rounded bg-stone-100 px-1.5 py-0.5 sm:max-w-none">{u.ranking}</span>}
                   {u.push !== null && (
                     <span title={t(u.push ? "Notifiche attive" : "Notifiche non attive")}>{u.push ? "🔔" : "🔕"}</span>
                   )}

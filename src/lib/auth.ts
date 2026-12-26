@@ -13,7 +13,7 @@ export async function getSignedInProfile(): Promise<Profile> {
   if (!user) redirect("/login");
 
   const { data: profile } = await fullProfiles(supabase, (profiles) =>
-    profiles.select("id, role, first_name, last_name, email, phone, birth_date, ranking_fitp, ranking_int, sex").eq("id", user.id).single<Profile>(),
+    profiles.select("id, role, first_name, last_name, email, phone, birth_date, ranking_fitp, ranking_int, utr, sex").eq("id", user.id).single<Profile>(),
   );
   if (!profile) redirect("/login");
   return profile;

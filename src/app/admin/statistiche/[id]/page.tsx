@@ -31,9 +31,9 @@ async function Content({ params, searchParams }: PageProps<"/admin/statistiche/[
   const supabase = await createClient();
   const { data: athlete } = await supabase
     .from("profiles")
-    .select("id, first_name, last_name, ranking_fitp, ranking_int")
+    .select("id, first_name, last_name, ranking_fitp, ranking_int, utr")
     .eq("id", id)
-    .maybeSingle<Pick<Profile, "id" | "first_name" | "last_name" | "ranking_fitp" | "ranking_int">>();
+    .maybeSingle<Pick<Profile, "id" | "first_name" | "last_name" | "ranking_fitp" | "ranking_int" | "utr">>();
   if (!athlete) notFound();
   const { data, error } = await supabase.rpc("athlete_attendance", {
     p_athlete: id,
