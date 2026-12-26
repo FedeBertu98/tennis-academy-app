@@ -6,7 +6,8 @@ import { useLang, useT } from "@/components/lang";
 import { addDays, formatDay, formatDeadline } from "@/lib/dates";
 import type { CoachAbsence } from "@/lib/coach-absences";
 import { analyze, overlaps, type DraftSession, type PoolAthlete } from "@/lib/schedule";
-import { SLOTS, SURFACE_LABEL, slotOf, timePrefText, type Court, type Slot } from "@/lib/types";
+import { SLOTS, slotOf, timePrefText, type Court, type Slot } from "@/lib/types";
+import { surfaceColor, surfaceName, type SurfaceInfo } from "@/lib/surfaces";
 import {
   assignAthlete,
   assignCoach,
@@ -25,11 +26,6 @@ import {
 type Person = { id: string; name: string };
 type Result = { ok: true; info?: string } | { error: string };
 
-const SURFACE_STYLE = {
-  terra_rossa: "bg-orange-700",
-  cemento: "bg-sky-700",
-} as const;
-
 function addMinutes(t: string, min: number) {
   const [h, m] = t.split(":").map(Number);
   const tot = Math.min(h * 60 + m + min, 23 * 60 + 59);
@@ -39,6 +35,7 @@ function addMinutes(t: string, min: number) {
 export function Editor({
   day,
   courts,
+  surfaces,
   sessions,
   athletes,
   coaches,
@@ -54,6 +51,7 @@ export function Editor({
   pendingRequests?: number;
   day: string;
   courts: Court[];
+  surfaces: SurfaceInfo[];
   sessions: DraftSession[];
   athletes: PoolAthlete[];
   coaches: Person[];
@@ -84,8 +82,8 @@ export function Editor({
   );
   const absentCoaches = useMemo(() => new Set(coachAbsences.map((a) => `${a.coach_id}|${a.slot}`)), [coachAbsences]);
   const issues = useMemo(
-    () => analyze(sessions, courtMap, athleteMap, names, absentCoaches, t),
-    [sessions, courtMap, athleteMap, names, absentCoaches, t],
+    () => analyze(sessions, courtMap, athleteMap, names, absentCoaches, surfaces, t),
+    [sessions, courtMap, athleteMap, names, absentCoaches, surfaces, t],
   );
   const coachesToReplace = [
     ...new Set(
@@ -259,6 +257,7 @@ export function Editor({
           {/* Atleti disponibili */}
           {!readOnly && (
             <Pool
+            surfaces={surfaces}
               athletes={athletes}
               assigned={assigned}
               selected={selected}
@@ -311,9 +310,9 @@ export function Editor({
                 return (
                   <div key={court.id} className="w-64 shrink-0 space-y-2">
                     <div className="flex items-center gap-2 rounded-lg bg-white px-3 py-2 shadow-sm">
-                      <span className={`h-3 w-3 rounded-full ${SURFACE_STYLE[court.surface]}`} />
+                      <span className="h-3 w-3 rounded-full" style={{ backgroundColor: surfaceColor(surfaces, court.surface) }} />
                       <span className="font-semibold">{court.name}</span>
-                      <span className="text-xs text-stone-500">{t(SURFACE_LABEL[court.surface])}</span>
+                      <span className="text-xs text-stone-500">{surfaceName(surfaces, court.surface, t)}</span>
                     </div>
                     {list.map((s) => (
                       <SessionCard
@@ -357,11 +356,13 @@ export function Editor({
 }
 
 function Pool({
+  surfaces,
   athletes,
   assigned,
   selected,
   onSelect,
 }: {
+  surfaces: SurfaceInfo[];
   athletes: PoolAthlete[];
   assigned: Map<string, Record<Slot, number>>;
   selected: string | null;
@@ -431,7 +432,7 @@ function Pool({
                       </div>
                       {(p.surface !== "indifferente" || time || p.note) && (
                         <div className="mt-0.5 truncate text-xs opacity-80">
-                          {p.surface !== "indifferente" && t(SURFACE_LABEL[p.surface])}
+                          {p.surface !== "indifferente" && surfaceName(surfaces, p.surface, t)}
                           {p.surface !== "indifferente" && time && " · "}
                           {time && `⏰ ${time}`}
                           {p.note && ` · “${p.note}”`}

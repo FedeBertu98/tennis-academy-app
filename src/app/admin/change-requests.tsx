@@ -3,6 +3,7 @@
 import { useActionState } from "react";
 import Link from "next/link";
 import { useLang, useT } from "@/components/lang";
+import { useSurfaces } from "@/components/surfaces";
 import { formatDay } from "@/lib/dates";
 import { changeText, preferencesText, type ChangeRequest } from "@/lib/late-changes";
 import type { Preferences } from "@/lib/types";
@@ -14,6 +15,7 @@ export type ChangeItem = ChangeRequest & { name: string; /** la presenza com'è 
 export function ChangeRequests({ items, day }: { items: ChangeItem[]; day: string }) {
   const t = useT();
   const lang = useLang();
+  const { surfaces } = useSurfaces();
   const [state, action, pending] = useActionState<LateState, FormData>(decideChangeRequest, {});
   if (!items.length && !state.ok && !state.error) return null;
 
@@ -38,8 +40,8 @@ export function ChangeRequests({ items, day }: { items: ChangeItem[]; day: strin
                 )}
                 , {t(r.slot)}
               </div>
-              {r.current && <div className="text-stone-500">{t("Ora: {prefs}", { prefs: preferencesText(r.current, t) })}</div>}
-              <div className="text-stone-800">{t("Chiede: {prefs}", { prefs: changeText(r, t) })}</div>
+              {r.current && <div className="text-stone-500">{t("Ora: {prefs}", { prefs: preferencesText(r.current, surfaces, t) })}</div>}
+              <div className="text-stone-800">{t("Chiede: {prefs}", { prefs: changeText(r, surfaces, t) })}</div>
               {r.reason && <div className="text-stone-600">{t("Motivo")}: “{r.reason}”</div>}
             </div>
             <form action={action} className="flex gap-2">

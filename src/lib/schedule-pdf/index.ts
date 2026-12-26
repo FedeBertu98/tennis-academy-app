@@ -3,7 +3,8 @@ import path from "node:path";
 import fontkit from "@pdf-lib/fontkit";
 import { PDFDocument, rgb, type PDFFont, type PDFImage, type PDFPage, type RGB } from "pdf-lib";
 import { translator, type Lang } from "@/lib/i18n";
-import { SURFACE_LABEL, slotOf, type CourtSurface, type PublishedSession, type Slot } from "@/lib/types";
+import { STANDARD_SURFACES, surfaceColor, surfaceName } from "@/lib/surfaces";
+import { slotOf, type PublishedSession, type Slot } from "@/lib/types";
 import { nameLabels, type Label, type PersonName } from "./names";
 
 const hex = (h: string) => rgb(parseInt(h.slice(1, 3), 16) / 255, parseInt(h.slice(3, 5), 16) / 255, parseInt(h.slice(5, 7), 16) / 255);
@@ -19,7 +20,6 @@ const C = {
   blockedText: hex("#7a1f72"),
   white: rgb(1, 1, 1),
 };
-const SURFACE: Record<CourtSurface, RGB> = { terra_rossa: hex("#d96c28"), cemento: hex("#7f8285") };
 
 // A4 orizzontale
 const W = 842;
@@ -57,7 +57,7 @@ type Layout = { size: number; heights: number[][]; total: number };
 export async function schedulePdf(
   dayLabel: string,
   sessions: PublishedSession[],
-  { lang = "it" as Lang, published = null as string | null, people = new Map<string, PersonName>() } = {},
+  { lang = "it" as Lang, published = null as string | null, people = new Map<string, PersonName>(), surfaces = STANDARD_SURFACES } = {},
 ) {
   const t = translator(lang);
   const pdf = await PDFDocument.create();
@@ -241,9 +241,9 @@ export async function schedulePdf(
     page.drawRectangle({ x: M, y: y + 3, width: W - 2 * M, height: 2, color: C.gold });
     courts.forEach((c, i) => {
       const x = left + TIME_W + i * colW;
-      page.drawRectangle({ x: x + 1.5, y: y - COURT_H + 1, width: colW - 3, height: COURT_H - 1, color: SURFACE[c.surface] });
+      page.drawRectangle({ x: x + 1.5, y: y - COURT_H + 1, width: colW - 3, height: COURT_H - 1, color: hex(surfaceColor(surfaces, c.surface, "pdf")) });
       centered(page, c.name.toUpperCase(), bold, 10.5, x + colW / 2, y - 11, colW - 10, C.white);
-      centered(page, t(SURFACE_LABEL[c.surface]), font, 8.5, x + colW / 2, y - 21.5, colW - 10, C.white);
+      centered(page, surfaceName(surfaces, c.surface, t), font, 8.5, x + colW / 2, y - 21.5, colW - 10, C.white);
     });
     return y - COURT_H;
   }

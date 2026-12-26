@@ -3,8 +3,11 @@ import { requireRole } from "@/lib/auth";
 import { Loading, T } from "@/components/lang";
 import { getT } from "@/lib/i18n/server";
 import { createClient } from "@/lib/supabase/server";
-import { SURFACE_LABEL, type Court } from "@/lib/types";
+import type { Court } from "@/lib/types";
+import { surfaceName } from "@/lib/surfaces";
+import { loadSurfaces } from "@/lib/surfaces-server";
 import { addCourt, updateCourt } from "./actions";
+import { SurfacesEditor } from "./surfaces-editor";
 
 export default function CampiPage() {
   return (
@@ -26,13 +29,17 @@ async function Content() {
   await requireRole("admin");
   const t = await getT();
   const supabase = await createClient();
-  const { data } = await supabase
-    .from("courts")
-    .select("id, name, surface, active, sort_order")
-    .order("sort_order")
-    .order("id")
-    .returns<Court[]>();
+  const [{ data }, { surfaces, editable }] = await Promise.all([
+    supabase
+      .from("courts")
+      .select("id, name, surface, active, sort_order")
+      .order("sort_order")
+      .order("id")
+      .returns<Court[]>(),
+    loadSurfaces(supabase),
+  ]);
   const courts = data ?? [];
+  const usable = surfaces.filter((s) => s.active);
 
   return (
     <div className="space-y-4">
@@ -44,8 +51,9 @@ async function Content() {
             <input name="sort_order" type="number" defaultValue={c.sort_order} className="input w-16 py-1" title={t("Ordine")} />
             <input name="name" defaultValue={c.name} className="input w-40 py-1" required />
             <select name="surface" defaultValue={c.surface} className="input w-auto py-1">
-              <option value="terra_rossa">{t(SURFACE_LABEL.terra_rossa)}</option>
-              <option value="cemento">{t(SURFACE_LABEL.cemento)}</option>
+              {surfaces
+                .filter((s) => s.active || s.key === c.surface)
+                .map((s) => <option key={s.key} value={s.key}>{surfaceName(surfaces, s.key, t)}</option>)}
             </select>
             <label className="flex items-center gap-1">
               <input type="checkbox" name="active" defaultChecked={c.active} /> {t("attivo")}
@@ -60,12 +68,20 @@ async function Content() {
           <label className="label" htmlFor="name">{t("Nuovo campo")}</label>
           <input id="name" name="name" className="input py-1" placeholder={`${t("Campo")} ${courts.length + 1}`} required />
         </div>
-        <select name="surface" className="input w-auto py-1" defaultValue="terra_rossa">
-          <option value="terra_rossa">{t(SURFACE_LABEL.terra_rossa)}</option>
-          <option value="cemento">{t(SURFACE_LABEL.cemento)}</option>
+        <select name="surface" className="input w-auto py-1" aria-label={t("Superficie")} required>
+          {usable.map((s) => <option key={s.key} value={s.key}>{surfaceName(surfaces, s.key, t)}</option>)}
         </select>
-        <button className="btn py-1.5">{t("Aggiungi")}</button>
+        <button className="btn py-1.5" disabled={!usable.length}>{t("Aggiungi")}</button>
+        {!usable.length && <p className="w-full text-amber-800">{t("Per creare un campo spunta almeno una superficie qui sotto.")}</p>}
       </form>
+
+      {editable ? (
+        <SurfacesEditor surfaces={surfaces} />
+      ) : (
+        <p className="card text-sm text-stone-600">
+          {t("Scelta delle superfici non ancora attiva: esegui 21-superfici.sql in Supabase.")}
+        </p>
+      )}
     </div>
   );
 }

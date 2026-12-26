@@ -5,6 +5,8 @@ import { savePreferences, setAvailability } from "./actions";
 import { addDays, formatDay, formatDeadline, todayISO } from "@/lib/dates";
 import type { Key } from "@/lib/i18n";
 import { useLang, useT } from "@/components/lang";
+import { useSurfaces } from "@/components/surfaces";
+import { preferableSurfaces, surfaceColor, surfaceName } from "@/lib/surfaces";
 import { REASON_MAX, type Absence, type ChangeRequest } from "@/lib/late-changes";
 import { AbsenceBox } from "./absence";
 import { requestChange } from "./change-actions";
@@ -14,8 +16,6 @@ import { LateRequestBox } from "./late-request";
 import { Countdown } from "@/components/countdown";
 import {
   SLOTS,
-  SURFACES,
-  SURFACE_LABEL,
   TIME_PREF_LABEL,
   timePrefText,
   type Preferences,
@@ -222,6 +222,7 @@ function SlotPreferences({
   onSaved: (p: Preferences) => void;
 }) {
   const t = useT();
+  const { surfaces, offered } = useSurfaces();
   const [editing, setEditing] = useState(false);
   const [draft, setDraft] = useState(prefs);
   const [newSlot, setNewSlot] = useState(slot);
@@ -250,7 +251,7 @@ function SlotPreferences({
       <div className="space-y-2 rounded-lg bg-stone-50 px-3 py-2 text-sm">
         <div className="flex flex-wrap items-center gap-2">
           <span className="font-medium capitalize text-stone-700">{t(slot)} · {t("superficie")}:</span>
-          {SURFACES.map((s) => (
+          {preferableSurfaces(offered, prefs.surface).map((s) => (
             <button
               key={s}
               type="button"
@@ -258,16 +259,15 @@ function SlotPreferences({
               aria-pressed={prefs.surface === s}
               onClick={() => quickSurface(s)}
               className={`rounded-full border px-2.5 py-0.5 text-xs disabled:cursor-not-allowed ${
-                prefs.surface === s
-                  ? s === "terra_rossa"
-                    ? "border-orange-700 bg-orange-700 text-white"
-                    : s === "cemento"
-                      ? "border-sky-700 bg-sky-700 text-white"
-                      : "border-stone-600 bg-stone-600 text-white"
-                  : "border-stone-300 bg-white text-stone-700"
+                prefs.surface === s ? "border-stone-600 bg-stone-600 text-white" : "border-stone-300 bg-white text-stone-700"
               }`}
+              style={
+                prefs.surface === s && s !== "indifferente"
+                  ? { backgroundColor: surfaceColor(surfaces, s), borderColor: surfaceColor(surfaces, s) }
+                  : undefined
+              }
             >
-              {t(SURFACE_LABEL[s])}
+              {surfaceName(surfaces, s, t)}
             </button>
           ))}
         </div>
@@ -320,9 +320,9 @@ function SlotPreferences({
         )}
         <div>
           <label className="label">{t("Superficie")}</label>
-          <select className="input" value={draft.surface} onChange={(e) => set({ surface: e.target.value as Surface })}>
-            {SURFACES.map((s) => (
-              <option key={s} value={s}>{t(SURFACE_LABEL[s])}</option>
+          <select className="input" value={draft.surface} onChange={(e) => set({ surface: e.target.value })}>
+            {preferableSurfaces(offered, draft.surface).map((s) => (
+              <option key={s} value={s}>{surfaceName(surfaces, s, t)}</option>
             ))}
           </select>
         </div>

@@ -2,8 +2,10 @@
 
 import { useActionState, useState } from "react";
 import { useT } from "@/components/lang";
+import { useSurfaces } from "@/components/surfaces";
+import { preferableSurfaces, surfaceName } from "@/lib/surfaces";
 import { adminSaveAvailability } from "./actions";
-import { SURFACES, SURFACE_LABEL, TIME_PREF_LABEL, type Preferences, type Slot, type TimePref } from "@/lib/types";
+import { TIME_PREF_LABEL, type Preferences, type Slot, type TimePref } from "@/lib/types";
 
 type Option = { id: string; label: string };
 
@@ -26,6 +28,7 @@ export function AdminAvailabilityForm({
   onDone?: () => void;
 }) {
   const t = useT();
+  const { surfaces, offered } = useSurfaces();
   const [timePref, setTimePref] = useState<TimePref>(initial?.time_pref ?? "nessuna");
   const [formKey, setFormKey] = useState(0);
   const [state, action, pending] = useActionState<{ error?: string; ok?: boolean }, FormData>(
@@ -57,7 +60,9 @@ export function AdminAvailabilityForm({
       )}
       <div className="grid grid-cols-2 gap-2">
         <select name="surface" className="input py-1" defaultValue={initial?.surface ?? "indifferente"} aria-label={t("Superficie")}>
-          {SURFACES.map((s) => <option key={s} value={s}>{t(SURFACE_LABEL[s])}</option>)}
+          {preferableSurfaces(offered, initial?.surface ?? "indifferente").map((s) => (
+            <option key={s} value={s}>{surfaceName(surfaces, s, t)}</option>
+          ))}
         </select>
         <select
           name="time_pref"

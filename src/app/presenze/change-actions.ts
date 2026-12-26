@@ -9,6 +9,7 @@ import { formatDay, isISODate } from "@/lib/dates";
 import { REASON_MAX, changeText, scheduledSessions } from "@/lib/late-changes";
 import { notifyAdmins, notifyUsers } from "@/lib/notify-users";
 import { parsePreferences } from "@/lib/preferences";
+import { loadSurfaces } from "@/lib/surfaces-server";
 import { SLOTS, type Preferences, type PublishedSnapshot, type Slot } from "@/lib/types";
 
 type Result = { ok: true } | { error: string };
@@ -91,12 +92,12 @@ export async function requestChange(
   if (error) return { error: translateKnown(t, error.message) };
   if (!created) return { error: t("Non hai cambiato nulla.") };
 
-  const sessions = await published(supabase, profile.id, day, slot);
+  const [sessions, { surfaces }] = await Promise.all([published(supabase, profile.id, day, slot), loadSurfaces(supabase)]);
   const where = sessions.map((s) => `${s.court.name} ${s.start}`).join(", ");
   await notifyAdmins((t, lang) => ({
     title: `✏️ ${t("Richiesta di cambio")}`,
     body:
-      `${profile.first_name} ${profile.last_name}, ${formatDay(day, lang)}, ${t(slot)}: ${changeText({ ...p, slot, new_slot: newSlot }, t)}. ${t("Motivo")}: “${text}”.` +
+      `${profile.first_name} ${profile.last_name}, ${formatDay(day, lang)}, ${t(slot)}: ${changeText({ ...p, slot, new_slot: newSlot }, surfaces, t)}. ${t("Motivo")}: “${text}”.` +
       (where ? ` ${t("È nell'orario pubblicato: {where}.", { where })}` : ""),
     url: `/admin?giorno=${day}`,
   }));

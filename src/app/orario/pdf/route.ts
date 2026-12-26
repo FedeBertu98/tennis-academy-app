@@ -5,6 +5,7 @@ import { formatDay, formatDeadline, isISODate } from "@/lib/dates";
 import type { PublishedSnapshot } from "@/lib/types";
 import { getLang } from "@/lib/i18n/server";
 import { translator } from "@/lib/i18n";
+import { loadSurfaces } from "@/lib/surfaces-server";
 import { schedulePdf } from "@/lib/schedule-pdf";
 
 /** PDF dell'orario pubblicato di un giorno (serve essere collegati). */
@@ -30,6 +31,7 @@ export async function GET(request: NextRequest) {
   const label = formatDay(day, lang, { year: "numeric" });
   const bytes = await schedulePdf(label.charAt(0).toUpperCase() + label.slice(1), snap.sessions, {
     lang,
+    surfaces: (await loadSurfaces(supabase)).surfaces,
     people: await peopleOf(snap),
     published: formatDeadline(data!.published_at, lang),
   });

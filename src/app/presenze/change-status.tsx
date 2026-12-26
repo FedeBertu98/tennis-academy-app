@@ -2,12 +2,14 @@
 
 import { useState, useTransition } from "react";
 import { useT } from "@/components/lang";
+import { useSurfaces } from "@/components/surfaces";
 import { changeText, type ChangeRequest } from "@/lib/late-changes";
 import { withdrawChange } from "./change-actions";
 
 /** Stato dell'ultima richiesta di cambio per una fascia. */
 export function ChangeStatus({ request }: { request: ChangeRequest }) {
   const t = useT();
+  const { surfaces } = useSurfaces();
   const [error, setError] = useState<string | null>(null);
   const [pending, startTransition] = useTransition();
   const slot = <span className="capitalize">{t(request.slot)}</span>;
@@ -15,7 +17,7 @@ export function ChangeStatus({ request }: { request: ChangeRequest }) {
   if (request.status === "accepted")
     return (
       <p className="rounded-lg bg-emerald-50 px-3 py-2 text-sm text-emerald-900">
-        ✓ {slot}: {t("cambio accettato.")} <span className="text-xs">{changeText(request, t)}</span>
+        ✓ {slot}: {t("cambio accettato.")} <span className="text-xs">{changeText(request, surfaces, t)}</span>
       </p>
     );
   if (request.status === "rejected")
@@ -44,7 +46,7 @@ export function ChangeStatus({ request }: { request: ChangeRequest }) {
           {t("Ritira")}
         </button>
       </div>
-      <p className="text-xs">{changeText(request, t)}</p>
+      <p className="text-xs">{changeText(request, surfaces, t)}</p>
       {request.reason && <p className="text-xs">{t("Motivo")}: “{request.reason}”</p>}
       {error && <p className="text-red-700">{error}</p>}
     </div>

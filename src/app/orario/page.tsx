@@ -6,7 +6,9 @@ import { translator, type Translate } from "@/lib/i18n";
 import { getLang } from "@/lib/i18n/server";
 import { createClient } from "@/lib/supabase/server";
 import { addDays, formatDay, formatDeadline, isISODate, todayISO } from "@/lib/dates";
-import { SURFACE_LABEL, slotOf, type PublishedSession, type PublishedSnapshot } from "@/lib/types";
+import { slotOf, type PublishedSession, type PublishedSnapshot } from "@/lib/types";
+import { surfaceColor, surfaceName, type SurfaceInfo } from "@/lib/surfaces";
+import { loadSurfaces } from "@/lib/surfaces-server";
 import { PrintButton } from "@/components/print-button";
 import { PushToggle } from "@/components/push-toggle";
 
@@ -18,14 +20,13 @@ export default function OrarioPage({ searchParams }: PageProps<"/orario">) {
   );
 }
 
-const DOT = { terra_rossa: "bg-orange-700", cemento: "bg-sky-700" } as const;
-
 async function Content({ searchParams }: Pick<PageProps<"/orario">, "searchParams">) {
   const [me, lang] = await Promise.all([getCurrentProfile(), getLang()]);
   const t = translator(lang);
   const sp = await searchParams;
   const today = todayISO();
   const supabase = await createClient();
+  const { surfaces } = await loadSurfaces(supabase);
 
   // giorni pubblicati da oggi in avanti, per la navigazione
   const { data: days } = await supabase
@@ -125,7 +126,7 @@ async function Content({ searchParams }: Pick<PageProps<"/orario">, "searchParam
                       <li key={s.id} className="rounded-lg bg-white p-2">
                         <div className="flex flex-wrap items-center gap-2">
                           <strong className="tabular-nums">{s.start}–{s.end}</strong>
-                          <span className={`h-2.5 w-2.5 rounded-full ${DOT[s.court.surface]}`} />
+                          <span className="h-2.5 w-2.5 rounded-full" style={{ backgroundColor: surfaceColor(surfaces, s.court.surface) }} />
                           <span>{s.court.name}</span>
                           {iAmAbsent && <AbsentTag t={t} />}
                           {myNote && <span className="rounded bg-amber-100 px-1 text-xs">{myNote}</span>}
@@ -179,15 +180,15 @@ async function Content({ searchParams }: Pick<PageProps<"/orario">, "searchParam
             </section>
           )}
 
-          <ScheduleTable sessions={sessions} meId={me.id} absent={absent} t={t} />
+          <ScheduleTable sessions={sessions} surfaces={surfaces} meId={me.id} absent={absent} t={t} />
 
           <div className="grid gap-3 sm:grid-cols-2 md:hidden print:hidden">
             {[...byCourt.values()].map(({ court, list }) => (
               <section key={court.id} className="card p-3">
                 <h2 className="mb-2 flex items-center gap-2 font-semibold">
-                  <span className={`h-3 w-3 rounded-full ${DOT[court.surface]}`} />
+                  <span className="h-3 w-3 rounded-full" style={{ backgroundColor: surfaceColor(surfaces, court.surface) }} />
                   {court.name}
-                  <span className="text-xs font-normal text-stone-500">{t(SURFACE_LABEL[court.surface])}</span>
+                  <span className="text-xs font-normal text-stone-500">{surfaceName(surfaces, court.surface, t)}</span>
                 </h2>
                 <div className="space-y-2">
                   {list.map((s) => (
@@ -264,7 +265,7 @@ const endMin = (s: PublishedSession) => (s.end ? toMin(s.end) : toMin(s.start) +
 const ROW = 15; // minuti per riga della griglia
 
 /** Calendario: orari ogni mezz'ora a sinistra, ogni allenamento alto quanto dura. */
-function ScheduleTable({ sessions, meId, absent, t }: { sessions: PublishedSession[]; meId: string; absent: Set<string>; t: Translate }) {
+function ScheduleTable({ sessions, surfaces, meId, absent, t }: { sessions: PublishedSession[]; surfaces: SurfaceInfo[]; meId: string; absent: Set<string>; t: Translate }) {
   const courts = [...new Map(sessions.map((s) => [s.court.id, s.court])).values()];
   const parts = (["mattina", "pomeriggio"] as const)
     .map((slot) => {
@@ -295,8 +296,8 @@ function ScheduleTable({ sessions, meId, absent, t }: { sessions: PublishedSessi
               {courts.map((c, i) => (
                 <div
                   key={c.id}
-                  className={`p-1 text-center text-xs font-bold text-white ${c.surface === "terra_rossa" ? "bg-orange-500" : "bg-stone-400"}`}
-                  style={{ gridColumn: i + 2, gridRow: 1 }}
+                  className="p-1 text-center text-xs font-bold text-white"
+                  style={{ gridColumn: i + 2, gridRow: 1, backgroundColor: surfaceColor(surfaces, c.surface, "table") }}
                 >
                   {c.name}
                 </div>

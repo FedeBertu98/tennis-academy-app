@@ -16,12 +16,14 @@ import {
 } from "@/lib/ranking";
 import {
   SLOTS,
-  SURFACE_LABEL,
   timePrefText,
   type Preferences,
   type Profile,
   type Slot,
 } from "@/lib/types";
+import { SurfacesProvider } from "@/components/surfaces";
+import { surfaceName } from "@/lib/surfaces";
+import { loadSurfaceChoices } from "@/lib/surfaces-server";
 import { PushToggle } from "@/components/push-toggle";
 import { CopyButton } from "@/components/copy-button";
 import { isPastDay, nextTrainingDay } from "@/lib/training-days";
@@ -58,7 +60,7 @@ async function Content({ searchParams }: Pick<PageProps<"/admin">, "searchParams
   const level = RANKING_GROUPS.some((g) => g.id === sp.livello) ? (sp.livello as RankingGroup) : null;
   const sex = sp.sesso === "M" || sp.sesso === "F" ? sp.sesso : null;
 
-  const [{ data, error }, { data: dl }, { data: athletes }, { data: late }, { data: absent }, { data: changes }] = await Promise.all([
+  const [{ data, error }, { data: dl }, { data: athletes }, { data: late }, { data: absent }, { data: changes }, choices] = await Promise.all([
     supabase
       .from("availability")
       .select(
@@ -98,6 +100,7 @@ async function Content({ searchParams }: Pick<PageProps<"/admin">, "searchParams
       .order("day")
       .order("created_at")
       .returns<(ChangeRequest & { profiles: Athlete })[]>(),
+    loadSurfaceChoices(supabase),
   ]);
   // com'è adesso la presenza di chi chiede un cambio, per confrontare prima e dopo
   const waitingChanges = (changes ?? []).filter((c) => c.status === "pending" && c.day >= todayISO());
@@ -163,215 +166,217 @@ async function Content({ searchParams }: Pick<PageProps<"/admin">, "searchParams
   };
 
   return (
-    <div className="space-y-4">
-      <div className="flex items-center justify-between gap-2">
-        <Link href={href({ giorno: addDays(day, -1) })} className="btn-secondary" aria-label={t("Giorno precedente")}>←</Link>
-        <div className="text-center">
-          <h1 className="text-xl font-semibold capitalize">{formatDay(day, lang)}</h1>
-          <p className="text-sm text-stone-600">
-            {t(past ? "{n} atleti presenti" : "{n} atleti disponibili", { n: uniqueCount })}
-            {day === todayISO() ? ` · ${t("oggi")}` : day === addDays(todayISO(), 1) ? ` · ${t("domani")}` : ""}
-          </p>
-          {past && (
-            <span className="mt-1 inline-block rounded-full bg-stone-200 px-2 py-0.5 text-xs text-stone-700">
-              {t("Giornata passata · sola lettura")}
-            </span>
-          )}
-        </div>
-        <Link href={href({ giorno: addDays(day, 1) })} className="btn-secondary" aria-label={t("Giorno successivo")}>→</Link>
-      </div>
-
-      <form className="flex items-center justify-center gap-2 text-sm" action="/admin">
-        <input type="date" name="giorno" defaultValue={day} className="input w-auto py-1" />
-        {level && <input type="hidden" name="livello" value={level} />}
-        <button className="btn-secondary py-1">{t("Vai")}</button>
-      </form>
-
-      {me.role === "admin" && (
-        <PushToggle hideWhenOn prompt="Ricevi una notifica quando arriva una richiesta in ritardo" />
-      )}
-      {me.role === "admin" && <LateRequests items={lateItems} day={day} />}
-      {me.role === "admin" && <ChangeRequests items={changeItems} day={day} />}
-      <Absences items={(absent ?? []).map(withName)} day={day} t={t} lang={lang} />
-
-      <div className="card flex flex-wrap items-center justify-between gap-3 text-sm">
-        <div>
-          {t("Allenamenti:")}{" "}
-          <strong>
-            {daySlots.length === 0
-              ? t("nessuno (giorno libero)")
-              : daySlots.length === 2
-                ? t("mattina e pomeriggio")
-                : t("solo {slot}", { slot: t(daySlots[0]) })}
-          </strong>{" "}
-          <span className="text-xs text-stone-500">{t(customSlots ? "(eccezione per questo giorno)" : "(regola settimanale)")}</span>
-        </div>
-        {isAdmin && (
-          <form action={setDaySlots} className="flex flex-wrap items-center gap-3">
-            <input type="hidden" name="day" value={day} />
-            <label className="flex items-center gap-1">
-              <input type="checkbox" name="mattina" defaultChecked={daySlots.includes("mattina")} /> {t("Mattina")}
-            </label>
-            <label className="flex items-center gap-1">
-              <input type="checkbox" name="pomeriggio" defaultChecked={daySlots.includes("pomeriggio")} /> {t("Pomeriggio")}
-            </label>
-            <button className="btn-secondary py-1">{t("Salva per questo giorno")}</button>
-            {customSlots && (
-              <button name="reset" value="1" className="text-xs text-stone-600 underline">{t("Ripristina regola")}</button>
+    <SurfacesProvider value={choices}>
+      <div className="space-y-4">
+        <div className="flex items-center justify-between gap-2">
+          <Link href={href({ giorno: addDays(day, -1) })} className="btn-secondary" aria-label={t("Giorno precedente")}>←</Link>
+          <div className="text-center">
+            <h1 className="text-xl font-semibold capitalize">{formatDay(day, lang)}</h1>
+            <p className="text-sm text-stone-600">
+              {t(past ? "{n} atleti presenti" : "{n} atleti disponibili", { n: uniqueCount })}
+              {day === todayISO() ? ` · ${t("oggi")}` : day === addDays(todayISO(), 1) ? ` · ${t("domani")}` : ""}
+            </p>
+            {past && (
+              <span className="mt-1 inline-block rounded-full bg-stone-200 px-2 py-0.5 text-xs text-stone-700">
+                {t("Giornata passata · sola lettura")}
+              </span>
             )}
-          </form>
-        )}
-      </div>
+          </div>
+          <Link href={href({ giorno: addDays(day, 1) })} className="btn-secondary" aria-label={t("Giorno successivo")}>→</Link>
+        </div>
 
-      {deadline && daySlots.length > 0 && (
+        <form className="flex items-center justify-center gap-2 text-sm" action="/admin">
+          <input type="date" name="giorno" defaultValue={day} className="input w-auto py-1" />
+          {level && <input type="hidden" name="livello" value={level} />}
+          <button className="btn-secondary py-1">{t("Vai")}</button>
+        </form>
+
+        {me.role === "admin" && (
+          <PushToggle hideWhenOn prompt="Ricevi una notifica quando arriva una richiesta in ritardo" />
+        )}
+        {me.role === "admin" && <LateRequests items={lateItems} day={day} />}
+        {me.role === "admin" && <ChangeRequests items={changeItems} day={day} />}
+        <Absences items={(absent ?? []).map(withName)} day={day} t={t} lang={lang} />
+
         <div className="card flex flex-wrap items-center justify-between gap-3 text-sm">
           <div>
-            <div>
-              {t("Scadenza presenze:")} <strong>{formatDeadline(deadline.deadline_at, lang)}</strong>{" "}
-              {deadline.is_custom && <span className="text-xs text-amber-800">{t("(personalizzata)")}</span>}
-            </div>
-            <Countdown deadline={deadline.deadline_at} />
+            {t("Allenamenti:")}{" "}
+            <strong>
+              {daySlots.length === 0
+                ? t("nessuno (giorno libero)")
+                : daySlots.length === 2
+                  ? t("mattina e pomeriggio")
+                  : t("solo {slot}", { slot: t(daySlots[0]) })}
+            </strong>{" "}
+            <span className="text-xs text-stone-500">{t(customSlots ? "(eccezione per questo giorno)" : "(regola settimanale)")}</span>
           </div>
           {isAdmin && (
-            <form action={setDayDeadline} className="flex flex-wrap items-center gap-2">
+            <form action={setDaySlots} className="flex flex-wrap items-center gap-3">
               <input type="hidden" name="day" value={day} />
-              <input
-                type="datetime-local"
-                name="deadline"
-                className="input w-auto py-1"
-                defaultValue={toRomeLocal(deadline.deadline_at)}
-              />
-              <button className="btn-secondary py-1">{t("Cambia")}</button>
-              {deadline.is_custom && (
-                <button name="reset" value="1" className="text-xs text-stone-600 underline">
-                  {t("Ripristina regola generale")}
-                </button>
+              <label className="flex items-center gap-1">
+                <input type="checkbox" name="mattina" defaultChecked={daySlots.includes("mattina")} /> {t("Mattina")}
+              </label>
+              <label className="flex items-center gap-1">
+                <input type="checkbox" name="pomeriggio" defaultChecked={daySlots.includes("pomeriggio")} /> {t("Pomeriggio")}
+              </label>
+              <button className="btn-secondary py-1">{t("Salva per questo giorno")}</button>
+              {customSlots && (
+                <button name="reset" value="1" className="text-xs text-stone-600 underline">{t("Ripristina regola")}</button>
               )}
             </form>
           )}
         </div>
-      )}
 
-      <div className="flex flex-wrap justify-center gap-2 text-sm">
-        <FilterChip href={href({ livello: null })} active={!level} label={t("Tutti")} />
-        {RANKING_GROUPS.map((g) => (
-          <FilterChip key={g.id} href={href({ livello: g.id })} active={level === g.id} label={t(g.label)} />
-        ))}
-      </div>
-      <div className="flex justify-center gap-2 text-sm">
-        <FilterChip href={href({ sesso: null })} active={!sex} label="M + F" />
-        <FilterChip href={href({ sesso: "M" })} active={sex === "M"} label={t("Maschile")} />
-        <FilterChip href={href({ sesso: "F" })} active={sex === "F"} label={t("Femminile")} />
-      </div>
-
-      {error && <p className="text-sm text-red-700">{t("Errore nel caricamento: {error}", { error: error.message })}</p>}
-
-      <div className="grid gap-4 sm:grid-cols-2">
-        {SLOTS.map((slot) => {
-          const list = bySlot[slot];
-          const inSlot = new Set(allRows.filter((r) => r.slot === slot).map((r) => r.profiles.id));
-          const addable = (athletes ?? []).filter((a) => !inSlot.has(a.id) && !off.has(a.id));
-          return (
-            <section key={slot} className="card">
-              <div className="mb-3 flex items-center justify-between">
-                <h2 className="font-semibold capitalize">
-                  {t(slot)} <span className="text-stone-500">({list.length})</span>
-                </h2>
-                {list.length > 0 && (
-                  <CopyButton
-                    text={list.map((r) => `${r.profiles.last_name} ${r.profiles.first_name}`).join("\n")}
-                  />
-                )}
+        {deadline && daySlots.length > 0 && (
+          <div className="card flex flex-wrap items-center justify-between gap-3 text-sm">
+            <div>
+              <div>
+                {t("Scadenza presenze:")} <strong>{formatDeadline(deadline.deadline_at, lang)}</strong>{" "}
+                {deadline.is_custom && <span className="text-xs text-amber-800">{t("(personalizzata)")}</span>}
               </div>
-              {list.length === 0 ? (
-                <p className="text-sm text-stone-500">{t("Nessun atleta.")}</p>
-              ) : (
-                <ol className="divide-y divide-stone-100">
-                  {list.map((r) => {
-                    const p = r.profiles;
-                    const time = timePrefText(r, t);
-                    return (
-                      <li key={p.id} className="py-2 text-sm">
-                        <div className="flex items-center justify-between gap-2">
-                          <span>
-                            {p.last_name} {p.first_name}
-                            {both.has(p.id) && (
-                              <span className="ml-2 rounded bg-amber-100 px-1.5 py-0.5 text-xs text-amber-900">
-                                {t("mattina + pomeriggio")}
-                              </span>
-                            )}
-                            {changedKeys.has(`${p.id}|${slot}`) && (
-                              <span className="ml-2 rounded bg-red-50 px-1.5 py-0.5 text-xs text-red-800">
-                                {t("modificata")}
-                              </span>
-                            )}
-                            {lateKeys.has(`${p.id}|${slot}`) && (
-                              <span className="ml-2 rounded bg-red-50 px-1.5 py-0.5 text-xs text-red-800">
-                                {t("in ritardo")}
-                              </span>
-                            )}
-                          </span>
-                          <span className="flex shrink-0 items-center gap-2">
-                            <span className="rounded bg-stone-100 px-2 py-0.5 text-xs text-stone-700">
-                              {p.sex ? `${p.sex} · ` : ""}
-                              {rankingLabel(p)}
-                            </span>
-                            {isAdmin && (
-                              <form action={adminRemoveAvailability}>
-                                <input type="hidden" name="day" value={day} />
-                                <input type="hidden" name="slot" value={slot} />
-                                <input type="hidden" name="athlete_id" value={p.id} />
-                                <button className="text-stone-400 hover:text-red-700" aria-label={t("Rimuovi")} title={t("Rimuovi")}>
-                                  ×
-                                </button>
-                              </form>
-                            )}
-                          </span>
-                        </div>
-                        {(r.surface !== "indifferente" || time || r.note) && (
-                          <div className="mt-1 flex flex-wrap gap-1 text-xs">
-                            {r.surface !== "indifferente" && (
-                              <span className="rounded bg-orange-50 px-1.5 py-0.5 text-orange-900">
-                                {t(SURFACE_LABEL[r.surface])}
-                              </span>
-                            )}
-                            {time && (
-                              <span className="rounded bg-sky-50 px-1.5 py-0.5 text-sky-900">⏰ {time}</span>
-                            )}
-                            {r.note && <span className="text-stone-500">“{r.note}”</span>}
-                          </div>
-                        )}
-                        {isAdmin && (
-                          <EditAvailability
-                            day={day}
-                            slot={slot}
-                            athleteId={p.id}
-                            initial={{ surface: r.surface, time_pref: r.time_pref, time_from: r.time_from, time_to: r.time_to, note: r.note }}
-                          />
-                        )}
-                      </li>
-                    );
-                  })}
-                </ol>
-              )}
+              <Countdown deadline={deadline.deadline_at} />
+            </div>
+            {isAdmin && (
+              <form action={setDayDeadline} className="flex flex-wrap items-center gap-2">
+                <input type="hidden" name="day" value={day} />
+                <input
+                  type="datetime-local"
+                  name="deadline"
+                  className="input w-auto py-1"
+                  defaultValue={toRomeLocal(deadline.deadline_at)}
+                />
+                <button className="btn-secondary py-1">{t("Cambia")}</button>
+                {deadline.is_custom && (
+                  <button name="reset" value="1" className="text-xs text-stone-600 underline">
+                    {t("Ripristina regola generale")}
+                  </button>
+                )}
+              </form>
+            )}
+          </div>
+        )}
 
-              {isAdmin && addable.length > 0 && (
-                <div className="mt-3 border-t border-stone-100 pt-3">
-                  <AdminAvailabilityForm
-                    day={day}
-                    slot={slot}
-                    athletes={addable.map((a) => ({
-                      id: a.id,
-                      label: `${a.last_name} ${a.first_name} (${a.sex ? `${a.sex} · ` : ""}${rankingLabel(a)})`,
-                    }))}
-                  />
+        <div className="flex flex-wrap justify-center gap-2 text-sm">
+          <FilterChip href={href({ livello: null })} active={!level} label={t("Tutti")} />
+          {RANKING_GROUPS.map((g) => (
+            <FilterChip key={g.id} href={href({ livello: g.id })} active={level === g.id} label={t(g.label)} />
+          ))}
+        </div>
+        <div className="flex justify-center gap-2 text-sm">
+          <FilterChip href={href({ sesso: null })} active={!sex} label="M + F" />
+          <FilterChip href={href({ sesso: "M" })} active={sex === "M"} label={t("Maschile")} />
+          <FilterChip href={href({ sesso: "F" })} active={sex === "F"} label={t("Femminile")} />
+        </div>
+
+        {error && <p className="text-sm text-red-700">{t("Errore nel caricamento: {error}", { error: error.message })}</p>}
+
+        <div className="grid gap-4 sm:grid-cols-2">
+          {SLOTS.map((slot) => {
+            const list = bySlot[slot];
+            const inSlot = new Set(allRows.filter((r) => r.slot === slot).map((r) => r.profiles.id));
+            const addable = (athletes ?? []).filter((a) => !inSlot.has(a.id) && !off.has(a.id));
+            return (
+              <section key={slot} className="card">
+                <div className="mb-3 flex items-center justify-between">
+                  <h2 className="font-semibold capitalize">
+                    {t(slot)} <span className="text-stone-500">({list.length})</span>
+                  </h2>
+                  {list.length > 0 && (
+                    <CopyButton
+                      text={list.map((r) => `${r.profiles.last_name} ${r.profiles.first_name}`).join("\n")}
+                    />
+                  )}
                 </div>
-              )}
-            </section>
-          );
-        })}
+                {list.length === 0 ? (
+                  <p className="text-sm text-stone-500">{t("Nessun atleta.")}</p>
+                ) : (
+                  <ol className="divide-y divide-stone-100">
+                    {list.map((r) => {
+                      const p = r.profiles;
+                      const time = timePrefText(r, t);
+                      return (
+                        <li key={p.id} className="py-2 text-sm">
+                          <div className="flex items-center justify-between gap-2">
+                            <span>
+                              {p.last_name} {p.first_name}
+                              {both.has(p.id) && (
+                                <span className="ml-2 rounded bg-amber-100 px-1.5 py-0.5 text-xs text-amber-900">
+                                  {t("mattina + pomeriggio")}
+                                </span>
+                              )}
+                              {changedKeys.has(`${p.id}|${slot}`) && (
+                                <span className="ml-2 rounded bg-red-50 px-1.5 py-0.5 text-xs text-red-800">
+                                  {t("modificata")}
+                                </span>
+                              )}
+                              {lateKeys.has(`${p.id}|${slot}`) && (
+                                <span className="ml-2 rounded bg-red-50 px-1.5 py-0.5 text-xs text-red-800">
+                                  {t("in ritardo")}
+                                </span>
+                              )}
+                            </span>
+                            <span className="flex shrink-0 items-center gap-2">
+                              <span className="rounded bg-stone-100 px-2 py-0.5 text-xs text-stone-700">
+                                {p.sex ? `${p.sex} · ` : ""}
+                                {rankingLabel(p)}
+                              </span>
+                              {isAdmin && (
+                                <form action={adminRemoveAvailability}>
+                                  <input type="hidden" name="day" value={day} />
+                                  <input type="hidden" name="slot" value={slot} />
+                                  <input type="hidden" name="athlete_id" value={p.id} />
+                                  <button className="text-stone-400 hover:text-red-700" aria-label={t("Rimuovi")} title={t("Rimuovi")}>
+                                    ×
+                                  </button>
+                                </form>
+                              )}
+                            </span>
+                          </div>
+                          {(r.surface !== "indifferente" || time || r.note) && (
+                            <div className="mt-1 flex flex-wrap gap-1 text-xs">
+                              {r.surface !== "indifferente" && (
+                                <span className="rounded bg-orange-50 px-1.5 py-0.5 text-orange-900">
+                                  {surfaceName(choices.surfaces, r.surface, t)}
+                                </span>
+                              )}
+                              {time && (
+                                <span className="rounded bg-sky-50 px-1.5 py-0.5 text-sky-900">⏰ {time}</span>
+                              )}
+                              {r.note && <span className="text-stone-500">“{r.note}”</span>}
+                            </div>
+                          )}
+                          {isAdmin && (
+                            <EditAvailability
+                              day={day}
+                              slot={slot}
+                              athleteId={p.id}
+                              initial={{ surface: r.surface, time_pref: r.time_pref, time_from: r.time_from, time_to: r.time_to, note: r.note }}
+                            />
+                          )}
+                        </li>
+                      );
+                    })}
+                  </ol>
+                )}
+
+                {isAdmin && addable.length > 0 && (
+                  <div className="mt-3 border-t border-stone-100 pt-3">
+                    <AdminAvailabilityForm
+                      day={day}
+                      slot={slot}
+                      athletes={addable.map((a) => ({
+                        id: a.id,
+                        label: `${a.last_name} ${a.first_name} (${a.sex ? `${a.sex} · ` : ""}${rankingLabel(a)})`,
+                      }))}
+                    />
+                  </div>
+                )}
+              </section>
+            );
+          })}
+        </div>
       </div>
-    </div>
+    </SurfacesProvider>
   );
 }
 

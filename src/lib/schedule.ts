@@ -1,10 +1,9 @@
 import type { Translate } from "./i18n";
+import { surfaceName, type SurfaceInfo } from "./surfaces";
 import {
-  SURFACE_LABEL,
   slotOf,
   timePrefText,
   type SessionKind,
-  type CourtSurface,
   type Preferences,
   type Slot,
 } from "./types";
@@ -49,11 +48,12 @@ export type Issues = {
 
 export function analyze(
   sessions: DraftSession[],
-  courts: Map<number, { name: string; surface: CourtSurface }>,
+  courts: Map<number, { name: string; surface: string }>,
   athletes: Map<string, PoolAthlete>,
   names: Map<string, string>,
   /** assenze degli allenatori: `${idAllenatore}|${fascia}` */
   absentCoaches: Set<string>,
+  surfaces: SurfaceInfo[],
   t: Translate,
 ): Issues {
   const blocking: string[] = [];
@@ -125,7 +125,7 @@ export function analyze(
         w.push(t(slot === "mattina" ? "Non ha dato disponibilità per la mattina" : "Non ha dato disponibilità per il pomeriggio"));
       } else {
         if (court && prefs.surface !== "indifferente" && prefs.surface !== court.surface)
-          w.push(t("Preferisce {surface}", { surface: t(SURFACE_LABEL[prefs.surface]).toLowerCase() }));
+          w.push(t("Preferisce {surface}", { surface: surfaceName(surfaces, prefs.surface, t).toLowerCase() }));
         const from = prefs.time_from?.slice(0, 5);
         const to = prefs.time_to?.slice(0, 5);
         const tooEarly = (prefs.time_pref === "dopo" || prefs.time_pref === "tra") && from && s.start < from;
