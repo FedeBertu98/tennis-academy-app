@@ -7,6 +7,8 @@ import { addDays, todayISO } from "@/lib/dates";
 import { SLOTS, type Preferences, type PublishedSnapshot, type Slot } from "@/lib/types";
 import { scheduledSessions, type Absence, type ChangeRequest } from "@/lib/late-changes";
 import type { LateRequest } from "@/lib/late-requests";
+import { inStage, loadStages } from "@/lib/stage";
+import { StageNotice } from "./stage-notice";
 import { AvailabilityList, type DayInfo } from "./availability-list";
 import { SurfacesProvider } from "@/components/surfaces";
 import { loadSurfaceChoices } from "@/lib/surfaces-server";
@@ -38,7 +40,7 @@ async function Content() {
   const last = addDays(today, DAYS_AHEAD - 1);
   const supabase = await createClient();
 
-  const [{ data: deadlines }, { data: rows }, { data: windows }, { data: requests }, { data: absenceWindows }, { data: absences }, { data: schedules }, { data: changes }, surfaces] = await Promise.all([
+  const [{ data: deadlines }, { data: rows }, { data: windows }, { data: requests }, { data: absenceWindows }, { data: absences }, { data: schedules }, { data: changes }, surfaces, stages] = await Promise.all([
     supabase.rpc("deadlines", { d_from: today, d_to: last }),
     supabase
       .from("availability")
@@ -78,7 +80,9 @@ async function Content() {
       .order("id", { ascending: false })
       .returns<ChangeRequest[]>(),
     loadSurfaceChoices(supabase),
+    loadStages(supabase, profile.id),
   ]);
+  const stage = stages.get(profile.id);
   const absenceUntil = new Map(
     ((absenceWindows ?? []) as { day: string; slot: Slot; closes_at: string }[]).map((w) => [`${w.day}|${w.slot}`, w.closes_at]),
   );
@@ -101,7 +105,8 @@ async function Content() {
       absences: (absences ?? []).filter((a) => a.day === d.day),
       scheduled: SLOTS.filter((s) => scheduledSessions(snapshots.get(d.day), profile.id, s).length > 0),
     }))
-    .filter((d) => d.slots.length > 0);
+    // chi è in stage può segnarsi solo nei giorni dello stage (lo controlla anche il database)
+    .filter((d) => d.slots.length > 0 && (!stage || inStage(stage, d.day)));
 
   const entries: Record<string, Preferences> = {};
   for (const r of (rows ?? []) as (Preferences & { day: string; slot: Slot })[]) {
@@ -117,7 +122,8 @@ async function Content() {
   return (
     <>
       <PushToggle />
-      {days.length === 0 && (
+      {stage && <StageNotice stage={stage} today={today} />}
+      {days.length === 0 && !stage && (
         <p className="card text-sm text-stone-600"><T k="Nei prossimi giorni non sono previsti allenamenti." /></p>
       )}
       <SurfacesProvider value={surfaces}>

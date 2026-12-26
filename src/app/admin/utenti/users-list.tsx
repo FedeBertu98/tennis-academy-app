@@ -2,8 +2,10 @@
 
 import Link from "next/link";
 import { useRef, useState } from "react";
-import { useT } from "@/components/lang";
+import { useLang, useT } from "@/components/lang";
+import { formatDay } from "@/lib/dates";
 import type { Key } from "@/lib/i18n";
+import type { Stage } from "@/lib/stage";
 import { ROLE_LABEL, type Role, type Sex } from "@/lib/types";
 
 export type UserRow = {
@@ -15,14 +17,20 @@ export type UserRow = {
   ranking: string;
   sex: Sex | null;
   inactive: boolean;
+  stage: Stage | null;
   /** notifiche attive; null se non si può sapere */
   push: boolean | null;
 };
 
 const PAGE_SIZE = 20;
 
-const TABS: { role: Role; title: Key }[] = [
+/** Gli atleti in stage hanno un gruppo a parte. */
+type Group = Role | "stage";
+const groupOf = (u: UserRow): Group => (u.stage ? "stage" : u.role);
+
+const TABS: { role: Group; title: Key }[] = [
   { role: "athlete", title: "Atleti" },
+  { role: "stage", title: "Stage" },
   { role: "coach", title: "Allenatori" },
   { role: "trainer", title: "Preparatori fisici" },
   { role: "admin", title: "Amministratori" },
@@ -34,15 +42,17 @@ const plain = (s: string) => s.normalize("NFD").replace(/\p{M}/gu, "").toLowerCa
 /** Un ruolo e una pagina alla volta; la ricerca invece guarda tra tutti gli utenti. */
 export function UsersList({ users }: { users: UserRow[] }) {
   const t = useT();
+  const lang = useLang();
+  const short = (day: string) => formatDay(day, lang, { weekday: undefined, month: "short" });
   const [query, setQuery] = useState("");
-  const [role, setRole] = useState<Role>("athlete");
+  const [role, setRole] = useState<Group>("athlete");
   const [page, setPage] = useState(0);
   const top = useRef<HTMLDivElement>(null);
 
   const words = plain(query).split(/\s+/).filter(Boolean);
   const searching = words.length > 0;
   const list = users.filter((u) => {
-    if (!searching) return u.role === role;
+    if (!searching) return groupOf(u) === role;
     const text = plain(`${u.name} ${u.email ?? ""} ${u.phone ?? ""}`);
     return words.every((w) => text.includes(w));
   });
@@ -85,7 +95,7 @@ export function UsersList({ users }: { users: UserRow[] }) {
                 role === tab.role ? "border-brand-700 bg-brand-700 text-white" : "border-stone-300 bg-white hover:bg-stone-100"
               }`}
             >
-              {t(tab.title)} {users.filter((u) => u.role === tab.role).length}
+              {t(tab.title)} {users.filter((u) => groupOf(u) === tab.role).length}
             </button>
           ))}
         </div>
@@ -109,6 +119,11 @@ export function UsersList({ users }: { users: UserRow[] }) {
                 </span>
                 <span className="flex shrink-0 items-center gap-1 text-xs">
                   {searching && u.role !== "athlete" && <span className="text-stone-600">{t(ROLE_LABEL[u.role])}</span>}
+                  {u.stage && (
+                    <span className="rounded bg-sky-50 px-1.5 py-0.5 whitespace-nowrap text-sky-900">
+                      {searching && `${t("Stage")} `}{short(u.stage.from)} – {short(u.stage.to)}
+                    </span>
+                  )}
                   {u.inactive && <span className="rounded bg-stone-200 px-1.5 py-0.5 font-semibold">{t("disattivato")}</span>}
                   {u.role === "athlete" && !u.sex && <span className="text-amber-700">{t("profilo incompleto")}</span>}
                   {u.sex && <span className="rounded bg-stone-100 px-1.5 py-0.5">{u.sex}</span>}

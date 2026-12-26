@@ -7,9 +7,12 @@ import { createClient } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { requireRole } from "@/lib/auth";
 import { authError } from "@/lib/auth-errors";
+import { todayISO } from "@/lib/dates";
 import { isEmail } from "@/lib/email";
 import { parseProfileForm } from "@/lib/profile-form";
 import { notifyUsers } from "@/lib/notify-users";
+import { setAccountActive } from "@/lib/account-active";
+import { parseStageDates } from "@/lib/stage";
 import { ROLE_LABEL, isAssignableRole, isRequestableRole, type Role } from "@/lib/types";
 
 const NO_KEY =
@@ -101,12 +104,16 @@ export async function adminCreateUser(_: AdminState, formData: FormData): Promis
 
   const email = String(formData.get("email") ?? "").trim().toLowerCase();
   const password = String(formData.get("password") ?? "");
-  const role = formData.get("role") ?? "athlete";
+  // "stage" non è un ruolo: è un atleta con le date di arrivo e partenza
+  const isStage = formData.get("role") === "stage";
+  const role = isStage ? "athlete" : (formData.get("role") ?? "athlete");
   if (!isEmail(email)) return { error: t("Email non valida.") };
   if (password.length < 8) return { error: t("La password temporanea deve avere almeno 8 caratteri.") };
   if (!isAssignableRole(role)) return { error: t("Ruolo non valido.") };
   const parsed = parseProfileForm(formData, false);
   if ("error" in parsed) return { error: t(parsed.error) };
+  const dates = isStage ? parseStageDates(formData) : null;
+  if (dates && "error" in dates) return { error: t(dates.error) };
 
   const { data, error } = await admin.auth.admin.createUser({
     email,
@@ -125,6 +132,10 @@ export async function adminCreateUser(_: AdminState, formData: FormData): Promis
   if (role !== "athlete") {
     const { error: re } = await supabase.rpc("set_user_role", { target: data.user.id, new_role: role });
     if (re) return { error: t("Account creato, ma ruolo non impostato: {error}", { error: re.message }) };
+  }
+  if (dates) {
+    const { error: se } = await supabase.rpc("set_stage", { p_athlete: data.user.id, p_from: dates.from, p_to: dates.to });
+    if (se) return { error: t("Account creato, ma date dello stage non salvate: {error}", { error: se.message }) };
   }
 
   revalidatePath("/admin", "layout");
@@ -186,9 +197,43 @@ export async function setUserActive(formData: FormData) {
   const id = String(formData.get("id") ?? "");
   const active = formData.get("active") === "1";
   if (!admin || !id || id === me.id) return;
-  // blocca/sblocca l'accesso
-  await admin.auth.admin.updateUserById(id, { ban_duration: active ? "none" : "876000h" });
-  await admin.from("profiles").update({ active }).eq("id", id);
-  if (!active) await admin.from("push_subscriptions").delete().eq("user_id", id);
+  // riattivato a mano: uno stage finito non deve richiudersi da solo
+  if (active) await admin.from("profiles").update({ stage_closes_on: null }).eq("id", id).lt("stage_closes_on", todayISO());
+  await setAccountActive(admin, id, active);
   revalidatePath("/admin", "layout");
+}
+
+/** Mette un atleta in stage o ne cambia le date. Se l'account era chiuso, lo riapre. */
+export async function saveStage(_: AdminState, formData: FormData): Promise<AdminState> {
+  const t = await getT();
+  await requireRole("admin");
+  const dates = parseStageDates(formData);
+  if ("error" in dates) return { error: t(dates.error) };
+  return applyStage(String(formData.get("id") ?? ""), dates, t("Date salvate ✓"));
+}
+
+/** Da stage ad atleta: spariscono le date e l'accesso non scade più. */
+export async function convertStage(_: AdminState, formData: FormData): Promise<AdminState> {
+  const t = await getT();
+  await requireRole("admin");
+  return applyStage(
+    String(formData.get("id") ?? ""),
+    { from: null, to: null },
+    t("Ora è un atleta ✓ Avvisalo: da adesso le presenze le segna da solo."),
+  );
+}
+
+async function applyStage(id: string, dates: { from: string | null; to: string | null }, ok: string): Promise<AdminState> {
+  const t = await getT();
+  const admin = createAdminClient();
+  if (!admin) return { error: t(NO_KEY) };
+  const supabase = await createClient();
+  const { data: person } = await supabase.from("profiles").select("active").eq("id", id).maybeSingle();
+  // La funzione nel database controlla che chi chiama sia admin
+  const { error } = await supabase.rpc("set_stage", { p_athlete: id, p_from: dates.from, p_to: dates.to });
+  if (error) return { error: t("Non riuscito: {error}", { error: error.message }) };
+  const reopened = person?.active !== false || (await setAccountActive(admin, id, true));
+  revalidatePath("/admin", "layout");
+  revalidatePath("/presenze");
+  return reopened ? { ok } : { error: t("Date salvate, ma l'account è ancora disattivato: riattivalo da qui sopra.") };
 }

@@ -33,6 +33,7 @@ export type PoolAthlete = {
   /** fasce in cui ha comunicato l'assenza dopo la scadenza */
   absent?: Slot[];
   inactive?: boolean;
+  stage?: boolean;
 };
 
 export const overlaps = (a: { start: string; end: string }, b: { start: string; end: string }) =>

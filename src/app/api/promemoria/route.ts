@@ -3,12 +3,15 @@ import { createAdminClient } from "@/lib/supabase/admin";
 import { LOCALE } from "@/lib/i18n";
 import { languagesOf } from "@/lib/i18n/server";
 import { configured, sendLocalized, vapidInfo, type Target } from "@/lib/push";
+import { closeExpiredStages } from "@/lib/account-active";
+import { inStage, loadStages } from "@/lib/stage";
 import { inactiveIds } from "@/lib/inactive";
 import { addDays, formatDay, todayISO } from "@/lib/dates";
 
 /**
  * Chiamato ogni 5 minuti dal database (pg_cron). Se manca il tempo impostato alla
  * scadenza delle presenze di un giorno di allenamento, avvisa gli atleti.
+ * Prima, anche con il promemoria disattivato, chiude gli account stage scaduti.
  */
 export async function POST(request: NextRequest) {
   const secret = process.env.CRON_SECRET?.trim();
@@ -17,7 +20,8 @@ export async function POST(request: NextRequest) {
 
   const db = createAdminClient();
   if (!db) return NextResponse.json({ error: "SUPABASE_SECRET_KEY mancante" }, { status: 500 });
-  if (!configured()) return NextResponse.json({ skipped: "notifiche non configurate" });
+  const stage_chiusi = await closeExpiredStages(db);
+  if (!configured()) return NextResponse.json({ skipped: "notifiche non configurate", stage_chiusi });
 
   const { data: settings } = await db
     .from("settings")
@@ -25,7 +29,7 @@ export async function POST(request: NextRequest) {
     .eq("id", 1)
     .single();
   const minutes = settings?.reminder_minutes as number | null | undefined;
-  if (!minutes) return NextResponse.json({ skipped: "promemoria disattivato" });
+  if (!minutes) return NextResponse.json({ skipped: "promemoria disattivato", stage_chiusi });
 
   const today = todayISO();
   const { data: days, error: daysErr } = await db.rpc("deadlines", { d_from: today, d_to: addDays(today, 7) });
@@ -51,8 +55,13 @@ export async function POST(request: NextRequest) {
     }
 
     const { data: athletes } = await db.from("profiles").select("id").eq("role", "athlete");
-    const off = await inactiveIds(db);
-    let ids = (athletes ?? []).map((a) => a.id as string).filter((id) => !off.has(id));
+    const [off, stages] = await Promise.all([inactiveIds(db), loadStages(db)]);
+    // chi è in stage si avvisa solo per i giorni dello stage
+    const expected = (id: string) => {
+      const stage = stages.get(id);
+      return !off.has(id) && (!stage || inStage(stage, d.day));
+    };
+    let ids = (athletes ?? []).map((a) => a.id as string).filter(expected);
     if (settings?.reminder_only_missing) {
       const { data: done } = await db.from("availability").select("athlete_id").eq("day", d.day);
       const answered = new Set((done ?? []).map((r) => r.athlete_id as string));
@@ -87,5 +96,5 @@ export async function POST(request: NextRequest) {
   const next = ((days ?? []) as { day: string; deadline_at: string; slots: string[] | null }[])
     .filter((d) => (d.slots ?? []).length > 0 && new Date(d.deadline_at).getTime() > now)
     .map((d) => ({ day: d.day, scadenza: d.deadline_at, promemoria_da: new Date(new Date(d.deadline_at).getTime() - minutes * 60_000).toISOString() }))[0];
-  return NextResponse.json({ ok: true, vapid: vapidInfo(), minuti_prima: minutes, prossimo: next ?? null, results });
+  return NextResponse.json({ ok: true, stage_chiusi, vapid: vapidInfo(), minuti_prima: minutes, prossimo: next ?? null, results });
 }
