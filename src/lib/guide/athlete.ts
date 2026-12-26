@@ -64,6 +64,28 @@ Your preferences help the staff, but it isn't always possible to follow them.`,
         },
       },
       {
+        id: "stage",
+        title: { it: "Sono qui per uno stage", en: "I'm here for a camp" },
+        body: {
+          it: (l) => `
+Nella pagina ${l("Presenze")} i giorni del tuo stage sono **già segnati**, nelle fasce previste (mattina, pomeriggio o entrambe): non devi fare altro.
+
+- Se una volta non vieni, togli la presenza prima della scadenza. Dopo, usa ${l("Comunica assenza")}.
+- Puoi indicare superficie, orari e note come tutti gli altri.
+- Campo e ora li trovi in ${l("Orario")}, quando lo staff lo pubblica.
+
+Puoi usare l'app fino a una settimana dopo la partenza.`,
+          en: (l) => `
+On the ${l("Presenze")} page the days of your camp are **already marked**, for the sessions you booked (morning, afternoon or both): you don't have to do anything.
+
+- If you are not coming to a session, remove your attendance before the deadline. After it, use ${l("Comunica assenza")}.
+- You can state your surface, times and notes like everyone else.
+- Your court and time are on the ${l("Orario")} page, once the staff publishes it.
+
+You can use the app until one week after you leave.`,
+        },
+      },
+      {
         id: "cambiare-idea",
         title: { it: "Cambiare idea prima della scadenza", en: "Change your mind before the deadline" },
         body: {

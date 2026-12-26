@@ -1,4 +1,6 @@
 import { inactiveIds } from "@/lib/inactive";
+import { StageTag } from "@/components/stage-tag";
+import { loadStages } from "@/lib/stage";
 import { Suspense } from "react";
 import Link from "next/link";
 import { requireRole } from "@/lib/auth";
@@ -129,7 +131,7 @@ async function Content({ searchParams }: Pick<PageProps<"/admin">, "searchParams
       ranking: `${p.sex ? `${p.sex} · ` : ""}${rankingLabel(p)}`,
     }));
 
-  const off = await inactiveIds(supabase);
+  const [off, stages] = await Promise.all([inactiveIds(supabase), loadStages(supabase)]);
   const deadline = (dl as { deadline_at: string; is_custom: boolean; slots: Slot[] | null }[] | null)?.[0];
   const { data: td } = await supabase.from("training_days").select("slots").eq("day", day).maybeSingle();
   const customSlots = td?.slots != null;
@@ -299,6 +301,7 @@ async function Content({ searchParams }: Pick<PageProps<"/admin">, "searchParams
                           <div className="flex items-center justify-between gap-2">
                             <span>
                               {p.last_name} {p.first_name}
+                              {stages.has(p.id) && <StageTag />}
                               {both.has(p.id) && (
                                 <span className="ml-2 rounded bg-amber-100 px-1.5 py-0.5 text-xs text-amber-900">
                                   {t("mattina + pomeriggio")}

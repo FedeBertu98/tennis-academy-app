@@ -11,7 +11,9 @@ import { ProfileForm } from "@/app/profilo/profile-form";
 import { adminDeleteUser, adminUpdateProfile, changeRole, setUserActive } from "../actions";
 import { fullProfiles } from "@/lib/full-profiles";
 import { inactiveIds } from "@/lib/inactive";
+import { loadStages } from "@/lib/stage";
 import { SetEmailForm, SetPasswordForm } from "../admin-forms";
+import { StageCard } from "../stage-forms";
 import { ConfirmButton } from "@/components/confirm-button";
 
 export default function UtentePage({ params }: PageProps<"/admin/utenti/[id]">) {
@@ -36,7 +38,8 @@ async function Content({ params }: Pick<PageProps<"/admin/utenti/[id]">, "params
   if (!u) notFound();
   // chi aspetta l'approvazione trova già proposto il ruolo che ha chiesto
   const requested = u.role === "pending" ? await requestedRole(supabase, u.id) : null;
-  const inactive = (await inactiveIds(supabase)).has(u.id);
+  const [off, stages] = await Promise.all([inactiveIds(supabase), loadStages(supabase, u.id)]);
+  const inactive = off.has(u.id);
 
   return (
     <>
@@ -64,6 +67,8 @@ async function Content({ params }: Pick<PageProps<"/admin/utenti/[id]">, "params
           <button className={inactive ? "btn" : "btn-secondary"}>{t(inactive ? "Riattiva account" : "Disattiva account")}</button>
         </form>
       )}
+
+      {u.role === "athlete" && <StageCard id={u.id} stage={stages.get(u.id) ?? null} inactive={inactive} />}
 
       {u.id !== me.id && (
         <form action={changeRole} className="card flex flex-wrap items-center gap-2 text-sm">

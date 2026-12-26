@@ -1,10 +1,12 @@
 "use client";
 
-import { useActionState, useState } from "react";
+import { startTransition, useActionState, useRef, useState } from "react";
 import { adminCreateUser, adminSetEmail, adminSetPassword, type AdminState } from "./actions";
 import { ASSIGNABLE_ROLES, ROLE_LABEL, SEX_LABEL } from "@/lib/types";
 import { useT } from "@/components/lang";
 import { RankingFields } from "@/components/ranking-fields";
+import { Feedback } from "./feedback";
+import { StageFields } from "./stage-forms";
 
 function randomPassword() {
   const chars = "abcdefghjkmnpqrstuvwxyz23456789";
@@ -12,19 +14,32 @@ function randomPassword() {
   return Array.from(arr, (n) => chars[n % chars.length]).join("");
 }
 
-function Feedback({ state }: { state: AdminState }) {
-  if (state.error) return <p className="text-sm text-red-700">{state.error}</p>;
-  if (state.ok) return <p className="rounded-lg bg-brand-50 p-2 text-sm text-brand-900 select-all">{state.ok}</p>;
-  return null;
-}
-
 export function CreateUserForm() {
   const t = useT();
-  const [state, action, pending] = useActionState<AdminState, FormData>(adminCreateUser, {});
+  const form = useRef<HTMLFormElement>(null);
   const [pwd, setPwd] = useState(randomPassword);
+  const [role, setRole] = useState("athlete");
+  const [state, action, pending] = useActionState<AdminState, FormData>(async (previous, formData) => {
+    const result = await adminCreateUser(previous, formData);
+    if (result.ok) {
+      form.current?.reset();
+      setRole("athlete");
+      setPwd(randomPassword());
+    }
+    return result;
+  }, {});
 
   return (
-    <form action={action} className="card space-y-4">
+    <form
+      ref={form}
+      // non "action": React svuoterebbe i campi anche quando c'è un errore da correggere
+      onSubmit={(e) => {
+        e.preventDefault();
+        const formData = new FormData(e.currentTarget);
+        startTransition(() => action(formData));
+      }}
+      className="card space-y-4"
+    >
       <div className="grid gap-3 sm:grid-cols-2">
         <div>
           <label className="label" htmlFor="first_name">{t("Nome")}</label>
@@ -47,12 +62,14 @@ export function CreateUserForm() {
         </div>
         <div>
           <label className="label" htmlFor="role">{t("Ruolo")}</label>
-          <select id="role" name="role" className="input" defaultValue="athlete">
+          <select id="role" name="role" className="input" value={role} onChange={(e) => setRole(e.target.value)}>
             {ASSIGNABLE_ROLES.map((r) => (
               <option key={r} value={r}>{t(ROLE_LABEL[r])}</option>
             ))}
+            <option value="stage">{t("Atleta in stage")}</option>
           </select>
         </div>
+        {role === "stage" && <StageFields />}
         <div>
           <span className="label">{t("Sesso")}</span>
           <div className="flex gap-4 pt-2 text-sm">
@@ -70,6 +87,11 @@ export function CreateUserForm() {
         </div>
         <RankingFields />
       </div>
+      {role === "stage" && (
+        <p className="text-sm text-stone-600">
+          {t("Le presenze dei giorni di allenamento tra queste date risultano già segnate. L'accesso si chiude da solo una settimana dopo la partenza.")}
+        </p>
+      )}
       <Feedback state={state} />
       <button className="btn" disabled={pending}>{t(pending ? "Creazione…" : "Crea account")}</button>
     </form>

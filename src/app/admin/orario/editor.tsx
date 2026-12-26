@@ -3,6 +3,7 @@
 import { useMemo, useState, useTransition } from "react";
 import Link from "next/link";
 import { useLang, useT } from "@/components/lang";
+import { StageTag } from "@/components/stage-tag";
 import { addDays, formatDay, formatDeadline } from "@/lib/dates";
 import type { CoachAbsence } from "@/lib/coach-absences";
 import { analyze, overlaps, type DraftSession, type PoolAthlete } from "@/lib/schedule";
@@ -424,6 +425,7 @@ function Pool({
                       <div className="flex flex-wrap items-center justify-between gap-x-1">
                         <span className="max-w-full truncate">
                           {n > 0 ? "✓ " : ""}{a.name}
+                          {a.stage && <StageTag />}
                           {a.late?.includes(slot) && (
                             <span className="ml-1 rounded bg-red-50 px-1 text-xs text-red-800">{t("in ritardo")}</span>
                           )}

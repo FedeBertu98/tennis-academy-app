@@ -1,4 +1,5 @@
 import { inactiveIds } from "@/lib/inactive";
+import { loadStages } from "@/lib/stage";
 import { Suspense } from "react";
 import { requireRole } from "@/lib/auth";
 import { Loading } from "@/components/lang";
@@ -71,7 +72,7 @@ async function Content({ searchParams }: Pick<PageProps<"/admin/orario">, "searc
     coaches: ((s.session_coaches as { coach_id: string }[]) ?? []).map((c) => c.coach_id),
   }));
 
-  const off = await inactiveIds(supabase);
+  const [off, stages] = await Promise.all([inactiveIds(supabase), loadStages(supabase)]);
   const athletes: PoolAthlete[] = (athletesRes.data ?? []).map((a) => ({
     id: a.id,
     name: `${a.last_name} ${a.first_name}`.trim(),
@@ -80,6 +81,7 @@ async function Content({ searchParams }: Pick<PageProps<"/admin/orario">, "searc
     sortKey: rankingSortKey(a),
     slots: {},
     inactive: off.has(a.id),
+    stage: stages.has(a.id),
   }));
   const byId = new Map(athletes.map((a) => [a.id, a]));
   for (const r of (availRes.data ?? []) as (Preferences & { athlete_id: string; slot: Slot })[]) {

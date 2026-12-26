@@ -7,6 +7,8 @@ import { addDays, todayISO } from "@/lib/dates";
 import { SLOTS, type Preferences, type PublishedSnapshot, type Slot } from "@/lib/types";
 import { scheduledSessions, type Absence, type ChangeRequest } from "@/lib/late-changes";
 import type { LateRequest } from "@/lib/late-requests";
+import { inStage, loadStages } from "@/lib/stage";
+import { StageNotice } from "./stage-notice";
 import { AvailabilityList, type DayInfo } from "./availability-list";
 import { SurfacesProvider } from "@/components/surfaces";
 import { loadSurfaceChoices } from "@/lib/surfaces-server";
@@ -38,7 +40,7 @@ async function Content() {
   const last = addDays(today, DAYS_AHEAD - 1);
   const supabase = await createClient();
 
-  const [{ data: deadlines }, { data: rows }, { data: windows }, { data: requests }, { data: absenceWindows }, { data: absences }, { data: schedules }, { data: changes }, surfaces] = await Promise.all([
+  const [{ data: deadlines }, { data: rows }, { data: windows }, { data: requests }, { data: absenceWindows }, { data: absences }, { data: schedules }, { data: changes }, surfaces, stages] = await Promise.all([
     supabase.rpc("deadlines", { d_from: today, d_to: last }),
     supabase
       .from("availability")
@@ -78,7 +80,10 @@ async function Content() {
       .order("id", { ascending: false })
       .returns<ChangeRequest[]>(),
     loadSurfaceChoices(supabase),
+    loadStages(supabase, profile.id),
   ]);
+  const stage = stages.get(profile.id);
+  const marked = new Set((rows ?? []).map((r) => `${r.day}|${r.slot}`));
   const absenceUntil = new Map(
     ((absenceWindows ?? []) as { day: string; slot: Slot; closes_at: string }[]).map((w) => [`${w.day}|${w.slot}`, w.closes_at]),
   );
@@ -91,7 +96,9 @@ async function Content() {
     .map((d) => ({
       day: d.day,
       deadline: d.deadline_at,
-      slots: (d.slots ?? []).filter((s) => SLOTS.includes(s)),
+      // chi è in stage può segnarsi solo nei giorni e nelle fasce dello stage (lo controlla anche il
+      // database), ma vede anche le presenze che gli ha aggiunto lo staff
+      slots: (d.slots ?? []).filter((s) => SLOTS.includes(s) && (!stage || inStage(stage, d.day, s) || marked.has(`${d.day}|${s}`))),
       lateUntil: Object.fromEntries(SLOTS.map((s) => [s, closesAt.get(`${d.day}|${s}`) ?? null])) as DayInfo["lateUntil"],
       requests: (requests ?? []).filter((r) => r.day === d.day),
       absenceUntil: Object.fromEntries(
@@ -117,7 +124,8 @@ async function Content() {
   return (
     <>
       <PushToggle />
-      {days.length === 0 && (
+      {stage && <StageNotice stage={stage} today={today} />}
+      {days.length === 0 && !stage && (
         <p className="card text-sm text-stone-600"><T k="Nei prossimi giorni non sono previsti allenamenti." /></p>
       )}
       <SurfacesProvider value={surfaces}>

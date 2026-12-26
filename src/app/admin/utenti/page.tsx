@@ -7,6 +7,7 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { fullProfiles } from "@/lib/full-profiles";
 import { inactiveIds } from "@/lib/inactive";
+import { loadStages } from "@/lib/stage";
 import { rankingLabel } from "@/lib/ranking";
 import { isRequestableRole, type Profile } from "@/lib/types";
 import { StaffRequests, type StaffRequest } from "./staff-requests";
@@ -40,7 +41,7 @@ async function Content() {
   // chi ha attivato le notifiche (lettura con chiave di servizio: ognuno vede solo le proprie)
   const admin = createAdminClient();
   const { data: subs } = admin ? await admin.from("push_subscriptions").select("user_id") : { data: null };
-  const off = await inactiveIds(supabase);
+  const [off, stages] = await Promise.all([inactiveIds(supabase), loadStages(supabase)]);
   const withPush = subs ? new Set(subs.map((s) => s.user_id as string)) : null;
   const rows: UserRow[] = users
     .map((u) => ({
@@ -52,6 +53,7 @@ async function Content() {
       ranking: rankingLabel(u),
       sex: u.sex,
       inactive: off.has(u.id),
+      stage: stages.get(u.id) ?? null,
       push: withPush && withPush.has(u.id),
     }))
     .sort((a, b) => Number(a.inactive) - Number(b.inactive) || a.name.localeCompare(b.name, "it"));

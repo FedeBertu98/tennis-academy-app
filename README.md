@@ -78,6 +78,17 @@ l'amministratore vede la lista dei disponibili e (dal passo 2) compone e pubblic
   l'indirizzo dell'app.
 - Cambiando la password dell'account Google la password per le app viene annullata: va creata di nuovo.
 
+## Stage
+
+- **Atleta in stage** (Utenti → Nuovo utente → Ruolo, oppure "Metti in stage" nella scheda di un atleta): ha un giorno di
+  arrivo e uno di partenza e si allena mattina e pomeriggio o solo una delle due fasce (`stage_slots`). Il ruolo resta `athlete`; è in stage chi ha `profiles.stage_from` e `stage_to`.
+- La funzione `set_stage` segna le presenze dei giorni di allenamento tra le due date; se cambiano i giorni di allenamento
+  (regola settimanale o eccezione) un trigger le adegua. Fuori da quei giorni e fasce l'atleta non può segnarsi.
+- L'accesso si chiude da solo 7 giorni dopo la partenza: lo fa `POST /api/promemoria`, chiamato ogni 5 minuti, anche con il
+  promemoria disattivato. Serve quindi la configurazione del **Promemoria automatico** qui sotto.
+- **Converti in atleta** toglie le date e riapre l'account se era chiuso; storico e presenze già segnate restano.
+- Serve la migration 24, da eseguire prima di mettere online l'app.
+
 ## Cambio email
 
 - **Profilo → Cambia email**: arriva un link al nuovo indirizzo; fino alla conferma si accede con quello vecchio.
