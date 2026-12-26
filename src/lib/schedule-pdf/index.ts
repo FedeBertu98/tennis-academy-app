@@ -3,7 +3,7 @@ import path from "node:path";
 import fontkit from "@pdf-lib/fontkit";
 import { PDFDocument, rgb, type PDFFont, type PDFImage, type PDFPage, type RGB } from "pdf-lib";
 import { translator, type Lang } from "@/lib/i18n";
-import { SURFACE_LABEL, slotOf, type CourtSurface, type PublishedSession } from "@/lib/types";
+import { SURFACE_LABEL, slotOf, type CourtSurface, type PublishedSession, type Slot } from "@/lib/types";
 
 const hex = (h: string) => rgb(parseInt(h.slice(1, 3), 16) / 255, parseInt(h.slice(3, 5), 16) / 255, parseInt(h.slice(5, 7), 16) / 255);
 const C = {
@@ -25,14 +25,18 @@ const W = 842;
 const H = 595;
 const M = 22;
 const HEADER = 66;
-const COURT_H = 19;
+const COURT_H = 27;
 const PART_H = 15;
-const FOOTER = 24;
+const FOOTER = 12;
+/** striscia che rimanda all'altra pagina */
+const NOTICE_H = 24;
 const TIME_W = 38;
 const MAX_COL = 210;
 const MAX_SIZE = 12;
-/** sotto questa misura è meglio dividere mattina e pomeriggio su due pagine */
-const SPLIT_SIZE = 8;
+/** sotto questa misura mezz'ore non più uguali e, se non basta, mattina e pomeriggio su due pagine */
+const EVEN_SIZE = 7.5;
+/** misura minima finché i nomi più lunghi non entrano: poi si stringono solo quelli */
+const BASE_SIZE = 8;
 const MIN_SIZE = 6.5;
 
 // I file sono inclusi nel deploy da outputFileTracingIncludes (next.config.ts)
@@ -42,7 +46,7 @@ const toMin = (t: string) => Number(t.slice(0, 2)) * 60 + Number(t.slice(3, 5));
 const fmt = (m: number) => `${String(Math.floor(m / 60)).padStart(2, "0")}:${String(m % 60).padStart(2, "0")}`;
 const endOf = (s: PublishedSession) => (s.end ? toMin(s.end) : toMin(s.start) + 60);
 
-type Block = { title: string; list: PublishedSession[]; from: number; slots: number };
+type Block = { slot: Slot; title: string; list: PublishedSession[]; from: number; slots: number };
 type Row = { text: string; note?: string; muted?: boolean };
 type Card = { rows: Row[]; coaches: string[] };
 /** heights: altezza di ogni mezz'ora di ogni parte della giornata */
@@ -93,7 +97,7 @@ export async function schedulePdf(
     if (!list.length) return [];
     const from = Math.floor(Math.min(...list.map((s) => toMin(s.start))) / 30) * 30;
     const to = Math.ceil(Math.max(...list.map(endOf)) / 30) * 30;
-    return [{ title: t(slot === "mattina" ? "Mattina" : "Pomeriggio").toUpperCase(), list, from, slots: (to - from) / 30 }];
+    return [{ slot, title: t(slot === "mattina" ? "Mattina" : "Pomeriggio"), list, from, slots: (to - from) / 30 }];
   });
 
   const noteSize = (size: number) => size * 0.82;
@@ -130,7 +134,14 @@ export async function schedulePdf(
     return heights.slice(0, whole).reduce((a, h) => a + h, 0) + (k - whole) * (heights[whole] ?? 0);
   };
 
-  /** Ogni mezz'ora parte uguale e cresce solo dove serve più spazio per i nomi. */
+  /** Mezz'ore tutte uguali: a pari durata, riquadri della stessa altezza. */
+  const evenLayoutAt = (list: Block[], size: number): Layout => {
+    const h = Math.max(11, size * 1.3, ...list.flatMap((b) => b.list.map((s) => (needed(s, size) * 30) / Math.max(1, endOf(s) - toMin(s.start)))));
+    const heights = list.map((b) => Array.from({ length: b.slots }, () => h));
+    return { size, heights, total: h * heights.flat().length + list.length * PART_H };
+  };
+
+  /** Nelle giornate piene ogni mezz'ora cresce solo dove serve più spazio per i nomi. */
   const layoutAt = (list: Block[], size: number): Layout => {
     const heights = list.map((b) => {
       const hs = Array.from({ length: b.slots }, () => Math.max(11, size * 1.3));
@@ -146,13 +157,17 @@ export async function schedulePdf(
     return { size, heights, total: heights.flat().reduce((a, h) => a + h, 0) + list.length * PART_H };
   };
 
-  const avail = H - HEADER - COURT_H - FOOTER;
   const widest = Math.max(1, ...sessions.flatMap((s) => s.athletes.map((a) => font.widthOfTextAtSize(safe(a.name), 1))));
   /** Il testo più grande con cui tutto sta nella pagina. */
-  const best = (list: Block[]) => {
-    const start = Math.max(SPLIT_SIZE, Math.min(MAX_SIZE, Math.floor((textW / widest) * 4) / 4));
-    let layout = layoutAt(list, start);
-    for (let size = start - 0.25; layout.total > avail && size >= MIN_SIZE; size -= 0.25) layout = layoutAt(list, size);
+  const best = (list: Block[], avail: number) => {
+    const start = Math.max(BASE_SIZE, Math.min(MAX_SIZE, Math.floor((textW / widest) * 4) / 4));
+    const largest = (at: typeof layoutAt, min: number) => {
+      let l = at(list, start);
+      for (let size = start - 0.25; l.total > avail && size >= min; size -= 0.25) l = at(list, size);
+      return l;
+    };
+    const even = largest(evenLayoutAt, EVEN_SIZE);
+    const layout = even.total <= avail ? even : largest(layoutAt, MIN_SIZE);
     // lo spazio che avanza si distribuisce, senza esagerare
     const parts = list.length * PART_H;
     const slots = layout.heights.flat().length;
@@ -161,21 +176,27 @@ export async function schedulePdf(
     return { ...layout, heights: layout.heights.map((hs) => hs.map((h) => h * grow)), total: parts + (layout.total - parts) * grow };
   };
 
-  const together = best(blocks);
+  const avail = H - HEADER - COURT_H - FOOTER;
+  const together = best(blocks, avail);
   const plan =
-    blocks.length > 1 && (together.size < SPLIT_SIZE || together.total > avail + 0.5)
-      ? blocks.map((b) => ({ list: [b], layout: best([b]) }))
+    blocks.length > 1 && (together.size < EVEN_SIZE || together.total > avail + 0.5)
+      ? blocks.map((b) => ({ list: [b], layout: best([b], avail - NOTICE_H) }))
       : [{ list: blocks, layout: together }];
 
+  const split = plan.length > 1;
   plan.forEach(({ list, layout }, i) => {
     // giornata eccezionalmente piena: pagina più alta, così nessun nome resta fuori
-    const pageH = Math.max(H, HEADER + COURT_H + layout.total + FOOTER);
+    const pageH = Math.max(H, HEADER + COURT_H + layout.total + FOOTER + (split ? NOTICE_H : 0));
     const page = pdf.addPage([W, pageH]);
-    let y = drawHeader(page, pageH);
+    let y = drawHeader(page, pageH, split ? `${dayLabel} · ${list[0].title}` : dayLabel);
     list.forEach((b, k) => {
       y = drawBlock(page, b, layout.heights[k], layout.size, y);
     });
-    drawFooter(page, i + 1, plan.length);
+    if (split) {
+      page.drawRectangle({ x: left, y: y - NOTICE_H, width: tableW, height: NOTICE_H - 5, color: C.gold });
+      const text = t(i === 0 ? "Il pomeriggio è a pagina 2" : "La mattina è a pagina 1");
+      centered(page, text, bold, 12, left + tableW / 2, y - NOTICE_H + 5.5, tableW, C.ink);
+    }
   });
   return pdf.save();
 
@@ -197,10 +218,10 @@ export async function schedulePdf(
     page.drawImage(img, { x: side === "left" ? M : W - M - width, y: top - height, width, height });
   }
 
-  function drawHeader(page: PDFPage, pageH: number) {
+  function drawHeader(page: PDFPage, pageH: number, title: string) {
     drawLogo(page, academyLogo, 44, pageH - 9, "left");
     drawLogo(page, clubLogo, 42, pageH - 10, "right");
-    centered(page, dayLabel, bold, 25, W / 2, pageH - 33, W - 2 * M - 200, C.ink);
+    centered(page, title, bold, 25, W / 2, pageH - 33, W - 2 * M - 200, C.ink);
     const sub = published ? `${t("Orario allenamenti")}  ·  ${t("Pubblicato {when}", { when: published })}` : t("Orario allenamenti");
     centered(page, sub, font, 9.5, W / 2, pageH - 48, W - 2 * M - 200, C.muted);
 
@@ -209,14 +230,15 @@ export async function schedulePdf(
     courts.forEach((c, i) => {
       const x = left + TIME_W + i * colW;
       page.drawRectangle({ x: x + 1.5, y: y - COURT_H + 1, width: colW - 3, height: COURT_H - 1, color: SURFACE[c.surface] });
-      centered(page, c.name.toUpperCase(), bold, 10.5, x + colW / 2, y - COURT_H + 6.5, colW - 10, C.white);
+      centered(page, c.name.toUpperCase(), bold, 10.5, x + colW / 2, y - 11, colW - 10, C.white);
+      centered(page, t(SURFACE_LABEL[c.surface]), font, 8.5, x + colW / 2, y - 21.5, colW - 10, C.white);
     });
     return y - COURT_H;
   }
 
   function drawBlock(page: PDFPage, b: Block, heights: number[], size: number, y: number) {
     page.drawRectangle({ x: left, y: y - PART_H + 2, width: tableW, height: PART_H - 4, color: C.ink });
-    centered(page, b.title, bold, 8, left + tableW / 2, y - PART_H + 4.8, tableW, C.gold);
+    centered(page, b.title.toUpperCase(), bold, 8, left + tableW / 2, y - PART_H + 4.8, tableW, C.gold);
     const top = y - PART_H;
 
     for (let i = 0; i < b.slots; i++) {
@@ -278,20 +300,5 @@ export async function schedulePdf(
       coaches.forEach((c, i) => centered(page, c, bold, size, cx, y - h + ch - size * 1.05 - i * lh, textW, C.ink));
     }
     rounded(page, x, y, w, h, [3, 3], undefined, C.border);
-  }
-
-  function drawFooter(page: PDFPage, n: number, tot: number) {
-    const surfaces = [...new Set(courts.map((c) => c.surface))];
-    const legend = surfaces.map((s) => ({ text: t(SURFACE_LABEL[s]), color: SURFACE[s] }));
-    if (sessions.some((s) => s.kind === "blocked")) legend.push({ text: t("Occupato"), color: C.blocked });
-    let x = left;
-    for (const l of legend) {
-      page.drawRectangle({ x, y: 10, width: 8, height: 8, color: l.color });
-      page.drawText(l.text, { x: x + 11, y: 11, size: 8, font, color: C.muted });
-      x += 11 + font.widthOfTextAtSize(l.text, 8) + 14;
-    }
-    if (tot < 2) return;
-    const label = t("pagina {n}/{tot}", { n, tot });
-    page.drawText(label, { x: left + tableW - font.widthOfTextAtSize(label, 8), y: 11, size: 8, font, color: C.muted });
   }
 }
