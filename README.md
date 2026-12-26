@@ -11,7 +11,7 @@ l'amministratore vede la lista dei disponibili e (dal passo 2) compone e pubblic
 - **Presenze** (atleti): prossimi 14 giorni, per ognuno "Mattina" e/o "Pomeriggio",
   con conto alla rovescia fino alla scadenza (default: ore 20:00 del giorno prima).
   Dopo la scadenza la giornata si blocca (controllo anche nel database).
-- **Preferenze** per ogni presenza: superficie del giorno (terra rossa, cemento, indifferente),
+- **Preferenze** per ogni presenza: superficie del giorno (quelle dei campi attivi o indifferente),
   esigenze di orario (dopo le / prima delle / dalle-alle) e una nota. Sono indicative:
   l'admin le vede e decide.
 - **Disponibili** (admin e allenatori): per ogni giorno, lista mattina e pomeriggio ordinata
@@ -26,7 +26,10 @@ l'amministratore vede la lista dei disponibili e (dal passo 2) compone e pubblic
 
 ## Passo 2: orario
 
-- **Campi** (admin): nome, superficie (terra rossa/cemento), ordine, attivo/non attivo.
+- **Campi** (admin): nome, superficie, ordine, attivo/non attivo. **Superfici utilizzabili**: l'admin spunta quelle
+  tra cui scegliere per i nuovi campi e ne può aggiungere altre, con nome e colore; una superficie già usata non si
+  elimina. Gli atleti possono preferire solo le superfici dei campi attivi. Serve la migration 21, da eseguire prima
+  di mettere online l'app.
 - **Orario** (admin): per ogni giorno crei le sessioni per campo (orari liberi, diversi da campo a campo),
   tocchi un atleta nella lista dei disponibili e poi "＋ Aggiungi" sulla sessione; aggiungi gli allenatori.
   Avvisi (non bloccanti) se una preferenza non è rispettata o l'atleta non aveva dato disponibilità;

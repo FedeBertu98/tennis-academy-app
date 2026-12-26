@@ -4,7 +4,7 @@ import { revalidatePath } from "next/cache";
 import { createClient } from "@/lib/supabase/server";
 import { getT } from "@/lib/i18n/server";
 import { isISODate, romeLocalToDate } from "@/lib/dates";
-import { SLOTS, type Slot, type Surface, type TimePref } from "@/lib/types";
+import { SLOTS, type Slot, type TimePref } from "@/lib/types";
 import { parsePreferences } from "@/lib/preferences";
 import { isPastDay } from "@/lib/training-days";
 
@@ -38,7 +38,7 @@ export async function adminSaveAvailability(
   if (!isISODate(day) || !SLOTS.includes(slot) || !athlete_id) return { error: t("Scegli un atleta") };
   if (isPastDay(day)) return { error: t("Le giornate passate non sono modificabili") };
   const parsed = parsePreferences({
-    surface: String(formData.get("surface") ?? "indifferente") as Surface,
+    surface: String(formData.get("surface") ?? "indifferente"),
     time_pref: String(formData.get("time_pref") ?? "nessuna") as TimePref,
     time_from: String(formData.get("time_from") ?? "") || null,
     time_to: String(formData.get("time_to") ?? "") || null,

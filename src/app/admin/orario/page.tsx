@@ -9,6 +9,7 @@ import { isPastDay, nextTrainingDay } from "@/lib/training-days";
 import { rankingLabel, rankingSortKey } from "@/lib/ranking";
 import { fingerprint, type DraftSession, type PoolAthlete } from "@/lib/schedule";
 import type { Court, Preferences, Profile, PublishedSnapshot, Slot } from "@/lib/types";
+import { loadSurfaces } from "@/lib/surfaces-server";
 import { Editor } from "./editor";
 
 export default function OrarioAdminPage({ searchParams }: PageProps<"/admin/orario">) {
@@ -27,7 +28,7 @@ async function Content({ searchParams }: Pick<PageProps<"/admin/orario">, "searc
   const supabase = await createClient();
   const day = isISODate(sp.giorno) ? sp.giorno : await nextTrainingDay(supabase);
 
-  const [courtsRes, sessionsRes, availRes, athletesRes, coachesRes, dayRes, settingsRes, lateRes, absentRes, changesRes, coachAbsRes] = await Promise.all([
+  const [courtsRes, sessionsRes, availRes, athletesRes, coachesRes, dayRes, settingsRes, lateRes, absentRes, changesRes, coachAbsRes, { surfaces }] = await Promise.all([
     supabase.from("courts").select("id, name, surface, active, sort_order").order("sort_order").order("id").returns<Court[]>(),
     supabase
       .from("sessions")
@@ -51,6 +52,7 @@ async function Content({ searchParams }: Pick<PageProps<"/admin/orario">, "searc
     supabase.from("absences").select("athlete_id, slot").eq("day", day),
     supabase.from("change_requests").select("id").eq("day", day).eq("status", "pending"),
     supabase.from("coach_absences").select("coach_id, day, slot, reason").eq("day", day).returns<CoachAbsence[]>(),
+    loadSurfaces(supabase),
   ]);
 
   const sessions: DraftSession[] = (sessionsRes.data ?? []).map((s) => ({
@@ -133,6 +135,7 @@ async function Content({ searchParams }: Pick<PageProps<"/admin/orario">, "searc
     <Editor
       day={day}
       courts={courtsRes.data ?? []}
+      surfaces={surfaces}
       sessions={sessions}
       athletes={athletes}
       coaches={(coachesRes.data ?? []).filter((c) => !off.has(c.id)).map((c) => ({ id: c.id, name: `${c.last_name} ${c.first_name}`.trim() }))}

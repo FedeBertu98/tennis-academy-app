@@ -8,6 +8,8 @@ import { SLOTS, type Preferences, type PublishedSnapshot, type Slot } from "@/li
 import { scheduledSessions, type Absence, type ChangeRequest } from "@/lib/late-changes";
 import type { LateRequest } from "@/lib/late-requests";
 import { AvailabilityList, type DayInfo } from "./availability-list";
+import { SurfacesProvider } from "@/components/surfaces";
+import { loadSurfaceChoices } from "@/lib/surfaces-server";
 import { PushToggle } from "@/components/push-toggle";
 
 const DAYS_AHEAD = 14;
@@ -36,7 +38,7 @@ async function Content() {
   const last = addDays(today, DAYS_AHEAD - 1);
   const supabase = await createClient();
 
-  const [{ data: deadlines }, { data: rows }, { data: windows }, { data: requests }, { data: absenceWindows }, { data: absences }, { data: schedules }, { data: changes }] = await Promise.all([
+  const [{ data: deadlines }, { data: rows }, { data: windows }, { data: requests }, { data: absenceWindows }, { data: absences }, { data: schedules }, { data: changes }, surfaces] = await Promise.all([
     supabase.rpc("deadlines", { d_from: today, d_to: last }),
     supabase
       .from("availability")
@@ -75,6 +77,7 @@ async function Content() {
       .lte("day", last)
       .order("id", { ascending: false })
       .returns<ChangeRequest[]>(),
+    loadSurfaceChoices(supabase),
   ]);
   const absenceUntil = new Map(
     ((absenceWindows ?? []) as { day: string; slot: Slot; closes_at: string }[]).map((w) => [`${w.day}|${w.slot}`, w.closes_at]),
@@ -117,7 +120,9 @@ async function Content() {
       {days.length === 0 && (
         <p className="card text-sm text-stone-600"><T k="Nei prossimi giorni non sono previsti allenamenti." /></p>
       )}
-      <AvailabilityList days={days} initial={entries} />
+      <SurfacesProvider value={surfaces}>
+        <AvailabilityList days={days} initial={entries} />
+      </SurfacesProvider>
     </>
   );
 }

@@ -70,6 +70,9 @@ export const en = {
   Indifferente: "No preference",
   "Terra rossa": "Clay",
   Cemento: "Hard",
+  Erba: "Grass",
+  "Erba sintetica": "Artificial grass",
+  Moquette: "Carpet",
   "Classifica italiana (FITP)": "Italian ranking (FITP)",
   "Classifica internazionale (facoltativa)": "International ranking (optional)",
   Internazionali: "International",
@@ -545,6 +548,19 @@ export const en = {
     "Active courts appear in the schedule grid. Each day you only use the ones where you create sessions.",
   "Nessun campo: aggiungi il primo qui sotto.": "No courts yet: add the first one below.",
   "Nuovo campo": "New court",
+  "Per creare un campo spunta almeno una superficie qui sotto.": "To create a court, tick at least one surface below.",
+  "Superfici utilizzabili": "Available surfaces",
+  "Quelle spuntate si possono scegliere quando crei un campo. Togliere la spunta non cambia i campi che ci sono già.":
+    "Ticked surfaces can be chosen when you create a court. Unticking one does not change existing courts.",
+  "Nuova superficie": "New surface",
+  "Nome della superficie": "Surface name",
+  Colore: "Colour",
+  "Eliminare la superficie “{name}”?": "Delete the surface “{name}”?",
+  "Questa superficie c'è già.": "This surface already exists.",
+  "Questa superficie è già stata usata: puoi solo renderla non utilizzabile.":
+    "This surface has already been used: you can only make it unavailable.",
+  "Scelta delle superfici non ancora attiva: esegui 21-superfici.sql in Supabase.":
+    "Choice of surfaces not active yet: run 21-superfici.sql in Supabase.",
   Ordine: "Order",
   attivo: "active",
 

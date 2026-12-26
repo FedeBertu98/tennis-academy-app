@@ -1,5 +1,6 @@
 import type { Translate } from "./i18n";
-import { SURFACE_LABEL, slotOf, timePrefText, type Preferences, type PublishedSnapshot, type Slot } from "./types";
+import { surfaceName, type SurfaceInfo } from "./surfaces";
+import { slotOf, timePrefText, type Preferences, type PublishedSnapshot, type Slot } from "./types";
 
 export type Absence = { athlete_id: string; day: string; slot: Slot; reason: string | null };
 
@@ -19,9 +20,9 @@ export type ChangeRequest = Preferences & {
 export const REASON_MAX = 300;
 
 /** Preferenze di una presenza in una riga, es. "Terra rossa · dopo le 16:00 · “esco da scuola”". */
-export function preferencesText(p: Preferences, t: Translate) {
+export function preferencesText(p: Preferences, surfaces: SurfaceInfo[], t: Translate) {
   const parts = [
-    p.surface !== "indifferente" && t(SURFACE_LABEL[p.surface]),
+    p.surface !== "indifferente" && surfaceName(surfaces, p.surface, t),
     timePrefText(p, t),
     p.note && `“${p.note}”`,
   ].filter(Boolean);
@@ -29,8 +30,8 @@ export function preferencesText(p: Preferences, t: Translate) {
 }
 
 /** Che cosa chiede l'atleta: la nuova fascia, se cambia, e le preferenze. */
-export function changeText(r: Preferences & Pick<ChangeRequest, "slot" | "new_slot">, t: Translate) {
-  return (r.new_slot !== r.slot ? `${t("passare a: {slot}", { slot: t(r.new_slot) })} · ` : "") + preferencesText(r, t);
+export function changeText(r: Preferences & Pick<ChangeRequest, "slot" | "new_slot">, surfaces: SurfaceInfo[], t: Translate) {
+  return (r.new_slot !== r.slot ? `${t("passare a: {slot}", { slot: t(r.new_slot) })} · ` : "") + preferencesText(r, surfaces, t);
 }
 
 /** Allenamenti dell'orario pubblicato in cui c'è l'atleta, in quella fascia. */

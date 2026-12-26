@@ -42,15 +42,9 @@ export function isRequestableRole(v: unknown): v is RequestableRole {
   return REQUESTABLE_ROLES.includes(v as RequestableRole);
 }
 
-export type Surface = "indifferente" | "terra_rossa" | "cemento";
+/** "indifferente" oppure la chiave di una superficie dell'elenco (vedi surfaces.ts). */
+export type Surface = string;
 export type TimePref = "nessuna" | "dopo" | "prima" | "tra";
-
-export const SURFACES: Surface[] = ["indifferente", "terra_rossa", "cemento"];
-export const SURFACE_LABEL: Record<Surface, Key> = {
-  indifferente: "Indifferente",
-  terra_rossa: "Terra rossa",
-  cemento: "Cemento",
-};
 
 export const TIME_PREF_LABEL: Record<TimePref, Key> = {
   nessuna: "Nessuna esigenza",
@@ -81,12 +75,10 @@ export function timePrefText(p: Pick<Preferences, "time_pref" | "time_from" | "t
   }
 }
 
-export type CourtSurface = Exclude<Surface, "indifferente">;
-
 export type Court = {
   id: number;
   name: string;
-  surface: CourtSurface;
+  surface: string;
   active: boolean;
   sort_order: number;
 };
@@ -116,7 +108,7 @@ export type SessionKind = "training" | "blocked";
 export type PublishedSession = {
   id: number;
   kind?: SessionKind;
-  court: { id: number; name: string; surface: CourtSurface };
+  court: { id: number; name: string; surface: string };
   start: string;
   end: string;
   label: string | null;
