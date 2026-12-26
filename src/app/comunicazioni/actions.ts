@@ -97,6 +97,7 @@ export async function saveAnnouncement(input: AnnouncementInput): Promise<{ erro
         (audience === "all" && p.role !== "pending") ||
         (audience === "athletes" && p.role === "athlete") ||
         (audience === "coaches" && p.role === "coach") ||
+        (audience === "trainers" && p.role === "trainer") ||
         (audience === "users" && recipients.includes(p.id)),
     )
     .map((p) => p.id as string)

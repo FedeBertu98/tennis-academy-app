@@ -6,12 +6,13 @@ export const MAX_FILE_MB = 20;
 export const MAX_FILES = 10;
 
 export type Attachment = { path: string; name: string; size: number; type: string };
-export type Audience = "all" | "athletes" | "coaches" | "users";
-export const AUDIENCES: Audience[] = ["all", "athletes", "coaches", "users"];
+export type Audience = "all" | "athletes" | "coaches" | "trainers" | "users";
+export const AUDIENCES: Audience[] = ["all", "athletes", "coaches", "trainers", "users"];
 export const AUDIENCE_LABEL: Record<Audience, Key> = {
   all: "Tutti gli utenti",
   athletes: "Solo atleti",
   coaches: "Solo allenatori",
+  trainers: "Solo preparatori",
   users: "Persone scelte",
 };
 /** Persona selezionabile come destinatario. */
