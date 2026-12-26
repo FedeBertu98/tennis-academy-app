@@ -15,6 +15,7 @@ export type Profile = {
   birth_date: string | null;
   ranking_fitp: string | null; // es. "2.4"
   ranking_int: string | null; // es. "ATP 350"
+  utr: number | null; // Universal Tennis Rating, es. 8.25
   sex: Sex | null;
 };
 

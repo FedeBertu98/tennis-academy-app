@@ -75,6 +75,8 @@ export const en = {
   Moquette: "Carpet",
   "Classifica italiana (FITP)": "Italian ranking (FITP)",
   "Classifica internazionale (facoltativa)": "International ranking (optional)",
+  "UTR (facoltativo)": "UTR (optional)",
+  "es. 8.25": "e.g. 8.25",
   Internazionali: "International",
   "Non classificato": "Unranked",
   "1ª e 2ª cat.": "Cat. 1 and 2",
@@ -215,6 +217,7 @@ export const en = {
   "Nome e cognome sono obbligatori.": "First and last name are required.",
   "Inserisci la data di nascita.": "Enter your date of birth.",
   "Indica il sesso (serve per i livelli di gioco).": "Select your sex (needed for playing levels).",
+  "L'UTR va da 1.00 a 16.50, con al massimo due decimali (es. 8.25).": "UTR goes from 1.00 to 16.50, with at most two decimals (e.g. 8.25).",
   "Scegli la classifica FITP.": "Choose the FITP ranking.",
 
   // Errori generali

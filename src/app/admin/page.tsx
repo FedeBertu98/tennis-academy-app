@@ -36,7 +36,7 @@ import { ChangeRequests } from "./change-requests";
 import { LateRequests } from "./late-requests";
 import { AdminAvailabilityForm, EditAvailability } from "./availability-form";
 
-type Athlete = Pick<Profile, "id" | "first_name" | "last_name" | "ranking_fitp" | "ranking_int" | "sex">;
+type Athlete = Pick<Profile, "id" | "first_name" | "last_name" | "ranking_fitp" | "ranking_int" | "utr" | "sex">;
 type Row = Preferences & { slot: Slot; profiles: Athlete };
 
 export default function AdminPage({ searchParams }: PageProps<"/admin">) {
@@ -64,7 +64,7 @@ async function Content({ searchParams }: Pick<PageProps<"/admin">, "searchParams
     supabase
       .from("availability")
       .select(
-        "slot, surface, time_pref, time_from, time_to, note, profiles!inner(id, first_name, last_name, ranking_fitp, ranking_int, sex)",
+        "slot, surface, time_pref, time_from, time_to, note, profiles!inner(id, first_name, last_name, ranking_fitp, ranking_int, utr, sex)",
       )
       .eq("day", day)
       .returns<Row[]>(),
@@ -72,7 +72,7 @@ async function Content({ searchParams }: Pick<PageProps<"/admin">, "searchParams
     isAdmin
       ? supabase
           .from("profiles")
-          .select("id, first_name, last_name, ranking_fitp, ranking_int, sex")
+          .select("id, first_name, last_name, ranking_fitp, ranking_int, utr, sex")
           .eq("role", "athlete")
           .order("last_name")
           .returns<Athlete[]>()
@@ -80,7 +80,7 @@ async function Content({ searchParams }: Pick<PageProps<"/admin">, "searchParams
     // tutte quelle del giorno aperto + quelle in attesa da oggi in poi
     supabase
       .from("late_requests")
-      .select("id, athlete_id, day, slot, message, status, profiles(id, first_name, last_name, ranking_fitp, ranking_int, sex)")
+      .select("id, athlete_id, day, slot, message, status, profiles(id, first_name, last_name, ranking_fitp, ranking_int, utr, sex)")
       .or(`day.eq.${day},and(status.eq.pending,day.gte.${todayISO()})`)
       .order("day")
       .order("created_at")
@@ -315,7 +315,7 @@ async function Content({ searchParams }: Pick<PageProps<"/admin">, "searchParams
                                 </span>
                               )}
                             </span>
-                            <span className="flex shrink-0 items-center gap-2">
+                            <span className="flex max-w-[55%] shrink-0 items-center gap-2">
                               <span className="rounded bg-stone-100 px-2 py-0.5 text-xs text-stone-700">
                                 {p.sex ? `${p.sex} · ` : ""}
                                 {rankingLabel(p)}

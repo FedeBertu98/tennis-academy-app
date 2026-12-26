@@ -7,7 +7,8 @@ l'amministratore vede la lista dei disponibili e (dal passo 2) compone e pubblic
 
 - **Registrazione e login** con email e password (Supabase Auth).
 - **Profilo**: nome, cognome, data di nascita, telefono, classifica italiana FITP (menu 1 → 4.NC)
-  e internazionale (testo libero, es. "ATP 450"): entrambe, una sola o nessuna (migration 19).
+  e internazionale (testo libero, es. "ATP 450"): entrambe, una sola o nessuna (migration 19). In più l'UTR,
+  da 1.00 a 16.50, facoltativo (migration 23).
 - **Presenze** (atleti): prossimi 14 giorni, per ognuno "Mattina" e/o "Pomeriggio",
   con conto alla rovescia fino alla scadenza (default: ore 20:00 del giorno prima).
   Dopo la scadenza la giornata si blocca (controllo anche nel database).

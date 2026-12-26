@@ -31,7 +31,7 @@ async function Content({ params }: Pick<PageProps<"/admin/utenti/[id]">, "params
   const { id } = await params;
   const supabase = await createClient();
   const { data: u } = await fullProfiles(supabase, (profiles) =>
-    profiles.select("id, role, first_name, last_name, email, phone, birth_date, ranking_fitp, ranking_int, sex").eq("id", id).maybeSingle<Profile>(),
+    profiles.select("id, role, first_name, last_name, email, phone, birth_date, ranking_fitp, ranking_int, utr, sex").eq("id", id).maybeSingle<Profile>(),
   );
   if (!u) notFound();
   // chi aspetta l'approvazione trova già proposto il ruolo che ha chiesto
