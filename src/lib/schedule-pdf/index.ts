@@ -24,10 +24,10 @@ const SURFACE: Record<CourtSurface, RGB> = { terra_rossa: hex("#d96c28"), cement
 const W = 842;
 const H = 595;
 const M = 22;
-const HEADER = 66;
-const COURT_H = 27;
-const PART_H = 15;
-const FOOTER = 12;
+const HEADER = 61;
+const COURT_H = 26;
+const PART_H = 13;
+const FOOTER = 10;
 /** striscia che rimanda all'altra pagina */
 const NOTICE_H = 24;
 const TIME_W = 38;
@@ -119,12 +119,13 @@ export async function schedulePdf(
     return { rows, coaches: !names.length ? [] : oneLine ? [joined] : names };
   };
 
-  const lineH = (size: number) => size * 1.24;
-  const timeH = (size: number) => size * 1.45;
-  const coachH = (n: number, size: number) => (n ? n * lineH(size) + size * 0.3 : 0);
+  // misure strette quanto basta: il caso tipico è 4 atleti più allenatori in un'ora e mezza
+  const lineH = (size: number) => size * 1.17;
+  const timeH = (size: number) => size * 1.36;
+  const coachH = (n: number, size: number) => (n ? n * lineH(size) + size * 0.2 : 0);
   const needed = (s: PublishedSession, size: number) => {
     const card = cardOf(s, size);
-    return timeH(size) + card.rows.length * lineH(size) + coachH(card.coaches.length, size) + size * 0.5 + 3;
+    return timeH(size) + card.rows.length * lineH(size) + coachH(card.coaches.length, size) + size * 0.35 + 2;
   };
 
   /** Posizione verticale di un orario dentro la parte di giornata. */
@@ -219,11 +220,11 @@ export async function schedulePdf(
   }
 
   function drawHeader(page: PDFPage, pageH: number, title: string) {
-    drawLogo(page, academyLogo, 44, pageH - 9, "left");
-    drawLogo(page, clubLogo, 42, pageH - 10, "right");
-    centered(page, title, bold, 25, W / 2, pageH - 33, W - 2 * M - 200, C.ink);
+    drawLogo(page, academyLogo, 44, pageH - 7, "left");
+    drawLogo(page, clubLogo, 42, pageH - 8, "right");
+    centered(page, title, bold, 25, W / 2, pageH - 31, W - 2 * M - 200, C.ink);
     const sub = published ? `${t("Orario allenamenti")}  ·  ${t("Pubblicato {when}", { when: published })}` : t("Orario allenamenti");
-    centered(page, sub, font, 9.5, W / 2, pageH - 48, W - 2 * M - 200, C.muted);
+    centered(page, sub, font, 9.5, W / 2, pageH - 46, W - 2 * M - 200, C.muted);
 
     const y = pageH - HEADER;
     page.drawRectangle({ x: M, y: y + 3, width: W - 2 * M, height: 2, color: C.gold });
@@ -237,8 +238,8 @@ export async function schedulePdf(
   }
 
   function drawBlock(page: PDFPage, b: Block, heights: number[], size: number, y: number) {
-    page.drawRectangle({ x: left, y: y - PART_H + 2, width: tableW, height: PART_H - 4, color: C.ink });
-    centered(page, b.title.toUpperCase(), bold, 8, left + tableW / 2, y - PART_H + 4.8, tableW, C.gold);
+    page.drawRectangle({ x: left, y: y - PART_H + 2, width: tableW, height: PART_H - 3, color: C.ink });
+    centered(page, b.title.toUpperCase(), bold, 8, left + tableW / 2, y - PART_H + 4.2, tableW, C.gold);
     const top = y - PART_H;
 
     for (let i = 0; i < b.slots; i++) {
@@ -268,7 +269,7 @@ export async function schedulePdf(
 
     if (s.kind === "blocked") {
       rounded(page, x, y, w, h, [3, 3], C.blocked, C.blockedText);
-      centered(page, time, bold, size, cx, y - size * 1.07, textW, C.blockedText);
+      centered(page, time, bold, size, cx, y - size * 1.03, textW, C.blockedText);
       const first = y - th - (h - th - rows.length * lh) / 2 - size;
       rows.forEach((r, i) => centered(page, r.text, i ? font : bold, size, cx, first - i * lh, textW, C.blockedText));
       return;
@@ -276,11 +277,11 @@ export async function schedulePdf(
 
     rounded(page, x, y, w, h, [3, 3], C.white);
     rounded(page, x, y, w, th, [3, 0], C.goldSoft);
-    centered(page, time, bold, size, cx, y - size * 1.07, textW, C.ink);
+    centered(page, time, bold, size, cx, y - size * 1.03, textW, C.ink);
 
     // nomi centrati nello spazio tra l'orario e l'allenatore
     const ch = coachH(coaches.length, size);
-    const first = y - th - (h - th - ch - rows.length * lh) / 2 - size * 0.98;
+    const first = y - th - (h - th - ch - rows.length * lh) / 2 - size * 0.94;
     rows.forEach((r, i) => {
       const ty = first - i * lh;
       const nw = r.note ? noteW(r.note, size) : 0;
@@ -297,7 +298,7 @@ export async function schedulePdf(
 
     if (ch) {
       rounded(page, x, y - h + ch, w, ch, [0, 3], C.coach);
-      coaches.forEach((c, i) => centered(page, c, bold, size, cx, y - h + ch - size * 1.05 - i * lh, textW, C.ink));
+      coaches.forEach((c, i) => centered(page, c, bold, size, cx, y - h + ch - size * 1.02 - i * lh, textW, C.ink));
     }
     rounded(page, x, y, w, h, [3, 3], undefined, C.border);
   }
