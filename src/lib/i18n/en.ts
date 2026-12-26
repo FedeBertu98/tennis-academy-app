@@ -684,6 +684,7 @@ export const en = {
   "Tutti gli utenti": "All users",
   "Solo atleti": "Athletes only",
   "Solo allenatori": "Coaches only",
+  "Solo preparatori": "Fitness trainers only",
   "Persone scelte": "Selected people",
   "Scegli i destinatari.": "Choose the recipients.",
   "Scegli almeno una persona.": "Choose at least one person.",
