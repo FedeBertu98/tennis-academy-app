@@ -26,7 +26,7 @@ export async function GET(request: NextRequest) {
   const snap = data?.published_at ? (data.published_snapshot as PublishedSnapshot | null) : null;
   if (!snap?.sessions?.length) return new Response(t("orario non pubblicato"), { status: 404 });
 
-  const label = formatDay(day, lang);
+  const label = formatDay(day, lang, { year: "numeric" });
   const bytes = await schedulePdf(label.charAt(0).toUpperCase() + label.slice(1), snap.sessions, {
     lang,
     published: formatDeadline(data!.published_at, lang),

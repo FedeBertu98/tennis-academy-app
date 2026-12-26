@@ -225,7 +225,7 @@ export async function schedulePdf(
       const full = min % 60 === 0;
       if (i > 0)
         page.drawLine({ start: { x: left, y: ly }, end: { x: left + tableW, y: ly }, thickness: full ? 0.6 : 0.4, color: C.line, dashArray: full ? undefined : [2, 2] });
-      page.drawText(fmt(min), { x: left + 3, y: ly - (full ? 10.5 : 9.5), size: full ? 10.5 : 8.5, font: full ? bold : font, color: full ? C.ink : C.muted });
+      page.drawText(fmt(min), { x: left + 3, y: ly - 9.5, size: 8.5, font, color: C.muted });
     }
 
     for (const s of b.list) {
