@@ -1,6 +1,6 @@
 import { type NextRequest } from "next/server";
 import { createClient } from "@/lib/supabase/server";
-import { formatDay, isISODate } from "@/lib/dates";
+import { formatDay, formatDeadline, isISODate } from "@/lib/dates";
 import type { PublishedSnapshot } from "@/lib/types";
 import { getLang } from "@/lib/i18n/server";
 import { translator } from "@/lib/i18n";
@@ -27,7 +27,10 @@ export async function GET(request: NextRequest) {
   if (!snap?.sessions?.length) return new Response(t("orario non pubblicato"), { status: 404 });
 
   const label = formatDay(day, lang);
-  const bytes = await schedulePdf(label.charAt(0).toUpperCase() + label.slice(1), snap.sessions, { mode: "timeline", lang });
+  const bytes = await schedulePdf(label.charAt(0).toUpperCase() + label.slice(1), snap.sessions, {
+    lang,
+    published: formatDeadline(data!.published_at, lang),
+  });
   return new Response(Buffer.from(bytes), {
     headers: {
       "Content-Type": "application/pdf",
