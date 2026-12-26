@@ -4,8 +4,8 @@ import { fullProfiles } from "./full-profiles";
 import { createClient } from "./supabase/server";
 import type { Profile, Role } from "./types";
 
-/** Utente loggato + profilo. Reindirizza al login se manca. */
-export async function getCurrentProfile(): Promise<Profile> {
+/** Utente loggato + profilo, anche se in attesa di approvazione. Reindirizza al login se manca. */
+export async function getSignedInProfile(): Promise<Profile> {
   const supabase = await createClient();
   const {
     data: { user },
@@ -16,6 +16,13 @@ export async function getCurrentProfile(): Promise<Profile> {
     profiles.select("id, role, first_name, last_name, email, phone, birth_date, ranking_fitp, ranking_int, sex").eq("id", user.id).single<Profile>(),
   );
   if (!profile) redirect("/login");
+  return profile;
+}
+
+/** Come getSignedInProfile, ma chi è in attesa di approvazione vede solo la pagina di attesa. */
+export async function getCurrentProfile(): Promise<Profile> {
+  const profile = await getSignedInProfile();
+  if (profile.role === "pending") redirect("/attesa");
   return profile;
 }
 

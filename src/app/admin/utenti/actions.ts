@@ -9,22 +9,72 @@ import { requireRole } from "@/lib/auth";
 import { authError } from "@/lib/auth-errors";
 import { isEmail } from "@/lib/email";
 import { parseProfileForm } from "@/lib/profile-form";
-import { ROLE_LABEL, type Role } from "@/lib/types";
+import { notifyUsers } from "@/lib/notify-users";
+import { ROLE_LABEL, isAssignableRole, isRequestableRole, type Role } from "@/lib/types";
 
 const NO_KEY =
   "Manca la chiave segreta di Supabase (SUPABASE_SECRET_KEY) su Vercel: senza, non posso creare o eliminare account né impostare password.";
 
 export async function changeRole(formData: FormData) {
   const id = String(formData.get("id") ?? "");
-  const role = String(formData.get("role") ?? "") as Role;
-  if (!Object.hasOwn(ROLE_LABEL, role)) return;
+  const role = formData.get("role");
+  if (!isAssignableRole(role)) return;
+  await assignRole(id, role);
+  revalidatePath("/admin", "layout");
+}
+
+/** Assegna un ruolo; se la persona aspettava l'approvazione, la avvisa. */
+async function assignRole(id: string, role: Role) {
   const supabase = await createClient();
+  const { data: before } = await supabase.from("profiles").select("role").eq("id", id).maybeSingle();
   // La funzione nel database controlla che chi chiama sia admin
-  await supabase.rpc("set_user_role", { target: id, new_role: role });
-  revalidatePath("/admin/utenti", "layout");
+  const { error } = await supabase.rpc("set_user_role", { target: id, new_role: role });
+  if (!error && before?.role === "pending")
+    await notifyUsers([id], (t) => ({
+      title: `✅ ${t("Registrazione approvata")}`,
+      body: t("Ora puoi usare l'app. Il tuo ruolo: {role}.", { role: t(ROLE_LABEL[role]) }),
+      url: "/",
+      ttl: 60 * 60 * 24 * 3,
+    }));
+  return error;
 }
 
 export type AdminState = { error?: string; ok?: string };
+
+/** L'admin approva o rifiuta chi si è registrato come allenatore o preparatore. Rifiutare elimina l'account. */
+export async function decideStaffRequest(_: AdminState, formData: FormData): Promise<AdminState> {
+  const t = await getT();
+  await requireRole("admin");
+  const id = String(formData.get("id") ?? "");
+  const role = formData.get("role");
+  const accept = formData.get("decision") === "accept";
+  if (!isRequestableRole(role)) return { error: t("Richiesta non valida") };
+
+  // La pagina può essere rimasta aperta: non toccare chi nel frattempo ha già avuto una risposta
+  const supabase = await createClient();
+  const { data: person } = await supabase.from("profiles").select("role, first_name, last_name").eq("id", id).maybeSingle();
+  if (person?.role !== "pending") {
+    revalidatePath("/admin", "layout");
+    return { error: t("Questa richiesta ha già avuto una risposta.") };
+  }
+  const name = `${person.first_name} ${person.last_name}`.trim();
+
+  if (accept) {
+    const error = await assignRole(id, role);
+    if (error) return { error: t("Non riuscito: {error}", { error: error.message }) };
+  } else {
+    const admin = createAdminClient();
+    if (!admin) return { error: t(NO_KEY) };
+    const { error } = await admin.auth.admin.deleteUser(id);
+    if (error) return { error: t("Non riuscito: {error}", { error: error.message }) };
+  }
+  revalidatePath("/admin", "layout");
+  return {
+    ok: accept
+      ? t("{name} approvato. Ruolo: {role}", { name, role: t(ROLE_LABEL[role]) })
+      : t("Richiesta di {name} rifiutata", { name }),
+  };
+}
 
 /** L'admin modifica dati anagrafici e classifica di un utente. */
 export async function adminUpdateProfile(
@@ -51,10 +101,10 @@ export async function adminCreateUser(_: AdminState, formData: FormData): Promis
 
   const email = String(formData.get("email") ?? "").trim().toLowerCase();
   const password = String(formData.get("password") ?? "");
-  const role = String(formData.get("role") ?? "athlete") as Role;
+  const role = formData.get("role") ?? "athlete";
   if (!isEmail(email)) return { error: t("Email non valida.") };
   if (password.length < 8) return { error: t("La password temporanea deve avere almeno 8 caratteri.") };
-  if (!Object.hasOwn(ROLE_LABEL, role)) return { error: t("Ruolo non valido.") };
+  if (!isAssignableRole(role)) return { error: t("Ruolo non valido.") };
   const parsed = parseProfileForm(formData, false);
   if ("error" in parsed) return { error: t(parsed.error) };
 

@@ -1,5 +1,5 @@
 import { Suspense } from "react";
-import { getCurrentProfile } from "@/lib/auth";
+import { getSignedInProfile } from "@/lib/auth";
 import { ROLE_LABEL } from "@/lib/types";
 import { Loading, T } from "@/components/lang";
 import { LanguageSwitch } from "@/components/language-switch";
@@ -20,7 +20,7 @@ export default function ProfiloPage({ searchParams }: PageProps<"/profilo">) {
 }
 
 async function Content({ searchParams }: Pick<PageProps<"/profilo">, "searchParams">) {
-  const [profile, sp] = await Promise.all([getCurrentProfile(), searchParams]);
+  const [profile, sp] = await Promise.all([getSignedInProfile(), searchParams]);
   return (
     <>
       {sp.benvenuto && (
@@ -43,7 +43,7 @@ async function Content({ searchParams }: Pick<PageProps<"/profilo">, "searchPara
         </div>
         <LanguageSwitch />
       </section>
-      <PushToggle />
+      {profile.role !== "pending" && <PushToggle />}
       <ProfileForm profile={profile} />
       <EmailForm />
       <PasswordForm />

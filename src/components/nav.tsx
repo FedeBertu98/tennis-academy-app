@@ -19,6 +19,12 @@ export async function Nav() {
   ]);
   const role = data?.role ?? "athlete";
 
+  // Registrazioni di allenatori e preparatori da approvare
+  const { count: requests } =
+    role === "admin"
+      ? await supabase.from("profiles").select("id", { count: "exact", head: true }).eq("role", "pending")
+      : { count: 0 };
+
   const links: { href: string; label: Key }[] =
     role === "admin"
       ? [
@@ -48,6 +54,11 @@ export async function Nav() {
             { href: "/comunicazioni", label: "Comunicazioni" },
             { href: "/profilo", label: "Profilo" },
           ]
+        : role === "pending"
+        ? [
+            { href: "/attesa", label: "Richiesta" },
+            { href: "/profilo", label: "Profilo" },
+          ]
         : [
             { href: "/presenze", label: "Presenze" },
             { href: "/orario", label: "Orario" },
@@ -57,7 +68,7 @@ export async function Nav() {
 
   return (
     <LangProvider lang={await getLang()}>
-      <NavMenu links={links} unread={unread ?? 0} signOut={signOut} />
+      <NavMenu links={links} badges={{ "/comunicazioni": unread ?? 0, "/admin/utenti": requests ?? 0 }} signOut={signOut} />
     </LangProvider>
   );
 }

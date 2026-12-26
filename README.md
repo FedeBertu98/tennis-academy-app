@@ -54,6 +54,10 @@ l'amministratore vede la lista dei disponibili e (dal passo 2) compone e pubblic
 - **Admin → Utenti**: "＋ Nuovo utente" crea atleti, allenatori o admin con password temporanea
   (account subito attivo). Toccando un utente: dati, sesso, classifica, ruolo, password temporanea,
   eliminazione. Serve la variabile `SUPABASE_SECRET_KEY` su Vercel (tipo Sensitive).
+- **Registrazione di allenatori e preparatori**: in Registrati si sceglie Atleta, Allenatore o Preparatore fisico. Gli
+  ultimi due restano in attesa (ruolo `pending`) e vedono solo la pagina di attesa e il profilo. Dopo la conferma
+  dell'email gli admin ricevono una notifica e rispondono da **Utenti**; rifiutare elimina l'account. Per approvare con un
+  altro ruolo si apre la scheda della persona. Serve la migration 20, da eseguire prima di mettere online l'app.
 - **Password dimenticata?** dal login: link via email per sceglierne una nuova (`/nuova-password`).
   In Supabase → Authentication → URL Configuration aggiungi `https://TUO-INDIRIZZO/**` ai Redirect URLs.
 - **Profilo**: ogni utente può cambiare la propria password. Il sesso è obbligatorio per gli atleti.
@@ -186,7 +190,7 @@ non ancora applicati (es. `02-orario.sql`).
 3. **Vercel** – importa il repository e aggiungi le variabili d'ambiente di `.env.example`.
 4. Registrati dall'app con la tua email, poi nel SQL Editor di Supabase esegui:
    `update public.profiles set role = 'admin' where email = 'LA_TUA_EMAIL';`
-5. Gli allenatori si registrano come tutti; li promuovi da **Utenti**.
+5. Allenatori e preparatori si registrano scegliendo il loro ruolo; li approvi da **Utenti**.
 
 ## Sviluppo in locale
 

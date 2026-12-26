@@ -2,7 +2,7 @@
 
 import { useActionState, useState } from "react";
 import { adminCreateUser, adminSetEmail, adminSetPassword, type AdminState } from "./actions";
-import { ROLE_LABEL, SEX_LABEL, type Role } from "@/lib/types";
+import { ASSIGNABLE_ROLES, ROLE_LABEL, SEX_LABEL } from "@/lib/types";
 import { useT } from "@/components/lang";
 import { RankingFields } from "@/components/ranking-fields";
 
@@ -48,7 +48,7 @@ export function CreateUserForm() {
         <div>
           <label className="label" htmlFor="role">{t("Ruolo")}</label>
           <select id="role" name="role" className="input" defaultValue="athlete">
-            {(Object.keys(ROLE_LABEL) as Role[]).map((r) => (
+            {ASSIGNABLE_ROLES.map((r) => (
               <option key={r} value={r}>{t(ROLE_LABEL[r])}</option>
             ))}
           </select>

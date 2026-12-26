@@ -1,6 +1,6 @@
 import type { Key, Translate } from "./i18n";
 
-export type Role = "athlete" | "coach" | "trainer" | "admin";
+export type Role = "athlete" | "coach" | "trainer" | "admin" | "pending";
 export type Slot = "mattina" | "pomeriggio";
 
 export const SLOTS: Slot[] = ["mattina", "pomeriggio"];
@@ -26,7 +26,21 @@ export const ROLE_LABEL: Record<Role, Key> = {
   coach: "Allenatore",
   trainer: "Preparatore fisico",
   admin: "Amministratore",
+  pending: "In attesa di approvazione",
 };
+
+/** Ruoli che un admin può assegnare ("pending" è solo lo stato di chi aspetta l'approvazione). */
+export const ASSIGNABLE_ROLES = ["athlete", "coach", "trainer", "admin"] as const satisfies Role[];
+export function isAssignableRole(v: unknown): v is (typeof ASSIGNABLE_ROLES)[number] {
+  return ASSIGNABLE_ROLES.includes(v as (typeof ASSIGNABLE_ROLES)[number]);
+}
+
+/** Ruoli che si possono chiedere in registrazione: li deve approvare un admin. */
+export const REQUESTABLE_ROLES = ["coach", "trainer"] as const satisfies Role[];
+export type RequestableRole = (typeof REQUESTABLE_ROLES)[number];
+export function isRequestableRole(v: unknown): v is RequestableRole {
+  return REQUESTABLE_ROLES.includes(v as RequestableRole);
+}
 
 export type Surface = "indifferente" | "terra_rossa" | "cemento";
 export type TimePref = "nessuna" | "dopo" | "prima" | "tra";

@@ -3,6 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { adoptDeviceLang, getT } from "@/lib/i18n/server";
+import { welcomePath } from "@/lib/staff-requests";
 import { createClient } from "@/lib/supabase/server";
 import { isLinkType } from "./link-type";
 
@@ -34,5 +35,6 @@ export async function confirmLink(_: ConfirmState, formData: FormData): Promise<
   }
   if (data.user) await adoptDeviceLang(supabase, data.user.id);
   revalidatePath("/", "layout");
-  redirect(type === "recovery" ? "/nuova-password" : "/profilo?benvenuto=1");
+  if (type === "recovery") redirect("/nuova-password");
+  redirect(data.user ? await welcomePath(supabase, data.user.id) : "/profilo?benvenuto=1");
 }
