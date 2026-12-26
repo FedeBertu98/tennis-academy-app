@@ -256,19 +256,23 @@ export async function schedulePdf(
     rounded(page, x, y, w, th, [3, 0], C.goldSoft);
     centered(page, time, bold, size, cx, y - size * 1.07, textW, C.ink);
 
+    // nomi centrati nello spazio tra l'orario e l'allenatore
+    const ch = coachH(coaches.length, size);
+    const first = y - th - (h - th - ch - rows.length * lh) / 2 - size * 0.98;
     rows.forEach((r, i) => {
-      const ty = y - th - size * 1.12 - i * lh;
+      const ty = first - i * lh;
       const nw = r.note ? noteW(r.note, size) : 0;
       const name = fit(r.text, font, size, textW - (nw ? nw + 3 : 0));
-      if (name.text) page.drawText(name.text, { x: x + 4, y: ty, size: name.size, font, color: r.muted ? C.muted : C.ink });
-      if (!r.note) return;
-      const note = fit(r.note, bold, noteSize(size), textW - 6);
-      const nx = x + 4 + (name.text ? name.width + 3 : 0);
+      const note = r.note ? fit(r.note, bold, noteSize(size), textW - 6) : null;
+      const gap = name.text && note ? 3 : 0;
+      const nameX = cx - (name.width + gap + (note ? note.width + 6 : 0)) / 2;
+      if (name.text) page.drawText(name.text, { x: nameX, y: ty, size: name.size, font, color: r.muted ? C.muted : C.ink });
+      if (!note) return;
+      const nx = nameX + name.width + gap;
       rounded(page, nx, ty + size * 0.82, note.width + 6, size * 1.06, [2, 2], C.gold);
       page.drawText(note.text, { x: nx + 3, y: ty + size * 0.02, size: note.size, font: bold, color: C.ink });
     });
 
-    const ch = coachH(coaches.length, size);
     if (ch) {
       rounded(page, x, y - h + ch, w, ch, [0, 3], C.coach);
       coaches.forEach((c, i) => centered(page, c, bold, size, cx, y - h + ch - size * 1.05 - i * lh, textW, C.ink));
