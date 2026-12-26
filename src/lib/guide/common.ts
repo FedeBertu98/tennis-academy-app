@@ -46,17 +46,33 @@ export function notifications(when: Localized): Topic {
     title: { it: "Attivare le notifiche", en: "Turn on notifications" },
     body: {
       it: (l) => `
-1. Su iPhone, aggiungi prima l'app alla schermata Home e aprila da quell'icona.
+**iPhone**
+1. Aggiungi l'app alla schermata Home e aprila da quell'icona: da Safari non funziona.
 1. Nella pagina ${l("Profilo")} tocca ${l("Attiva notifiche")}.
-1. Dai il permesso quando il telefono te lo chiede.
+1. Quando l'iPhone chiede il permesso, tocca **Consenti**.
+
+**Android**
+1. Apri l'app con Chrome, oppure dalla sua icona se l'hai messa nella schermata Home.
+1. Nella pagina ${l("Profilo")} tocca ${l("Attiva notifiche")}.
+1. Quando il telefono chiede il permesso, tocca **Consenti**. Se il messaggio sparisce prima, tocca di nuovo ${l("Attiva notifiche")}.
+
+Quando sono attive, nel ${l("Profilo")} leggi 🔔 ${l("Notifiche attive su questo dispositivo")}.
 
 Se usi più dispositivi, attivale su ognuno.
 
 ${when.it}`,
       en: (l) => `
-1. On iPhone, first add the app to your Home Screen and open it from that icon.
+**iPhone**
+1. Add the app to your Home Screen and open it from that icon: it does not work in Safari.
 1. On the ${l("Profilo")} page, tap ${l("Attiva notifiche")}.
-1. Allow notifications when your phone asks.
+1. When your iPhone asks for permission, tap **Allow**.
+
+**Android**
+1. Open the app in Chrome, or from its icon if you added it to your Home screen.
+1. On the ${l("Profilo")} page, tap ${l("Attiva notifiche")}.
+1. When your phone asks for permission, tap **Allow**. If the message disappears first, tap ${l("Attiva notifiche")} again.
+
+When they are on, your ${l("Profilo")} shows 🔔 ${l("Notifiche attive su questo dispositivo")}.
 
 If you use more than one device, turn them on for each one.
 
@@ -116,11 +132,13 @@ export const noNotifications: Topic = {
   body: {
     it: (l) => `
 - **Su iPhone manca il pulsante** (${l("Attiva notifiche")}): apri l'app dall'icona nella schermata Home, non da Safari.
-- **L'app dice che sono bloccate:** riattivale nelle impostazioni del telefono o del browser, poi riapri l'app.
+- **Su Android l'app dice che sono bloccate:** apri l'app con Chrome, tocca i tre puntini, poi **Controlli sito**, **Autorizzazioni** e consenti le notifiche. Controlla anche che siano attive per Chrome nelle impostazioni del telefono.
+- **Su iPhone l'app dice che sono bloccate:** apri le Impostazioni dell'iPhone, tocca **Notifiche**, scegli l'app dell'academy e attivale.
 - **Hai cambiato telefono:** attivale di nuovo su quello nuovo.`,
     en: (l) => `
 - **On iPhone the button is missing** (${l("Attiva notifiche")}): open the app from its icon on the Home Screen, not in Safari.
-- **The app says they are blocked:** turn them back on in your phone or browser settings, then reopen the app.
+- **On Android the app says they are blocked:** open the app in Chrome, tap the three dots, then **Site controls**, **Permissions** and allow notifications. Also check that they are on for Chrome in your phone settings.
+- **On iPhone the app says they are blocked:** open iPhone Settings, tap **Notifications**, choose the academy's app and turn them on.
 - **You have a new phone:** turn them on again on the new one.`,
   },
 };
