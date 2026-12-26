@@ -1,4 +1,5 @@
 import { Suspense } from "react";
+import Link from "next/link";
 import { getSignedInProfile } from "@/lib/auth";
 import { ROLE_LABEL } from "@/lib/types";
 import { Loading, T } from "@/components/lang";
@@ -36,6 +37,15 @@ async function Content({ searchParams }: Pick<PageProps<"/profilo">, "searchPara
       <p className="text-sm text-stone-600">
         {profile.email} · <T k={ROLE_LABEL[profile.role]} />
       </p>
+      {profile.role !== "pending" && (
+        <section className="card flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <h2 className="font-semibold"><T k="Guida" /></h2>
+            <p className="text-sm text-stone-600"><T k="Come si usa l'app: istruzioni brevi, un argomento alla volta." /></p>
+          </div>
+          <Link href="/profilo/guida" className="btn-secondary"><T k="Apri la guida" /></Link>
+        </section>
+      )}
       <section className="card flex flex-wrap items-center justify-between gap-3">
         <div>
           <h2 className="font-semibold"><T k="Lingua" /></h2>

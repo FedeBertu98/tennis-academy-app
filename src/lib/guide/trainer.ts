@@ -1,0 +1,146 @@
+import { SECTION, absenceTooLate, forgotPassword, infoSection, installApp, noNotifications, notifications, staffAbsence, undoAbsence } from "./common";
+import type { GuideSection, Topic } from "./types";
+
+/** Registro della preparazione: vale per i preparatori e per gli admin. */
+export const fitnessTopics: Topic[] = [
+  {
+    id: "segnare-preparazione",
+    title: { it: "Segnare chi si è presentato", en: "Mark who attended" },
+    body: {
+      it: (l) => `
+La pagina ${l("Preparazione")} si apre su oggi. Puoi segnare anche i giorni passati, non quelli futuri.
+
+1. Controlla il giorno e scegli ${l("Mattina")} o ${l("Pomeriggio")}.
+1. Tocca il tipo di allenamento svolto. Puoi sceglierne più di uno.
+1. Spunta chi si è presentato. Trovi prima chi si è dato disponibile in quella fascia; gli altri sono in ${l("Altri atleti")} o si trovano con la ricerca.
+1. Se serve aggiungi una nota: vale per tutti gli atleti che stai segnando.
+1. Tocca **Segna presenti**.
+
+Se i gruppi hanno svolto lavori diversi, ripeti i passaggi per ogni gruppo.
+
+Questo registro lo vedono solo i preparatori e gli amministratori.`,
+      en: (l) => `
+The ${l("Preparazione")} page opens on today. You can also mark past days, but not future ones.
+
+1. Check the day and choose ${l("Mattina")} or ${l("Pomeriggio")}.
+1. Tap the type of training done. You can choose more than one.
+1. Tick who attended. Athletes who signed up for that session come first; the others are under ${l("Altri atleti")} or can be found with the search.
+1. If needed, add a note: it applies to all the athletes you are marking.
+1. Tap **Mark as present**.
+
+If groups did different work, repeat the steps for each group.
+
+Only fitness trainers and administrators can see this record.`,
+    },
+  },
+  {
+    id: "correggere-preparazione",
+    title: { it: "Correggere una presenza in preparazione", en: "Correct a fitness attendance" },
+    body: {
+      it: (l) => `
+Nell'elenco ${l("Presenti")}:
+
+- ${l("Modifica")} cambia tipo e nota;
+- ${l("Togli")} cancella la presenza.
+
+Ogni atleta ha una sola riga per fascia: se ha svolto un altro lavoro nella stessa mattina, aggiungi il tipo con ${l("Modifica")}. Da lì puoi anche scrivere una nota solo per quell'atleta.`,
+      en: (l) => `
+In the ${l("Presenti")} list:
+
+- ${l("Modifica")} changes the type and the note;
+- ${l("Togli")} deletes the attendance.
+
+Each athlete has one line per session: if they did other work the same morning, add the type with ${l("Modifica")}. You can also use it to write a note for that athlete only.`,
+    },
+  },
+  {
+    id: "tipi-allenamento",
+    title: { it: "Cambiare i tipi di allenamento", en: "Change the types of training" },
+    body: {
+      it: (l) => `
+In fondo alla pagina ${l("Preparazione")} apri ${l("Tipi di allenamento")} per aggiungerne o toglierne. L'elenco è lo stesso per tutti i preparatori. Togliere un tipo non cambia gli allenamenti già registrati.`,
+      en: (l) => `
+At the bottom of the ${l("Preparazione")} page, open ${l("Tipi di allenamento")} to add or remove types. All fitness trainers share the same list. Removing a type does not change training already recorded.`,
+    },
+  },
+  {
+    id: "riepilogo-mese",
+    title: { it: "Leggere il riepilogo del mese", en: "Read the monthly summary" },
+    body: {
+      it: (l) => `
+In ${l("Preparazione")} tocca ${l("Riepilogo del mese")}. Con le frecce cambi mese.
+
+- In alto vedi quanti atleti sono venuti e le presenze per tipo di allenamento.
+- Sotto trovi gli atleti, dal più presente. Tocca un nome per vedere i singoli allenamenti con le note.
+- In fondo, ${l("Mai presenti in questo mese")} elenca chi non è mai venuto.
+
+Mattina e pomeriggio dello stesso giorno contano come due presenze. Chi ha svolto più tipi nello stesso allenamento conta in ognuno.`,
+      en: (l) => `
+In ${l("Preparazione")}, tap ${l("Riepilogo del mese")}. Use the arrows to change month.
+
+- At the top you see how many athletes came and the attendance by type of training.
+- Below are the athletes, starting with the most present. Tap a name to see each session with its notes.
+- At the bottom, ${l("Mai presenti in questo mese")} lists those who never came.
+
+Morning and afternoon on the same day count as two attendances. Anyone who did several types in one session counts in each.`,
+    },
+  },
+];
+
+export const trainerGuide: GuideSection[] = [
+  {
+    title: SECTION.start,
+    topics: [
+      installApp,
+      notifications({
+        it: `Ricevi una notifica quando c'è una nuova comunicazione per te, se l'amministratore sceglie di avvisare. Non ne ricevi quando esce l'orario dei campi: guardalo nella pagina **Orario**.`,
+        en: `You get a notification when there is a new announcement for you, if the administrator chooses to notify you. You don't get one when the court schedule comes out: check the **Schedule** page.`,
+      }),
+    ],
+  },
+  { title: { it: "Preparazione", en: "Fitness" }, topics: fitnessTopics },
+  {
+    title: { it: "Orario e assenze", en: "Schedule and absences" },
+    topics: [
+      {
+        id: "orario-campi",
+        title: { it: "Vedere l'orario dei campi", en: "See the court schedule" },
+        body: {
+          it: (l) => `
+Nella pagina ${l("Orario")} trovi gli allenamenti di tennis pubblicati, per sapere quando gli atleti sono in campo. Con le frecce, o toccando una data, cambi giorno; con **📄 PDF** lo scarichi o lo condividi.
+
+L'orario può cambiare anche dopo la pubblicazione. Le assenze comunicate dagli atleti qui non le vedi.`,
+          en: (l) => `
+The ${l("Orario")} page shows the published tennis sessions, so you know when athletes are on court. Use the arrows, or tap a date, to change day; use **📄 PDF** to download or share it.
+
+The schedule can change even after it is published. Absences reported by athletes are not shown here.`,
+        },
+      },
+      staffAbsence(),
+      undoAbsence,
+    ],
+  },
+  infoSection,
+  {
+    title: SECTION.help,
+    topics: [
+      {
+        id: "atleta-non-trovato",
+        title: { it: "Non trovo un atleta da segnare", en: "I can't find an athlete to mark" },
+        body: {
+          it: (l) => `
+- Cercalo per nome o apri ${l("Altri atleti")}: tra i primi c'è solo chi si è dato disponibile in quella fascia.
+- Se è già segnato in quella fascia, lo trovi in ${l("Presenti")}.
+- Se non c'è da nessuna parte, non ha un account attivo da atleta: avvisa un amministratore.`,
+          en: (l) => `
+- Search by name or open ${l("Altri atleti")}: only athletes who signed up for that session are listed first.
+- If they are already marked for that session, you will find them under ${l("Presenti")}.
+- If they are nowhere to be found, they have no active athlete account: tell an administrator.`,
+        },
+      },
+      absenceTooLate,
+      noNotifications,
+      forgotPassword,
+    ],
+  },
+];
