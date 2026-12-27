@@ -110,7 +110,7 @@ export type FitnessRecord = {
 export type SessionKind = "training" | "blocked";
 
 /** Chi viene per un solo allenamento, senza account. */
-export type Guest = { id: number; name: string; level: string | null };
+export type Guest = { id: number; name: string; level: string | null; note?: string | null };
 
 export type PublishedSession = {
   id: number;

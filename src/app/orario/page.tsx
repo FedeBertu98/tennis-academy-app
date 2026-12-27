@@ -158,6 +158,7 @@ async function Content({ searchParams }: Pick<PageProps<"/orario">, "searchParam
                                 {g.name}
                                 <GuestTag />
                                 {g.level && <span className="ml-1 text-xs text-stone-500">{g.level}</span>}
+                                {g.note && <span className="ml-1 rounded bg-amber-100 px-1 text-xs">{g.note}</span>}
                               </span>
                             ))}
                           </div>
@@ -271,6 +272,7 @@ function SessionBox({
           <li key={`g${g.id}`}>
             {g.name}
             <GuestTag />
+            {g.note && <span className="ml-1 text-xs text-stone-500">{g.note}</span>}
           </li>
         ))}
       </ul>

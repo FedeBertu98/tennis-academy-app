@@ -1,25 +1,44 @@
 -- =====================================================================
 -- Ospiti: chi viene per un solo allenamento, senza account
--- L'admin ne scrive il nome (e il livello) dentro una sessione. Contano nel
--- massimo di atleti del campo. Nell'orario pubblicato stanno in "guests",
--- separati da "athletes": così statistiche e notifiche non li vedono.
+-- L'admin li aggiunge tra i disponibili di un giorno (mattina o pomeriggio) e
+-- poi li inserisce nelle sessioni come gli atleti. Contano nel massimo di
+-- atleti del campo. Nell'orario pubblicato stanno in "guests", separati da
+-- "athletes": così statistiche e notifiche non li vedono.
 -- Si può eseguire anche più di una volta, prima della messa online.
 -- =====================================================================
-create table if not exists public.session_guests (
+create table if not exists public.guests (
   id          bigint generated always as identity primary key,
-  session_id  bigint not null references public.sessions (id) on delete cascade,
+  day         date not null,
+  slot        text not null check (slot in ('mattina', 'pomeriggio')),
   name        text not null check (name = trim(name) and char_length(name) between 1 and 60),
-  level       text check (level = trim(level) and char_length(level) between 1 and 30)
+  level       text check (level = trim(level) and char_length(level) between 1 and 30),
+  created_at  timestamptz not null default now()
 );
-create index if not exists session_guests_session_idx on public.session_guests (session_id);
+create index if not exists guests_day_idx on public.guests (day);
 
--- Come per gli atleti in bozza: li vede e modifica solo l'admin
+create table if not exists public.session_guests (
+  session_id  bigint not null references public.sessions (id) on delete cascade,
+  guest_id    bigint not null references public.guests (id) on delete cascade,
+  note        text,
+  primary key (session_id, guest_id)
+);
+create index if not exists session_guests_guest_idx on public.session_guests (guest_id);
+
+-- I disponibili li leggono admin e allenatori; le bozze dell'orario solo l'admin
+alter table public.guests enable row level security;
 alter table public.session_guests enable row level security;
+drop policy if exists "ospiti: lettura staff" on public.guests;
+create policy "ospiti: lettura staff" on public.guests
+  for select to authenticated using (public.my_role()::text in ('admin', 'coach'));
+drop policy if exists "ospiti: gestione admin" on public.guests;
+create policy "ospiti: gestione admin" on public.guests
+  for all to authenticated using (public.is_admin()) with check (public.is_admin());
 drop policy if exists "sessioni ospiti: admin" on public.session_guests;
 create policy "sessioni ospiti: admin" on public.session_guests
   for all to authenticated using (public.is_admin()) with check (public.is_admin());
-revoke all on public.session_guests from public, anon, authenticated;
-grant select, insert, delete on public.session_guests to authenticated;
+revoke all on public.guests, public.session_guests from public, anon, authenticated;
+grant select, insert, delete on public.guests to authenticated;
+grant select, insert, delete, update (note) on public.session_guests to authenticated;
 
 -- Come nella migration 27, più gli ospiti nel conteggio e nell'orario pubblicato
 create or replace function public.publish_day(d date)
@@ -69,8 +88,10 @@ begin
         from public.session_athletes sa join public.profiles p on p.id = sa.athlete_id
         where sa.session_id = s.id), '[]'::jsonb),
       'guests', coalesce((
-        select jsonb_agg(jsonb_build_object('id', g.id, 'name', g.name, 'level', g.level) order by g.name, g.id)
-        from public.session_guests g where g.session_id = s.id), '[]'::jsonb),
+        select jsonb_agg(jsonb_build_object('id', g.id, 'name', g.name, 'level', g.level, 'note', sg.note)
+                         order by g.name, g.id)
+        from public.session_guests sg join public.guests g on g.id = sg.guest_id
+        where sg.session_id = s.id), '[]'::jsonb),
       'coaches', coalesce((
         select jsonb_agg(jsonb_build_object('id', p.id, 'name', p.last_name || ' ' || p.first_name)
                          order by p.last_name, p.first_name)
@@ -91,5 +112,5 @@ begin
 end;
 $$;
 
--- Fa vedere subito all'app la nuova tabella
+-- Fa vedere subito all'app le nuove tabelle
 notify pgrst, 'reload schema';

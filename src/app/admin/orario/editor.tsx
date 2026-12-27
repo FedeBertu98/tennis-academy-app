@@ -12,8 +12,8 @@ import { SLOTS, slotOf, timePrefText, type Court, type Slot } from "@/lib/types"
 import { limitsText } from "@/lib/court-limits";
 import { slotsText, type SlotSet } from "@/lib/slot-sets";
 import { surfaceColor, surfaceName, type SurfaceInfo } from "@/lib/surfaces";
+import { GuestForm } from "../guest-form";
 import {
-  addGuest,
   assignAthlete,
   assignCoach,
   copyStructure,
@@ -24,7 +24,6 @@ import {
   deleteSession,
   moveSession,
   publishDay,
-  removeGuest,
   setAthleteNote,
   swapSessions,
   unpublishDay,
@@ -342,7 +341,8 @@ export function Editor({
           {/* Atleti disponibili */}
           {!readOnly && (
             <Pool
-            surfaces={surfaces}
+              day={day}
+              surfaces={surfaces}
               athletes={athletes}
               assigned={assigned}
               selected={selected}
@@ -368,7 +368,7 @@ export function Editor({
                   </span>
                 </button>
               ))}
-              {sessions.some((s) => s.kind === "training" && s.athletes.length + s.guests.length === 0) && (
+              {sessions.some((s) => s.kind === "training" && s.athletes.length === 0) && (
                 <button
                   className="btn-secondary py-1"
                   disabled={pending}
@@ -433,6 +433,7 @@ export function Editor({
                         key={s.id}
                         session={s}
                         names={names}
+                        athletes={athleteMap}
                         coaches={coaches}
                         absentCoaches={absentCoaches}
                         busyCoaches={
@@ -488,12 +489,14 @@ export function Editor({
 }
 
 function Pool({
+  day,
   surfaces,
   athletes,
   assigned,
   selected,
   onSelect,
 }: {
+  day: string;
   surfaces: SurfaceInfo[];
   athletes: PoolAthlete[];
   assigned: Map<string, Record<Slot, number>>;
@@ -557,6 +560,7 @@ function Pool({
                         <span className="max-w-full truncate">
                           {n > 0 ? "✓ " : ""}{a.name}
                           {a.stage && <StageTag />}
+                          {a.guest && <GuestTag />}
                           {a.late?.includes(slot) && (
                             <span className="ml-1 rounded bg-red-50 px-1 text-xs text-red-800">{t("in ritardo")}</span>
                           )}
@@ -576,6 +580,7 @@ function Pool({
                 );
               })}
             </ul>
+            <GuestForm key={slot} day={day} slot={slot} />
           </div>
         );
       })}
@@ -653,6 +658,7 @@ function CoachesPanel({ coaches, absences, sessions }: { coaches: Person[]; abse
 function SessionCard({
   session: s,
   names,
+  athletes,
   coaches,
   absentCoaches,
   busyCoaches,
@@ -670,6 +676,7 @@ function SessionCard({
   readOnly?: boolean;
   session: DraftSession;
   names: Map<string, string>;
+  athletes: Map<string, PoolAthlete>;
   coaches: Person[];
   /** `${idAllenatore}|${fascia}` */
   absentCoaches: Set<string>;
@@ -684,7 +691,7 @@ function SessionCard({
   warnings: Record<string, string[]>;
   problems?: { blocking: string[]; warnings: string[] };
   pending: boolean;
-  run: (fn: () => Promise<Result>, ok?: string, onSuccess?: () => void) => void;
+  run: (fn: () => Promise<Result>, ok?: string) => void;
 }) {
   const t = useT();
   const [editing, setEditing] = useState(false);
@@ -774,7 +781,7 @@ function SessionCard({
       )}
       {moving && !isMoving && s.kind === "training" && (
         <button className={MOVE_BUTTON} disabled={pending} onClick={onSwap}>
-          {s.athletes.length + s.guests.length + s.coaches.length > 0 ? `⇄ ${t("Scambia con questa")}` : t("Sposta qui")}
+          {s.athletes.length + s.coaches.length > 0 ? `⇄ ${t("Scambia con questa")}` : t("Sposta qui")}
         </button>
       )}
 
@@ -817,7 +824,7 @@ function SessionCard({
 
       {/* Atleti */}
       <div>
-        <div className="text-xs font-medium text-stone-500">{t("Atleti")} ({s.athletes.length + s.guests.length})</div>
+        <div className="text-xs font-medium text-stone-500">{t("Atleti")} ({s.athletes.length})</div>
         <ul className="space-y-0.5">
           {s.athletes.map((a) => {
             const w = warnings[`${s.id}|${a}`];
@@ -826,6 +833,7 @@ function SessionCard({
                 <div className="flex items-center justify-between gap-1">
                   <span>
                     {names.get(a) ?? "?"}
+                    {athletes.get(a)?.guest && <GuestTag />}
                     {s.notes[a] && <span className="ml-1 rounded bg-stone-100 px-1 text-xs">{s.notes[a]}</span>}
                     {w && <span title={w.join("\n")}> ⚠</span>}
                   </span>
@@ -867,25 +875,6 @@ function SessionCard({
               </li>
             );
           })}
-          {s.guests.map((g) => (
-            <li key={`g${g.id}`} className="flex items-center justify-between gap-1">
-              <span>
-                {g.name}
-                <GuestTag />
-                {g.level && <span className="ml-1 text-xs text-stone-500">{g.level}</span>}
-              </span>
-              {!readOnly && (
-                <button
-                  className="text-stone-400 hover:text-red-700"
-                  aria-label={t("Togli ospite")}
-                  disabled={pending}
-                  onClick={() => run(() => removeGuest(s.id, g.id))}
-                >
-                  ×
-                </button>
-              )}
-            </li>
-          ))}
         </ul>
         {!readOnly && selected && !s.athletes.includes(selected.id) && (
           <button
@@ -896,70 +885,10 @@ function SessionCard({
             ＋ {t("Aggiungi")} {selected.name}
           </button>
         )}
-        {!readOnly && !moving && (
-          <GuestForm pending={pending} onAdd={(name, level, onDone) => run(() => addGuest(s.id, name, level), undefined, onDone)} />
-        )}
       </div>
       </>
       )}
     </div>
-  );
-}
-
-/** Aggiunge chi viene per un solo allenamento e non ha un account. */
-function GuestForm({
-  pending,
-  onAdd,
-}: {
-  pending: boolean;
-  onAdd: (name: string, level: string, onDone: () => void) => void;
-}) {
-  const t = useT();
-  const [open, setOpen] = useState(false);
-  const [name, setName] = useState("");
-  const [level, setLevel] = useState("");
-  const close = () => {
-    setOpen(false);
-    setName("");
-    setLevel("");
-  };
-  if (!open)
-    return (
-      <button className="mt-1 text-xs text-stone-600 underline" onClick={() => setOpen(true)}>
-        ＋ {t("Ospite")}
-      </button>
-    );
-  return (
-    <form
-      className="mt-1 space-y-1 rounded-lg bg-stone-50 p-2"
-      onSubmit={(e) => {
-        e.preventDefault();
-        onAdd(name, level, close);
-      }}
-    >
-      <input
-        autoFocus
-        required
-        className="input py-1 text-xs"
-        maxLength={60}
-        placeholder={t("Nome dell'ospite")}
-        aria-label={t("Nome dell'ospite")}
-        value={name}
-        onChange={(e) => setName(e.target.value)}
-      />
-      <input
-        className="input py-1 text-xs"
-        maxLength={30}
-        placeholder={t("Livello (facoltativo)")}
-        aria-label={t("Livello (facoltativo)")}
-        value={level}
-        onChange={(e) => setLevel(e.target.value)}
-      />
-      <div className="flex gap-2">
-        <button className="btn py-1 text-xs" disabled={pending || !name.trim()}>{t("Aggiungi")}</button>
-        <button type="button" className="btn-secondary py-1 text-xs" onClick={close}>{t("Annulla")}</button>
-      </div>
-    </form>
   );
 }
 

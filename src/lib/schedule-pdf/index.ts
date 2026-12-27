@@ -113,7 +113,7 @@ export async function schedulePdf(
     if (s.kind === "blocked") return { rows: [{ text: t("Occupato") }, ...(s.label ? [{ text: s.label }] : [])], coaches: [] };
     const rows: Row[] = s.label ? [{ text: s.label, muted: true }] : [];
     const fits = (text: string, f: PDFFont, width = textW) => f.widthOfTextAtSize(safe(text), size) <= width;
-    const guests = (s.guests ?? []).map((g) => ({ full: g.name, short: g.name, note: t("ospite") }));
+    const guests = (s.guests ?? []).map((g) => ({ full: g.name, short: g.name, note: [t("ospite"), g.note].filter(Boolean).join(" · ") }));
     for (const a of [...s.athletes.map((a) => ({ ...labelOf(a), note: a.note })), ...guests]) {
       const { full, short } = a;
       const name = fits(full, font) ? full : short;
