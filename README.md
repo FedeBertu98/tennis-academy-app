@@ -198,6 +198,13 @@ l'amministratore vede la lista dei disponibili e (dal passo 2) compone e pubblic
 - Serve la migration 16, da eseguire dopo aver messo online la versione dell'app che la usa. Non rieseguire poi
   `schema.sql` o `fix-01-permessi.sql`: riaprirebbero la lettura dei contatti.
 
+## Sicurezza del database
+
+- Chi non ha fatto l'accesso non può leggere tabelle né chiamare funzioni (migration 25). Una funzione nuova in `public` è
+  eseguibile da tutti finché non si toglie il permesso: `revoke execute on function … from public, anon;`.
+- Il Security Advisor di Supabase continua a segnalare le funzioni `SECURITY DEFINER` eseguibili da chi ha fatto l'accesso:
+  è voluto, le usano l'app e le regole RLS.
+
 ## Aggiornare il database
 
 Su un'installazione esistente esegui nel SQL Editor, in ordine, i file in `supabase/migrations/`
