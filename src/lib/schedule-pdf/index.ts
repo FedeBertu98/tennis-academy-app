@@ -18,6 +18,9 @@ const C = {
   coach: hex("#efefef"),
   blocked: hex("#f3c6ef"),
   blockedText: hex("#7a1f72"),
+  cancelled: hex("#b42318"),
+  cancelledSoft: hex("#fbe4e2"),
+  cancelledFill: hex("#f6f6f6"),
   white: rgb(1, 1, 1),
 };
 
@@ -48,7 +51,7 @@ const fmt = (m: number) => `${String(Math.floor(m / 60)).padStart(2, "0")}:${Str
 const endOf = (s: PublishedSession) => (s.end ? toMin(s.end) : toMin(s.start) + 60);
 
 type Block = { slot: Slot; title: string; list: PublishedSession[]; from: number; slots: number };
-type Row = { text: string; note?: string; muted?: boolean };
+type Row = { text: string; note?: string; muted?: boolean; /** scritta "Annullato" */ alert?: boolean };
 type Card = { rows: Row[]; coaches: string[] };
 /** heights: altezza di ogni mezz'ora di ogni parte della giornata */
 type Layout = { size: number; heights: number[][]; total: number };
@@ -111,7 +114,8 @@ export async function schedulePdf(
   /** Righe di un allenamento; una nota che non sta accanto al nome va a capo. */
   const cardOf = (s: PublishedSession, size: number): Card => {
     if (s.kind === "blocked") return { rows: [{ text: t("Occupato") }, ...(s.label ? [{ text: s.label }] : [])], coaches: [] };
-    const rows: Row[] = s.label ? [{ text: s.label, muted: true }] : [];
+    const rows: Row[] = s.cancelled ? [{ text: "", note: t("Annullato").toUpperCase(), alert: true }] : [];
+    if (s.label) rows.push({ text: s.label, muted: true });
     const fits = (text: string, f: PDFFont, width = textW) => f.widthOfTextAtSize(safe(text), size) <= width;
     const guests = (s.guests ?? []).map((g) => ({ full: g.name, short: g.name, note: [t("ospite"), g.note].filter(Boolean).join(" · ") }));
     for (const a of [...s.athletes.map((a) => ({ ...labelOf(a), note: a.note })), ...guests]) {
@@ -287,9 +291,10 @@ export async function schedulePdf(
       return;
     }
 
-    rounded(page, x, y, w, h, [3, 3], C.white);
-    rounded(page, x, y, w, th, [3, 0], C.goldSoft);
-    centered(page, time, bold, size, cx, y - size * 1.03, textW, C.ink);
+    const ink = s.cancelled ? C.muted : C.ink;
+    rounded(page, x, y, w, h, [3, 3], s.cancelled ? C.cancelledFill : C.white);
+    rounded(page, x, y, w, th, [3, 0], s.cancelled ? C.cancelledSoft : C.goldSoft);
+    centered(page, time, bold, size, cx, y - size * 1.03, textW, ink);
 
     // nomi centrati nello spazio tra l'orario e l'allenatore
     const ch = coachH(coaches.length, size);
@@ -301,16 +306,16 @@ export async function schedulePdf(
       const note = r.note ? fit(r.note, bold, noteSize(size), textW - 6) : null;
       const gap = name.text && note ? 3 : 0;
       const nameX = cx - (name.width + gap + (note ? note.width + 6 : 0)) / 2;
-      if (name.text) page.drawText(name.text, { x: nameX, y: ty, size: name.size, font, color: r.muted ? C.muted : C.ink });
+      if (name.text) page.drawText(name.text, { x: nameX, y: ty, size: name.size, font, color: r.muted ? C.muted : ink });
       if (!note) return;
       const nx = nameX + name.width + gap;
-      rounded(page, nx, ty + size * 0.82, note.width + 6, size * 1.06, [2, 2], C.gold);
-      page.drawText(note.text, { x: nx + 3, y: ty + size * 0.02, size: note.size, font: bold, color: C.ink });
+      rounded(page, nx, ty + size * 0.82, note.width + 6, size * 1.06, [2, 2], r.alert ? C.cancelled : C.gold);
+      page.drawText(note.text, { x: nx + 3, y: ty + size * 0.02, size: note.size, font: bold, color: r.alert ? C.white : C.ink });
     });
 
     if (ch) {
       rounded(page, x, y - h + ch, w, ch, [0, 3], C.coach);
-      coaches.forEach((c, i) => centered(page, c, bold, size, cx, y - h + ch - size * 1.02 - i * lh, textW, C.ink));
+      coaches.forEach((c, i) => centered(page, c, bold, size, cx, y - h + ch - size * 1.02 - i * lh, textW, ink));
     }
     rounded(page, x, y, w, h, [3, 3], undefined, C.border);
   }

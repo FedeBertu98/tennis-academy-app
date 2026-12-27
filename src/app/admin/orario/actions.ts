@@ -6,9 +6,12 @@ import { translateKnown } from "@/lib/i18n";
 import { getT } from "@/lib/i18n/server";
 import { guestId } from "@/lib/guests";
 import { formatDay, isISODate } from "@/lib/dates";
+import { notifyEach, notifyUsers } from "@/lib/notify-users";
 import { notifyPublished } from "@/lib/push";
+import { CANCEL_MESSAGE_MAX, rainNotice, rainSummary, sessionsByPerson } from "@/lib/rain";
 import { readSlotSets, type TimeSlot } from "@/lib/slot-sets";
 import { isPastDay } from "@/lib/training-days";
+import type { PublishedSession } from "@/lib/types";
 
 type Result = { ok: true; info?: string } | { error: string };
 const TIME = /^\d{2}:\d{2}$/;
@@ -314,4 +317,52 @@ export async function deletePastSchedule(day: string): Promise<Result> {
     return { error: t("Eliminazione non riuscita") };
   }
   return done();
+}
+
+/** Annulla per pioggia allenamenti già pubblicati: restano in orario come annullati e chi c'è viene avvisato. */
+export async function cancelSessions(day: string, ids: number[], message: string): Promise<Result> {
+  return setCancelled(day, ids, true, String(message ?? "").trim().slice(0, CANCEL_MESSAGE_MAX) || null);
+}
+
+export async function restoreSessions(day: string, ids: number[]): Promise<Result> {
+  return setCancelled(day, ids, false, null);
+}
+
+async function setCancelled(day: string, ids: number[], cancelled: boolean, message: string | null): Promise<Result> {
+  const t = await getT();
+  if (!isISODate(day) || !Array.isArray(ids) || !ids.length || !ids.every(Number.isInteger)) return { error: t("Dati non validi") };
+  const supabase = await createClient();
+  // Permessi e controlli sono nel database, che restituisce solo ciò che è cambiato davvero
+  const { data, error } = await supabase.rpc("set_sessions_cancelled", {
+    d: day,
+    p_ids: ids,
+    p_cancelled: cancelled,
+    p_message: message,
+  });
+  if (error) return { error: translateKnown(t, error.message) };
+  revalidatePath("/orario");
+  revalidatePath("/admin/orario");
+  const changed = (data ?? []) as PublishedSession[];
+  if (!changed.length)
+    return cancelled ? { error: t("Questi allenamenti non sono più in orario: ricarica la pagina") } : { ok: true, info: t("Ripristinato ✓") };
+
+  const people = sessionsByPerson(changed);
+  const { data: trainers } = await supabase.from("profiles").select("id").eq("role", "trainer").eq("active", true);
+  const [reached] = await Promise.all([
+    notifyEach([...people.keys()], (id) => (t, lang) => rainNotice(day, people.get(id)!.sessions, cancelled, message, t, lang)),
+    notifyUsers((trainers ?? []).map((p) => p.id as string), (t, lang) => rainSummary(day, changed.length, cancelled, t, lang)),
+  ]);
+  // chi non ha notifiche attive e gli ospiti vanno avvisati a voce
+  const missing = [
+    ...[...people].filter(([id]) => !reached.has(id)).map(([, p]) => p.name),
+    ...changed.flatMap((s) => (s.guests ?? []).map((g) => g.name)),
+  ];
+  const names = [...new Set(missing)].sort((a, b) => a.localeCompare(b, "it")).join(", ");
+  return {
+    ok: true,
+    info: [
+      t(cancelled ? "Allenamenti annullati: {n} ✓" : "Allenamenti ripristinati: {n} ✓", { n: changed.length }),
+      names ? t("La notifica non è arrivata a: {names}. Avvisali tu.", { names }) : t("Notifica inviata a tutti."),
+    ].join(" "),
+  };
 }

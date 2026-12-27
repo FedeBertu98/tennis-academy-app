@@ -123,5 +123,8 @@ export type PublishedSession = {
   /** assente negli orari pubblicati prima della migration 28 */
   guests?: Guest[];
   coaches: { id: string; name: string }[];
+  /** annullata per pioggia: resta visibile ma non si gioca (assente prima della migration 31) */
+  cancelled?: boolean;
+  cancel_message?: string | null;
 };
 export type PublishedSnapshot = { sessions: PublishedSession[] };

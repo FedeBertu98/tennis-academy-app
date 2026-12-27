@@ -34,9 +34,9 @@ export function changeText(r: Preferences & Pick<ChangeRequest, "slot" | "new_sl
   return (r.new_slot !== r.slot ? `${t("passare a: {slot}", { slot: t(r.new_slot) })} · ` : "") + preferencesText(r, surfaces, t);
 }
 
-/** Allenamenti dell'orario pubblicato in cui c'è l'atleta, in quella fascia. */
+/** Allenamenti dell'orario pubblicato in cui c'è l'atleta, in quella fascia, tranne quelli annullati. */
 export function scheduledSessions(snapshot: PublishedSnapshot | null | undefined, athleteId: string, slot: Slot) {
   return (snapshot?.sessions ?? []).filter(
-    (s) => s.kind !== "blocked" && slotOf(s.start) === slot && s.athletes.some((a) => a.id === athleteId),
+    (s) => s.kind !== "blocked" && !s.cancelled && slotOf(s.start) === slot && s.athletes.some((a) => a.id === athleteId),
   );
 }

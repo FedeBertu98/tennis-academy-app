@@ -69,9 +69,9 @@ export function periodText(p: Pick<AbsencePeriod, "from" | "to" | "slots">, t: T
   return `${when}, ${p.slots.length === SLOTS.length ? t("tutto il giorno") : t(p.slots[0])}`;
 }
 
-/** Allenamenti dell'orario pubblicato assegnati all'allenatore in quella fascia. */
+/** Allenamenti dell'orario pubblicato assegnati all'allenatore in quella fascia, tranne quelli annullati. */
 export function coachSessions(snapshot: PublishedSnapshot | null | undefined, coachId: string, slot: Slot) {
   return (snapshot?.sessions ?? []).filter(
-    (s) => s.kind !== "blocked" && slotOf(s.start) === slot && s.coaches.some((c) => c.id === coachId),
+    (s) => s.kind !== "blocked" && !s.cancelled && slotOf(s.start) === slot && s.coaches.some((c) => c.id === coachId),
   );
 }
