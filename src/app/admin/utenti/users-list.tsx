@@ -16,6 +16,8 @@ export type UserRow = {
   phone: string | null;
   ranking: string;
   sex: Sex | null;
+  /** ha qualche funzione da admin */
+  permissions: boolean;
   inactive: boolean;
   stage: Stage | null;
   /** notifiche attive; null se non si può sapere */
@@ -124,6 +126,7 @@ export function UsersList({ users }: { users: UserRow[] }) {
                       {searching && `${t("Stage")} `}{short(u.stage.from)} – {short(u.stage.to)}
                     </span>
                   )}
+                  {u.permissions && <span className="rounded bg-gold-100 px-1.5 py-0.5 text-brand-900">{t("con permessi")}</span>}
                   {u.inactive && <span className="rounded bg-stone-200 px-1.5 py-0.5 font-semibold">{t("disattivato")}</span>}
                   {u.role === "athlete" && !u.sex && <span className="text-amber-700">{t("profilo incompleto")}</span>}
                   {u.sex && <span className="rounded bg-stone-100 px-1.5 py-0.5">{u.sex}</span>}

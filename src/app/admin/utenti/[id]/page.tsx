@@ -13,6 +13,7 @@ import { fullProfiles } from "@/lib/full-profiles";
 import { inactiveIds } from "@/lib/inactive";
 import { loadStages } from "@/lib/stage";
 import { SetEmailForm, SetPasswordForm } from "../admin-forms";
+import { PermissionsForm } from "../permissions-form";
 import { StageCard } from "../stage-forms";
 import { ConfirmButton } from "@/components/confirm-button";
 
@@ -33,7 +34,7 @@ async function Content({ params }: Pick<PageProps<"/admin/utenti/[id]">, "params
   const { id } = await params;
   const supabase = await createClient();
   const { data: u } = await fullProfiles(supabase, (profiles) =>
-    profiles.select("id, role, first_name, last_name, email, phone, birth_date, ranking_fitp, ranking_int, utr, sex").eq("id", id).maybeSingle<Profile>(),
+    profiles.select("id, role, first_name, last_name, email, phone, birth_date, ranking_fitp, ranking_int, utr, sex, permissions").eq("id", id).maybeSingle<Profile>(),
   );
   if (!u) notFound();
   // chi aspetta l'approvazione trova già proposto il ruolo che ha chiesto
@@ -85,6 +86,8 @@ async function Content({ params }: Pick<PageProps<"/admin/utenti/[id]">, "params
           )}
         </form>
       )}
+
+      {(u.role === "coach" || u.role === "trainer") && <PermissionsForm id={u.id} permissions={u.permissions} />}
 
       <ProfileForm profile={u} action={adminUpdateProfile} forAdmin />
       <SetEmailForm id={u.id} email={u.email} />

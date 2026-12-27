@@ -7,9 +7,10 @@ import { formatDay, isISODate } from "@/lib/dates";
 import { translateKnown } from "@/lib/i18n";
 import { getT } from "@/lib/i18n/server";
 import { REASON_MAX } from "@/lib/late-changes";
-import { notifyAdmins } from "@/lib/notify-users";
+import { can } from "@/lib/permissions";
+import { notifyManagers } from "@/lib/notify-users";
 import { createClient } from "@/lib/supabase/server";
-import { SLOTS, type PublishedSnapshot, type Slot } from "@/lib/types";
+import { SLOTS, type Profile, type PublishedSnapshot, type Slot } from "@/lib/types";
 
 /** Un allenamento già pubblicato in cui l'allenatore va sostituito. */
 export type ToReplace = { day: string; court: string; start: string };
@@ -19,6 +20,15 @@ function refresh() {
   revalidatePath("/assenze");
   revalidatePath("/orario");
   revalidatePath("/admin/orario");
+}
+
+type Person = Pick<Profile, "id" | "role" | "first_name" | "last_name">;
+
+/** Di chi è l'assenza: chi la segna, oppure un'altra persona dello staff. */
+async function absentPerson(supabase: Supa, me: Person, id: string): Promise<Person> {
+  if (id === me.id) return me;
+  const { data } = await supabase.from("profiles").select("id, role, first_name, last_name").eq("id", id).maybeSingle<Person>();
+  return data ?? me;
 }
 
 async function publishedSessions(supabase: Supa, coachId: string, rows: Pick<CoachAbsence, "day" | "slot">[]): Promise<ToReplace[]> {
@@ -38,7 +48,7 @@ async function publishedSessions(supabase: Supa, coachId: string, rows: Pick<Coa
   );
 }
 
-/** Segna l'assenza di un allenatore o di un preparatore: la propria, oppure quella di chiunque se lo fa un admin. */
+/** Segna l'assenza di un allenatore o di un preparatore: la propria, oppure quella di chiunque per chi gestisce le assenze. */
 export async function addCoachAbsence(input: {
   coachId: string;
   from: string;
@@ -57,7 +67,7 @@ export async function addCoachAbsence(input: {
   // per un torneo il nome è facoltativo
   const reason = String(input.reason ?? "").trim().slice(0, REASON_MAX) || (tournament ? "Torneo" : "");
   if (!reason) return { error: t("Scrivi il motivo.") };
-  const coachId = me.role === "admin" ? input.coachId : me.id;
+  const coachId = can(me, "absences") ? input.coachId : me.id;
 
   const supabase = await createClient();
   // Permessi e termini li controlla il database
@@ -73,13 +83,14 @@ export async function addCoachAbsence(input: {
   const rows = (data ?? []) as Pick<CoachAbsence, "day" | "slot">[];
   const toReplace = await publishedSessions(supabase, coachId, rows);
 
-  // l'admin che la segna lo sa già
+  // se la segna un admin, gli altri non vengono avvisati
   if (me.role !== "admin") {
+    const person = await absentPerson(supabase, me, coachId);
     const periods = groupAbsences(rows.map((r) => ({ ...r, coach_id: coachId, reason, tournament })));
-    await notifyAdmins((t, lang) => ({
-      title: `🚫 ${t(toReplace.length ? "Allenatore da sostituire" : me.role === "trainer" ? "Assenza di un preparatore fisico" : "Assenza di un allenatore")}`,
+    await notifyManagers("absences", me.id, (manager) => (t, lang) => ({
+      title: `🚫 ${t(toReplace.length ? "Allenatore da sostituire" : person.role === "trainer" ? "Assenza di un preparatore fisico" : "Assenza di un allenatore")}`,
       body:
-        `${me.first_name} ${me.last_name}: ${periods.map((p) => periodText(p, t, lang)).join("; ")}. ${t("Motivo")}: “${reason}”.` +
+        `${person.first_name} ${person.last_name}: ${periods.map((p) => periodText(p, t, lang)).join("; ")}. ${t("Motivo")}: “${reason}”.` +
         (toReplace.length
           ? ` ${t("È nell'orario pubblicato: {where}.", {
               where:
@@ -89,7 +100,7 @@ export async function addCoachAbsence(input: {
                   .join(", ") + (toReplace.length > 4 ? "…" : ""),
             })}`
           : ""),
-      url: toReplace.length ? `/admin/orario?giorno=${toReplace[0].day}` : "/assenze",
+      url: toReplace.length && can(manager, "schedule") ? `/admin/orario?giorno=${toReplace[0].day}` : "/assenze",
     }));
   }
   refresh();
@@ -102,7 +113,7 @@ export async function removeCoachAbsence(p: AbsencePeriod): Promise<{ ok: true }
   const me = await requireRole("coach", "trainer", "admin");
   const slots = SLOTS.filter((s) => p.slots?.includes(s));
   if (!isISODate(p.from) || !isISODate(p.to) || !slots.length) return { error: t("Dati non validi") };
-  const coachId = me.role === "admin" ? p.coach_id : me.id;
+  const coachId = can(me, "absences") ? p.coach_id : me.id;
   const supabase = await createClient();
   const { error, count } = await supabase
     .from("coach_absences")
@@ -113,12 +124,14 @@ export async function removeCoachAbsence(p: AbsencePeriod): Promise<{ ok: true }
     .gte("day", p.from)
     .lte("day", p.to);
   if (error) return { error: t("Operazione non riuscita, riprova") };
-  if (count && me.role !== "admin")
-    await notifyAdmins((t, lang) => ({
-      title: `✅ ${t(me.role === "trainer" ? "Preparatore fisico di nuovo disponibile" : "Allenatore di nuovo disponibile")}`,
-      body: `${me.first_name} ${me.last_name}: ${periodText({ ...p, slots }, t, lang)}.`,
+  if (count && me.role !== "admin") {
+    const person = await absentPerson(supabase, me, coachId);
+    await notifyManagers("absences", me.id, () => (t, lang) => ({
+      title: `✅ ${t(person.role === "trainer" ? "Preparatore fisico di nuovo disponibile" : "Allenatore di nuovo disponibile")}`,
+      body: `${person.first_name} ${person.last_name}: ${periodText({ ...p, slots }, t, lang)}.`,
       url: "/assenze",
     }));
+  }
   refresh();
   return { ok: true };
 }

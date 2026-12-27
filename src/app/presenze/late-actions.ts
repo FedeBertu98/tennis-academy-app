@@ -6,7 +6,7 @@ import { getT } from "@/lib/i18n/server";
 import { createClient } from "@/lib/supabase/server";
 import { formatDay, isISODate } from "@/lib/dates";
 import { LATE_MESSAGE_MAX } from "@/lib/late-requests";
-import { notifyAdmins } from "@/lib/notify-users";
+import { notifyManagers } from "@/lib/notify-users";
 import { SLOTS, type Slot } from "@/lib/types";
 
 type Result = { ok: true } | { error: string };
@@ -28,7 +28,7 @@ export async function sendLateRequest(day: string, slot: Slot, message: string):
   if (error?.code === "42501") return { error: t("Non è più possibile inviare richieste per questa sessione.") };
   if (error) return { error: t("Invio non riuscito, riprova") };
 
-  await notifyAdmins((t, lang) => ({
+  await notifyManagers("schedule", profile.id, () => (t, lang) => ({
     title: `🕐 ${t("Richiesta in ritardo")}`,
     body:
       t("{name} chiede di allenarsi {day}, {slot}.", {

@@ -1,5 +1,5 @@
 import { Suspense } from "react";
-import { requireRole } from "@/lib/auth";
+import { requirePermission } from "@/lib/auth";
 import { Loading, T } from "@/components/lang";
 import { translator, type Key } from "@/lib/i18n";
 import { getLang } from "@/lib/i18n/server";
@@ -41,7 +41,7 @@ export default function StatistichePage({ searchParams }: PageProps<"/admin/stat
 }
 
 async function Content({ searchParams }: Pick<PageProps<"/admin/statistiche">, "searchParams">) {
-  await requireRole("admin");
+  await requirePermission("stats");
   const lang = await getLang();
   const t = translator(lang);
   const period = parsePeriod(await searchParams);

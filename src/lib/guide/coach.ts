@@ -38,7 +38,7 @@ La pagina ${l("Orario")} si apre sul prossimo giorno pubblicato. Con le frecce, 
 - «Oggi non sei in programma» vuol dire che in quel giorno non hai allenamenti assegnati.
 - Sotto trovi l'orario completo di tutti i campi. Con **📄 PDF** lo scarichi o lo condividi.
 
-L'orario lo compone l'amministratore: dall'app non puoi modificarlo. **Può cambiare anche dopo la pubblicazione**, quindi ricontrollalo prima di andare in campo.`,
+L'orario lo compone lo staff: da questa pagina non puoi modificarlo. **Può cambiare anche dopo la pubblicazione**, quindi ricontrollalo prima di andare in campo.`,
           en: (l) => `
 The ${l("Orario")} page opens on the next published day. Use the arrows, or tap a date, to change day.
 
@@ -50,7 +50,7 @@ The ${l("Orario")} page opens on the next published day. Use the arrows, or tap 
 - “You are not on the schedule for this day” means you have no sessions assigned that day.
 - Below it you find the full schedule for all courts. Use **📄 PDF** to download or share it.
 
-The administrator builds the schedule: you can't change it in the app. **It can change even after it is published**, so check it again before going on court.`,
+The staff builds the schedule: you can't change it from this page. **It can change even after it is published**, so check it again before going on court.`,
         },
       },
       staffAbsence({

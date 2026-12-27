@@ -1,6 +1,7 @@
 import { Suspense } from "react";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { getCurrentProfile } from "@/lib/auth";
+import { can } from "@/lib/permissions";
 import type { Profile } from "@/lib/types";
 import { AUDIENCE_LABEL, BUCKET, fileSize, isPreviewable, type Announcement, type Person } from "@/lib/announcements";
 import { ConfirmButton } from "@/components/confirm-button";
@@ -27,6 +28,8 @@ export default function ComunicazioniPage() {
   );
 }
 
+type Selectable = Pick<Profile, "id" | "first_name" | "last_name" | "role"> & { email?: string | null };
+
 // I collegamenti ai file scadono: la pagina ne crea di nuovi ogni volta che si apre
 const LINK_SECONDS = 60 * 60 * 24;
 
@@ -34,11 +37,12 @@ async function Content() {
   const [me, lang] = await Promise.all([getCurrentProfile(), getLang()]);
   const t = translator(lang);
   const isAdmin = me.role === "admin";
+  const canSend = can(me, "announcements");
   const supabase = await createClient();
   const [{ data, error }, { data: unread }] = await Promise.all([
     supabase
       .from("announcements")
-      .select("id, title, body, attachments, created_at, audience, recipients")
+      .select("id, title, body, attachments, created_at, audience, recipients, created_by")
       .order("created_at", { ascending: false })
       .returns<Announcement[]>(),
     supabase.rpc("unread_announcements"),
@@ -56,14 +60,16 @@ async function Content() {
     : { data: null };
   const urls = new Map((signed ?? []).map((s) => [s.path, s.signedUrl]));
 
-  const people = isAdmin ? await selectablePeople(supabase, me.id) : [];
+  const people = canSend ? await selectablePeople(supabase, me) : [];
   const nameOf = new Map(people.map((p) => [p.id, p.name]));
+  // l'admin gestisce tutte le comunicazioni, chi ha solo il permesso le proprie
+  const canManage = (a: Announcement) => isAdmin || (canSend && a.created_by === me.id);
 
   return (
     <div className="space-y-4">
       {unread > 0 && data.length > 0 && <MarkSeen until={data[0].created_at} />}
       <PushToggle prompt="Ricevi una notifica per ogni comunicazione" hideWhenOn />
-      {isAdmin && <NewAnnouncement people={people} />}
+      {canSend && <NewAnnouncement people={people} />}
       {data.length === 0 && <p className="card text-center text-sm text-stone-600">{t("Nessuna comunicazione.")}</p>}
       {data.map((a) => (
         <article key={a.id} className="card space-y-3">
@@ -71,7 +77,10 @@ async function Content() {
             <h2 className="text-lg font-semibold break-words">{a.title}</h2>
             <p className="text-xs text-stone-500">
               {formatDeadline(a.created_at, lang)}
-              {isAdmin && (
+              {isAdmin && a.created_by && a.created_by !== me.id && nameOf.has(a.created_by) && (
+                <> · {t("inviata da {name}", { name: nameOf.get(a.created_by)! })}</>
+              )}
+              {canManage(a) && (
                 <>
                   {" · "}
                   {t("Destinatari:")}{" "}
@@ -111,7 +120,7 @@ async function Content() {
               })}
             </ul>
           )}
-          {isAdmin && (
+          {canManage(a) && (
             <EditAnnouncement item={a} people={people}>
               <form action={deleteAnnouncement}>
                 <input type="hidden" name="id" value={a.id} />
@@ -130,20 +139,27 @@ async function Content() {
   );
 }
 
-/** Utenti attivi tra cui l'admin può scegliere i destinatari (escluso lui). */
-async function selectablePeople(supabase: SupabaseClient, me: string): Promise<Person[]> {
+/** Utenti attivi tra cui scegliere i destinatari (escluso chi scrive). Le email le legge solo un admin. */
+async function selectablePeople(supabase: SupabaseClient, me: Profile): Promise<Person[]> {
   const [{ data }, off] = await Promise.all([
-    fullProfiles(supabase, (profiles) =>
-      profiles
-        .select("id, first_name, last_name, email, role")
-        .order("last_name")
-        .order("first_name")
-        .returns<Pick<Profile, "id" | "first_name" | "last_name" | "email" | "role">[]>(),
-    ),
+    me.role === "admin"
+      ? fullProfiles(supabase, (profiles) =>
+          profiles
+            .select("id, first_name, last_name, email, role")
+            .order("last_name")
+            .order("first_name")
+            .returns<Selectable[]>(),
+        )
+      : supabase
+          .from("profiles")
+          .select("id, first_name, last_name, role")
+          .order("last_name")
+          .order("first_name")
+          .returns<Selectable[]>(),
     inactiveIds(supabase),
   ]);
   return (data ?? [])
-    .filter((p) => p.id !== me && p.role !== "pending" && !off.has(p.id))
+    .filter((p) => p.id !== me.id && p.role !== "pending" && !off.has(p.id))
     .map((p) => ({ id: p.id, name: `${p.last_name} ${p.first_name}`.trim() || p.email || "?", role: p.role }));
 }
 

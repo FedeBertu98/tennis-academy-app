@@ -1,5 +1,5 @@
 import { Suspense } from "react";
-import { requireRole } from "@/lib/auth";
+import { requirePermission } from "@/lib/auth";
 import { Loading, T } from "@/components/lang";
 import { getT } from "@/lib/i18n/server";
 import { createClient } from "@/lib/supabase/server";
@@ -27,7 +27,7 @@ export default function CampiPage() {
 }
 
 async function Content() {
-  await requireRole("admin");
+  await requirePermission("courts");
   const t = await getT();
   const supabase = await createClient();
   const [{ data }, { surfaces, editable }] = await Promise.all([

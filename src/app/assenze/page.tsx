@@ -1,5 +1,6 @@
 import { Suspense } from "react";
 import { requireRole } from "@/lib/auth";
+import { can } from "@/lib/permissions";
 import { Loading } from "@/components/lang";
 import { PushToggle } from "@/components/push-toggle";
 import { groupAbsences, loadCoachAbsences, periodText } from "@/lib/coach-absences";
@@ -22,19 +23,19 @@ export default function AssenzePage({ searchParams }: PageProps<"/assenze">) {
   );
 }
 
-/** Allenatori e preparatori segnano le proprie assenze; l'admin vede e segna quelle di tutti. */
+/** Allenatori e preparatori segnano le proprie assenze; chi ha il permesso vede e segna quelle di tutti. */
 async function Content({ searchParams }: Pick<PageProps<"/assenze">, "searchParams">) {
   const [me, lang, sp] = await Promise.all([requireRole("coach", "trainer", "admin"), getLang(), searchParams]);
   const t = translator(lang);
-  const isAdmin = me.role === "admin";
+  const canManage = can(me, "absences");
   const today = todayISO();
   const supabase = await createClient();
 
-  const rows = await loadCoachAbsences(supabase, "upcoming", today, isAdmin ? undefined : me.id);
+  const rows = await loadCoachAbsences(supabase, "upcoming", today, canManage ? undefined : me.id);
   if (!rows)
     return <p className="card text-sm">{t("Sezione non ancora attiva: esegui 13-assenze-allenatori.sql in Supabase.")}</p>;
 
-  const [{ data: staff }, off] = isAdmin
+  const [{ data: staff }, off] = canManage
     ? await Promise.all([
         supabase.from("profiles").select("id, first_name, last_name, role").in("role", ["coach", "trainer", "admin"]).order("last_name"),
         inactiveIds(supabase),
@@ -42,24 +43,25 @@ async function Content({ searchParams }: Pick<PageProps<"/assenze">, "searchPara
     : [{ data: [] }, new Set<string>()];
   const people = (staff ?? []).map((c) => ({ id: c.id as string, name: `${c.last_name} ${c.first_name}`.trim(), role: c.role as Role }));
   const names = new Map(people.map((c) => [c.id, c]));
-  const periods = groupAbsences(rows).filter((p) => !isAdmin || (names.has(p.coach_id) && !off.has(p.coach_id)));
+  const periods = groupAbsences(rows).filter((p) => !canManage || (names.has(p.coach_id) && !off.has(p.coach_id)));
 
   return (
     <div className="space-y-4">
       <div>
-        <h1 className="text-xl font-semibold">{t(isAdmin ? "Assenze dello staff" : "Le tue assenze")}</h1>
+        <h1 className="text-xl font-semibold">{t(canManage ? "Assenze dello staff" : "Le tue assenze")}</h1>
         <p className="text-sm text-stone-600">
           {t(
-            isAdmin
+            canManage
               ? "Chi non ha segnato un'assenza è considerato disponibile. Quando un allenatore o un preparatore fisico ne segna una ricevi una notifica."
               : "Sei considerato disponibile, salvo i giorni che segni qui. Gli amministratori ricevono una notifica.",
           )}
         </p>
       </div>
-      {isAdmin && <PushToggle hideWhenOn prompt="Ricevi una notifica quando un allenatore o un preparatore fisico segna un'assenza" />}
+      {canManage && <PushToggle hideWhenOn prompt="Ricevi una notifica quando un allenatore o un preparatore fisico segna un'assenza" />}
       <CoachAbsenceForm
-        people={isAdmin ? people.filter((c) => !off.has(c.id)) : undefined}
+        people={canManage ? people.filter((c) => !off.has(c.id)) : undefined}
         today={today}
+        scheduleLinks={can(me, "schedule")}
         initialDay={isISODate(sp.giorno) && sp.giorno >= today ? sp.giorno : today}
       />
       <section className="card text-sm">
@@ -73,7 +75,7 @@ async function Content({ searchParams }: Pick<PageProps<"/assenze">, "searchPara
               return (
                 <li key={`${p.coach_id}${p.from}${p.slots}${p.reason}${p.tournament}`} className="flex items-start justify-between gap-3 py-2">
                   <div className="min-w-0 break-words">
-                    {isAdmin && (
+                    {canManage && (
                       <span className="block">
                         <strong>{names.get(p.coach_id)?.name}</strong>
                         {names.get(p.coach_id)?.role === "trainer" && (
@@ -81,7 +83,7 @@ async function Content({ searchParams }: Pick<PageProps<"/assenze">, "searchPara
                         )}
                       </span>
                     )}
-                    <span className={isAdmin ? "" : "font-medium"}>{when}</span>
+                    <span className={canManage ? "" : "font-medium"}>{when}</span>
                     {p.tournament && <TournamentTag t={t} />}
                     <div className="text-stone-600">{p.reason}</div>
                   </div>
@@ -92,7 +94,7 @@ async function Content({ searchParams }: Pick<PageProps<"/assenze">, "searchPara
           </ul>
         )}
       </section>
-      {isAdmin && (
+      {canManage && (
         <Suspense fallback={<Loading />}>
           <PastAbsences people={people} today={today} />
         </Suspense>

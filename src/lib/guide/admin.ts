@@ -49,12 +49,16 @@ Building the schedule is easier on a computer; everything else works well on a p
 - **Preparatore fisico:** ${l("Preparazione")}, ${l("Orario")}, ${l("Assenze")}, ${l("Comunicazioni")}, ${l("Profilo")}.
 - **Amministratore:** tutto, tranne le presenze da atleta.
 
+Ad allenatori e preparatori puoi dare anche alcune funzioni da amministratore: vedi «Dare permessi a un allenatore o preparatore».
+
 In cima a questa pagina puoi scegliere quale guida leggere: trovi anche quelle che vedono atleti, allenatori e preparatori.`,
           en: (l) => `
 - **Athlete:** ${l("Presenze")}, ${l("Orario")}, ${l("Comunicazioni")}, ${l("Profilo")}.
 - **Coach:** ${l("Orario")} with their own sessions, ${l("Assenze")}, ${l("Comunicazioni")}, ${l("Profilo")}.
 - **Fitness trainer:** ${l("Preparazione")}, ${l("Orario")}, ${l("Assenze")}, ${l("Comunicazioni")}, ${l("Profilo")}.
 - **Administrator:** everything, except marking attendance as an athlete.
+
+You can also give coaches and fitness trainers some administrator features: see “Give permissions to a coach or fitness trainer”.
 
 At the top of this page you can choose which guide to read, including the ones athletes, coaches and fitness trainers see.`,
         },
@@ -105,7 +109,7 @@ Si fanno una volta e si ritoccano solo quando serve. Ogni riquadro ha il suo pul
 - ${l("Scadenza per comunicare la presenza")}: l'ora e il giorno entro cui segnarsi, validi per tutti i giorni.
 - ${l("Richieste in ritardo")}: se accettarle e fino a quanto tempo prima dell'allenamento. Vale anche per le richieste di cambio, non per le assenze.
 - ${l("Promemoria automatico")}: una notifica agli atleti prima della scadenza, a tutti o solo a chi non si è ancora segnato.
-- ${l("Fasce standard dell'orario")}: gli orari abituali, scritti come inizio-fine e separati da virgola, per esempio 09:00-11:00, 14:00-15:30. Con ${l("Aggiungi gruppo")} ne salvi altri, per esempio uno per l'estate, e a ognuno dai il nome che vuoi. Il ${l("Gruppo principale")} conta anche per i termini di richieste in ritardo e assenze.
+- ${l("Fasce standard dell'orario")}: gli orari abituali, spiegati nell'argomento qui sotto.
 
 Le sessioni che iniziano prima delle 14:00 contano come mattina, le altre come pomeriggio.`,
           en: (l) => `
@@ -115,9 +119,27 @@ You set these once and change them only when needed. Each box has its own save b
 - ${l("Scadenza per comunicare la presenza")}: the time and day by which athletes must sign up, the same for every day.
 - ${l("Richieste in ritardo")}: whether to accept them and how long before training. This also applies to change requests, but not to absences.
 - ${l("Promemoria automatico")}: a notification to athletes before the deadline, to all of them or only to those who have not signed up yet.
-- ${l("Fasce standard dell'orario")}: your usual times, written as start-end and separated by commas, for example 09:00-11:00, 14:00-15:30. Use ${l("Aggiungi gruppo")} to save more of them, for example one for summer, and give each the name you like. The ${l("Gruppo principale")} also counts for the late request and absence deadlines.
+- ${l("Fasce standard dell'orario")}: your usual times, explained in the topic below.
 
 Sessions that start before 14:00 count as morning, the others as afternoon.`,
+        },
+      },
+      {
+        id: "fasce-standard",
+        title: { it: "Fasce standard dell'orario", en: "Standard time slots" },
+        body: {
+          it: (l) => `
+Sono gli orari abituali, che in ${l("Orario")} crei su tutti i campi con un tocco. Li trovi in fondo a ${l("Impostazioni")}; chi ha solo il permesso ${l("Campi e fasce standard")} li trova nella pagina ${l("Fasce standard")}.
+
+- Scrivili come inizio-fine e separati da virgola, per esempio 09:00-11:00, 14:00-15:30.
+- Con ${l("Aggiungi gruppo")} ne salvi altri, per esempio uno per l'estate, e a ognuno dai il nome che vuoi.
+- Il ${l("Gruppo principale")} conta anche per i termini di richieste in ritardo e assenze.`,
+          en: (l) => `
+These are your usual times, which you can create on all courts with one tap in ${l("Orario")}. They are at the bottom of ${l("Impostazioni")}; people who only have the ${l("Campi e fasce standard")} permission find them on the ${l("Fasce standard")} page.
+
+- Write them as start-end, separated by commas, for example 09:00-11:00, 14:00-15:30.
+- Use ${l("Aggiungi gruppo")} to save more of them, for example one for summer, and give each the name you like.
+- The ${l("Gruppo principale")} also counts for the late request and absence deadlines.`,
         },
       },
       {
@@ -272,7 +294,7 @@ It takes effect right away, with no approval: the athlete leaves the availabilit
         title: { it: "Assenze di allenatori e preparatori", en: "Absences of coaches and fitness trainers" },
         body: {
           it: (l) => `
-Sono considerati disponibili, salvo quando segnano un'assenza. Il motivo lo leggono solo la persona assente e gli amministratori.
+Sono considerati disponibili, salvo quando segnano un'assenza. Il motivo lo leggono solo la persona assente, gli amministratori e chi ha il permesso ${l("Assenze di tutto lo staff")}.
 
 - **Vedere chi manca:** la pagina ${l("Assenze")} elenca le prossime assenze di tutti.
 - **Rivedere quelle passate:** sotto ${l("Assenze passate")} tocca il nome di una persona per vedere le sue, dalla più recente. Accanto c'è il totale dei giorni di assenza: contano solo i giorni di allenamento, e una mattina o un pomeriggio valgono mezza giornata. I giorni per torneo hanno un totale a parte, che comprende anche sabato e domenica.
@@ -281,7 +303,7 @@ Sono considerati disponibili, salvo quando segnano un'assenza. Il motivo lo legg
 
 Se un allenatore era in allenamenti già pubblicati, la notifica te li indica: scegli un sostituto in ${l("Orario")} e tocca ${l("Pubblica aggiornamento")}.`,
           en: (l) => `
-They are considered available unless they mark an absence. Only the absent person and administrators can read the reason.
+They are considered available unless they mark an absence. Only the absent person, administrators and people with the ${l("Assenze di tutto lo staff")} permission can read the reason.
 
 - **See who is missing:** the ${l("Assenze")} page lists everyone's upcoming absences.
 - **Look back at past ones:** under ${l("Assenze passate")}, tap a person's name to see theirs, most recent first. Next to it is the total number of days absent: only training days count, and a morning or an afternoon counts as half a day. Tournament days have their own total, which includes Saturdays and Sundays.
@@ -576,16 +598,54 @@ For an athlete who already has an account, use ${l("Metti in stage")} on their p
 In ${l("Utenti")} scrivi il nome in ${l("Cerca per nome")}, oppure scegli il ruolo e scorri l'elenco. 🔔 indica chi ha le notifiche attive, 🔕 chi non le ha. Tocca un nome per aprire la scheda. Da lì puoi:
 
 - correggere dati e classifiche;
-- cambiare il ruolo con ${l("Salva ruolo")}. Un amministratore può fare tutto quello che fai tu: dai questo ruolo solo a chi ne ha bisogno;
+- cambiare il ruolo con ${l("Salva ruolo")}. Un amministratore può fare tutto quello che fai tu: se a un allenatore o preparatore serve solo qualche funzione, dagli invece dei permessi;
 - impostare una password temporanea;
 - cambiare l'email con cui accede: vale subito, senza conferma.`,
           en: (l) => `
 In ${l("Utenti")}, type the name in ${l("Cerca per nome")}, or choose a role and browse the list. 🔔 marks people with notifications on, 🔕 those without. Tap a name to open their page. There you can:
 
 - correct details and rankings;
-- change the role with ${l("Salva ruolo")}. An administrator can do everything you can: give this role only to those who need it;
+- change the role with ${l("Salva ruolo")}. An administrator can do everything you can: if a coach or fitness trainer only needs a few features, give them permissions instead;
 - set a temporary password;
 - change the email they log in with: it takes effect right away, with no confirmation.`,
+        },
+      },
+      {
+        id: "permessi",
+        title: { it: "Dare permessi a un allenatore o preparatore", en: "Give permissions to a coach or fitness trainer" },
+        body: {
+          it: (l) => `
+Così una persona dello staff può aiutarti senza diventare amministratore. Le sue pagine di sempre restano.
+
+1. In ${l("Utenti")} tocca il nome della persona.
+1. In ${l("Permessi")} spunta le funzioni che vuoi darle.
+1. Tocca ${l("Salva permessi")}. Vale da subito: se ha già l'app aperta, deve ricaricarla per vedere le nuove voci nel menu.
+
+- ${l("Disponibili e orario")}: gestisce i disponibili, risponde alle richieste, compone e pubblica l'orario, annulla per pioggia. Riceve le notifiche di richieste e assenze degli atleti. Non può modificare i giorni passati.
+- ${l("Inviare comunicazioni")}: scrive avvisi, e può modificare o eliminare solo i propri. Tu vedi chi li ha inviati.
+- ${l("Assenze di tutto lo staff")}: vede le assenze di tutti con il motivo, le segna e le toglie. Riceve le notifiche.
+- ${l("Statistiche")}: consulta le presenze di tutti gli atleti.
+- ${l("Campi e fasce standard")}: modifica campi, superfici, atleti per campo e fasce standard.
+
+Utenti, ruoli, permessi e impostazioni generali restano solo agli amministratori. Nemmeno chi ha tutti i permessi vede email, telefono e data di nascita degli altri.
+
+Per toglierli, togli la spunta e salva. In ${l("Utenti")} chi ne ha è segnato con ${l("con permessi")}. Se cambi il ruolo in atleta o amministratore, i permessi si azzerano.`,
+          en: (l) => `
+This lets a member of staff help you without becoming an administrator. They keep their usual pages.
+
+1. In ${l("Utenti")}, tap the person's name.
+1. Under ${l("Permessi")}, tick the features you want to give them.
+1. Tap ${l("Salva permessi")}. It takes effect right away: if they already have the app open, they need to reload it to see the new menu items.
+
+- ${l("Disponibili e orario")}: manages availability, answers requests, builds and publishes the schedule, cancels for rain. They get notifications of athletes' requests and absences. They can't change past days.
+- ${l("Inviare comunicazioni")}: writes announcements, and can edit or delete only their own. You can see who sent them.
+- ${l("Assenze di tutto lo staff")}: sees everyone's absences with the reason, marks and removes them. They get the notifications.
+- ${l("Statistiche")}: views the attendance of all athletes.
+- ${l("Campi e fasce standard")}: edits courts, surfaces, athletes per court and standard time slots.
+
+Users, roles, permissions and general settings stay with administrators only. Not even someone with every permission can see other people's email, phone number or date of birth.
+
+To take them away, untick and save. In ${l("Utenti")}, people who have any are marked ${l("con permessi")}. If you change the role to athlete or administrator, permissions are cleared.`,
         },
       },
       {

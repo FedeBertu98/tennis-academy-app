@@ -90,6 +90,20 @@ l'amministratore vede la lista dei disponibili e (dal passo 2) compone e pubblic
   da cui il database calcola i termini di richieste in ritardo e assenze. Serve la migration 26, da eseguire prima di
   mettere online l'app.
 
+## Permessi per lo staff
+
+- **Utenti → scheda di un allenatore o preparatore → Permessi**: l'admin accende, una per una, alcune funzioni da admin
+  (`src/lib/permissions.ts`). La persona tiene le sue pagine e trova le nuove nel menu.
+  - *Disponibili e orario*: disponibili, richieste, ospiti, comporre, pubblicare e annullare per pioggia, da oggi in avanti. Dei
+    colleghi assenti vede chi manca, non il motivo. Riceve le notifiche di richieste e assenze degli atleti.
+  - *Inviare comunicazioni*: modifica ed elimina solo le proprie; l'admin vede chi le ha inviate.
+  - *Assenze di tutto lo staff*: con il motivo; riceve le notifiche.
+  - *Statistiche*; *Campi e fasce standard* (delle Impostazioni vede solo le fasce).
+- Restano solo agli admin: utenti, ruoli, permessi, impostazioni generali, giorni passati e contatti delle persone.
+- Il controllo è nel database: `has_permission('…')` e, per ciò che riguarda un giorno, `can_edit_schedule(giorno)`. Nell'app si usano
+  `can()` e `requirePermission()`. Chi riscrive una funzione SQL della migration 32 deve usare questi controlli, non `is_admin()`.
+- Diventando atleta o admin i permessi si azzerano. Serve la migration 32, da eseguire prima di mettere online l'app.
+
 ## Email (conferma account e nuova password)
 
 - Le invia Supabase Auth dalla casella Gmail dell'academy (Authentication → SMTP: `smtp.gmail.com`, porta `465`,
@@ -153,7 +167,7 @@ l'amministratore vede la lista dei disponibili e (dal passo 2) compone e pubblic
 - Un allenatore o un preparatore fisico è disponibile salvo i giorni, o le mattine e i pomeriggi, che segna in **Assenze** (anche un periodo,
   con motivo obbligatorio). Può farlo fino all'inizio dell'ultima fascia standard della mattina o del pomeriggio.
 - L'admin vede le assenze di tutti in **Assenze**, può segnarle o toglierle al posto loro e riceve una notifica, che
-  elenca gli allenamenti già pubblicati da coprire. Il motivo lo vedono solo gli admin e la persona assente.
+  elenca gli allenamenti già pubblicati da coprire. Il motivo lo vedono solo la persona assente, gli admin e chi gestisce le assenze.
 - In **Orario** (admin) si vede chi c'è e chi manca; nel menu di ogni sessione gli allenatori sono divisi in liberi, già
   impegnati a quell'ora e assenti. Assegnare un assente è possibile, con un avviso. L'orario pubblicato non cambia da solo.
 - Servono le migration 13 e 17 (la 17 per i preparatori).
@@ -211,7 +225,7 @@ l'amministratore vede la lista dei disponibili e (dal passo 2) compone e pubblic
   (frequenza, ore in orario, dettaglio giorno per giorno), per il periodo scelto e fino a oggi.
 - *Presenza* = disponibilità segnalata; *in orario* = inserito nell'orario pubblicato. L'app non registra chi si è
   poi presentato in campo. Un giorno conta come allenamento se c'è almeno un atleta disponibile o in orario.
-- I calcoli sono nelle funzioni `attendance_stats` e `athlete_attendance` (migration 11), riservate agli admin.
+- I calcoli sono nelle funzioni `attendance_stats` e `athlete_attendance` (migration 11), riservate agli admin e a chi ha il permesso.
 
 ## Privacy
 

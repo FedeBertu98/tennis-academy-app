@@ -1,10 +1,11 @@
 import { inactiveIds } from "@/lib/inactive";
 import { loadStages } from "@/lib/stage";
 import { Suspense } from "react";
-import { requireRole } from "@/lib/auth";
+import { requirePermission } from "@/lib/auth";
+import { can } from "@/lib/permissions";
 import { Loading } from "@/components/lang";
 import { createClient } from "@/lib/supabase/server";
-import type { CoachAbsence } from "@/lib/coach-absences";
+import type { StaffAbsence } from "@/lib/coach-absences";
 import { isISODate } from "@/lib/dates";
 import { isPastDay, nextTrainingDay } from "@/lib/training-days";
 import { rankingLabel, rankingSortKey } from "@/lib/ranking";
@@ -27,7 +28,7 @@ export default function OrarioAdminPage({ searchParams }: PageProps<"/admin/orar
 type AthleteRow = Pick<Profile, "id" | "first_name" | "last_name" | "ranking_fitp" | "ranking_int" | "utr" | "sex">;
 
 async function Content({ searchParams }: Pick<PageProps<"/admin/orario">, "searchParams">) {
-  await requireRole("admin");
+  const me = await requirePermission("schedule");
   const sp = await searchParams;
   const supabase = await createClient();
   const day = isISODate(sp.giorno) ? sp.giorno : await nextTrainingDay(supabase);
@@ -55,7 +56,7 @@ async function Content({ searchParams }: Pick<PageProps<"/admin/orario">, "searc
     supabase.from("late_requests").select("athlete_id, slot, status").eq("day", day).neq("status", "rejected"),
     supabase.from("absences").select("athlete_id, slot").eq("day", day),
     supabase.from("change_requests").select("id").eq("day", day).eq("status", "pending"),
-    supabase.from("coach_absences").select("coach_id, day, slot, reason").eq("day", day).returns<CoachAbsence[]>(),
+    supabase.rpc("staff_absences", { d: day }),
     loadSurfaces(supabase),
     supabase.from("guests").select("id, slot, name, level").eq("day", day).order("name").returns<(Guest & { slot: Slot })[]>(),
   ]);
@@ -164,11 +165,14 @@ async function Content({ searchParams }: Pick<PageProps<"/admin/orario">, "searc
       published={dayRes.data?.published_at ? (published?.sessions ?? []) : []}
       athletes={athletes}
       coaches={(coachesRes.data ?? []).filter((c) => !off.has(c.id)).map((c) => ({ id: c.id, name: `${c.last_name} ${c.first_name}`.trim() }))}
-      coachAbsences={coachAbsRes.data ?? []}
+      coachAbsences={(coachAbsRes.data ?? []) as StaffAbsence[]}
       publishedAt={dayRes.data?.published_at ?? null}
       upToDate={publishedFp !== null && publishedFp === draftFp}
       pendingRequests={lateRows.filter((r) => r.status === "pending").length + (changesRes.data?.length ?? 0)}
       readOnly={isPastDay(day)}
+      canDelete={me.role === "admin"}
+      canEditCourts={can(me, "courts")}
+      canSeeAbsences={can(me, "absences")}
       slotSets={readSlotSets(settingsRes.data, (await getT())("Fasce standard"))}
     />
   );

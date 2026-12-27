@@ -7,7 +7,7 @@ import { getT } from "@/lib/i18n/server";
 import { createClient } from "@/lib/supabase/server";
 import { formatDay, isISODate } from "@/lib/dates";
 import { REASON_MAX, changeText, scheduledSessions } from "@/lib/late-changes";
-import { notifyAdmins, notifyUsers } from "@/lib/notify-users";
+import { notifyManagers, notifyUsers } from "@/lib/notify-users";
 import { parsePreferences } from "@/lib/preferences";
 import { loadSurfaces } from "@/lib/surfaces-server";
 import { SLOTS, type Preferences, type PublishedSnapshot, type Slot } from "@/lib/types";
@@ -43,7 +43,7 @@ export async function declareAbsence(day: string, slot: Slot, reason: string): P
   const where = sessions.map((s) => `${s.court.name} ${s.start}`).join(", ");
   const coaches = [...new Set(sessions.flatMap((s) => s.coaches.map((c) => c.id)))];
   await Promise.all([
-    notifyAdmins((t, lang) => ({
+    notifyManagers("schedule", profile.id, () => (t, lang) => ({
       title: `🚫 ${t("Assenza comunicata")}`,
       body:
         t("{name} non ci sarà {day}, {slot}.", { name, day: formatDay(day, lang), slot: t(slot) }) +
@@ -94,7 +94,7 @@ export async function requestChange(
 
   const [sessions, { surfaces }] = await Promise.all([published(supabase, profile.id, day, slot), loadSurfaces(supabase)]);
   const where = sessions.map((s) => `${s.court.name} ${s.start}`).join(", ");
-  await notifyAdmins((t, lang) => ({
+  await notifyManagers("schedule", profile.id, () => (t, lang) => ({
     title: `✏️ ${t("Richiesta di cambio")}`,
     body:
       `${profile.first_name} ${profile.last_name}, ${formatDay(day, lang)}, ${t(slot)}: ${changeText({ ...p, slot, new_slot: newSlot }, surfaces, t)}. ${t("Motivo")}: “${text}”.` +

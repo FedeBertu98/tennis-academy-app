@@ -12,6 +12,9 @@ export type CoachAbsence = {
   tournament?: boolean;
 };
 
+/** Chi manca in un giorno, per comporre l'orario: il motivo è null per chi non gestisce le assenze. */
+export type StaffAbsence = Pick<CoachAbsence, "coach_id" | "day" | "slot"> & { reason: string | null };
+
 /** Giorni consecutivi con le stesse fasce, lo stesso motivo e lo stesso tipo: si mostrano e si tolgono insieme. */
 export type AbsencePeriod = { coach_id: string; from: string; to: string; slots: Slot[]; reason: string; tournament: boolean };
 

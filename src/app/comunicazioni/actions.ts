@@ -3,7 +3,7 @@
 import { randomUUID } from "node:crypto";
 import { revalidatePath } from "next/cache";
 import { AUDIENCES, BUCKET, MAX_FILE_MB, MAX_FILES, type Attachment, type Audience } from "@/lib/announcements";
-import { requireRole } from "@/lib/auth";
+import { requirePermission } from "@/lib/auth";
 import { getT } from "@/lib/i18n/server";
 import { inactiveIds } from "@/lib/inactive";
 import { notifyUsers } from "@/lib/notify-users";
@@ -17,7 +17,7 @@ export async function prepareUploads(
   files: { name: string; size: number }[],
 ): Promise<{ error: string } | { uploads: { path: string; url: string }[] }> {
   const t = await getT();
-  await requireRole("admin");
+  await requirePermission("announcements");
   if (files.length > MAX_FILES) return { error: t("Puoi allegare al massimo {n} file.", { n: MAX_FILES }) };
   const big = files.find((f) => f.size > MAX_FILE_MB * 1024 * 1024);
   if (big) return { error: t("{name} supera i {n} MB.", { name: big.name, n: MAX_FILE_MB }) };
@@ -56,7 +56,7 @@ export type AnnouncementInput = {
 /** Pubblica una nuova comunicazione, o ne modifica una esistente se c'è l'id. */
 export async function saveAnnouncement(input: AnnouncementInput): Promise<{ error?: string; ok?: string }> {
   const t = await getT();
-  const me = await requireRole("admin");
+  const me = await requirePermission("announcements");
   const title = input.title.trim();
   const body = input.body.trim();
   if (!title) return { error: t("Scrivi un titolo.") };
@@ -113,7 +113,7 @@ export async function saveAnnouncement(input: AnnouncementInput): Promise<{ erro
 }
 
 export async function deleteAnnouncement(formData: FormData) {
-  await requireRole("admin");
+  await requirePermission("announcements");
   const id = Number(formData.get("id"));
   if (!Number.isInteger(id)) return;
   const supabase = await createClient();
