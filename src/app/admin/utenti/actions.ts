@@ -107,6 +107,22 @@ export async function savePreferredCoaches(_: AdminState, formData: FormData): P
   return { ok: t("Preferiti salvati ✓") };
 }
 
+/** Categorie di età e classifiche adatte a un allenatore: le scelte inviate sostituiscono quelle salvate. */
+export async function saveCoachGroups(_: AdminState, formData: FormData): Promise<AdminState> {
+  const t = await getT();
+  await requireRole("admin");
+  const id = String(formData.get("id") ?? "");
+  const supabase = await createClient();
+  const { error } = await supabase.rpc("set_coach_groups", {
+    p_coach: id,
+    p_ages: formData.getAll("ages").map(String),
+    p_rankings: formData.getAll("rankings").map(String),
+  });
+  if (error) return { error: t("Non riuscito: {error}", { error: translateKnown(t, error.message) }) };
+  revalidatePath(`/admin/utenti/${id}`);
+  return { ok: t("Età e classifiche salvate ✓") };
+}
+
 /** L'admin modifica dati anagrafici e classifica di un utente. */
 export async function adminUpdateProfile(
   _: { error?: string; ok?: boolean },

@@ -633,6 +633,32 @@ For now they are a reminder for you: they do not change the schedule and do not 
         },
       },
       {
+        id: "eta-classifiche-allenatore",
+        title: { it: "Scegliere età e classifiche preferite di un allenatore", en: "Choose a coach's preferred ages and rankings" },
+        body: {
+          it: (l) => `
+1. In ${l("Utenti")} tocca il nome dell'allenatore.
+1. In ${l("Età e classifiche preferite")} spunta una o più ${l("Categorie di età")} e una o più ${l("Categorie di classifica")}.
+1. Tocca ${l("Salva età e classifiche")}.
+
+Se non spunti niente, vuol dire che non hai preferenze. La scelta c'è anche nella scheda degli amministratori, perché possono allenare.
+
+La vedono solo gli amministratori: né l'allenatore né gli atleti, nemmeno chi ha dei permessi.
+
+Per ora è un promemoria per te: non cambia l'orario e in ${l("Orario")} non compare.`,
+          en: (l) => `
+1. In ${l("Utenti")}, tap the coach's name.
+1. Under ${l("Età e classifiche preferite")}, tick one or more ${l("Categorie di età")} and one or more ${l("Categorie di classifica")}.
+1. Tap ${l("Salva età e classifiche")}.
+
+If you tick nothing, it means you have no preference. Administrators have this choice on their page too, because they can coach.
+
+Only administrators see it: neither the coach nor the athletes do, not even those with permissions.
+
+For now it is a reminder for you: it does not change the schedule and does not appear in ${l("Orario")}.`,
+        },
+      },
+      {
         id: "permessi",
         title: { it: "Dare permessi a un allenatore o preparatore", en: "Give permissions to a coach or fitness trainer" },
         body: {

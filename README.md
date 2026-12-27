@@ -98,6 +98,15 @@ l'amministratore vede la lista dei disponibili e (dal passo 2) compone e pubblic
   perché un atleta legge il proprio profilo. Non vanno mostrati ad atleti e staff, nemmeno a chi ha dei permessi.
 - Serve la migration 33, da eseguire prima di mettere online l'app; senza, la scelta non compare.
 
+## Età e classifiche preferite degli allenatori
+
+- **Utenti → scheda di un allenatore o admin → Età e classifiche preferite**: l'admin spunta le categorie di età
+  e di classifica indicate da Federico (`src/lib/coach-group-options.ts`; non sono i `RANKING_GROUPS` dei filtri). Niente spunte = nessuna preferenza.
+  Serviranno ai suggerimenti automatici dell'orario; per ora non hanno altri effetti.
+- Li leggono e li cambiano solo gli admin, anche a livello di database: tabella `coach_groups`. Come i preferiti, non vanno
+  mostrati ad atleti e staff. Una categoria nuova va aggiunta anche ai `check` della tabella.
+- Serve la migration 34, da eseguire prima di mettere online l'app; senza, la scelta non compare.
+
 ## Permessi per lo staff
 
 - **Utenti → scheda di un allenatore o preparatore → Permessi**: l'admin accende, una per una, alcune funzioni da admin

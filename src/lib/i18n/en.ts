@@ -984,4 +984,23 @@ export const en = {
   "Non ci sono ancora allenatori.": "There are no coaches yet.",
   "Solo un amministratore può scegliere gli allenatori preferiti": "Only an administrator can choose preferred coaches",
   "Gli allenatori preferiti si scelgono solo per gli atleti": "Preferred coaches can only be chosen for athletes",
+
+  // età e classifiche preferite di un allenatore (solo admin)
+  "Età e classifiche preferite": "Preferred ages and rankings",
+  "Spunta gli atleti più adatti a questo allenatore. Lo vedono solo gli amministratori: né l'allenatore né gli atleti.": "Tick the athletes best suited to this coach. Only administrators see this: neither the coach nor the athletes do.",
+  "Categorie di età": "Age categories",
+  "Categorie di classifica": "Ranking categories",
+  "ATP/WTA": "ATP/WTA",
+  "ITF": "ITF",
+  "2ª cat.": "Cat. 2",
+  "Over 18": "Over 18",
+  "U18": "U18",
+  "U16": "U16",
+  "U14": "U14",
+  "U12": "U12",
+  "U10": "U10",
+  "Salva età e classifiche": "Save ages and rankings",
+  "Età e classifiche salvate ✓": "Ages and rankings saved ✓",
+  "Solo un amministratore può scegliere i gruppi degli allenatori": "Only an administrator can choose coaches' groups",
+  "I gruppi si scelgono solo per gli allenatori": "Groups can only be chosen for coaches",
 } as const;
