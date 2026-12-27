@@ -31,6 +31,9 @@ l'amministratore vede la lista dei disponibili e (dal passo 2) compone e pubblic
   tra cui scegliere per i nuovi campi e ne può aggiungere altre, con nome e colore; una superficie già usata non si
   elimina. Gli atleti possono preferire solo le superfici dei campi attivi. Serve la migration 21, da eseguire prima
   di mettere online l'app.
+- **Atleti per campo** (Campi): minimo e massimo di atleti per sessione, diversi per ogni campo o copiati su tutti; vuoto =
+  nessun limite. Sotto il minimo Orario avvisa soltanto (le sessioni vuote non contano); sopra il massimo non si pubblica. Serve la migration 27, da eseguire
+  prima di mettere online l'app.
 - **Orario** (admin): per ogni giorno crei le sessioni per campo (orari liberi, diversi da campo a campo),
   tocchi un atleta nella lista dei disponibili e poi "＋ Aggiungi" sulla sessione; aggiungi gli allenatori.
   Avvisi (non bloccanti) se una preferenza non è rispettata o l'atleta non aveva dato disponibilità;

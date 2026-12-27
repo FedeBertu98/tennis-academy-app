@@ -1,3 +1,4 @@
+import type { CourtLimits } from "./court-limits";
 import type { Translate } from "./i18n";
 import { surfaceName, type SurfaceInfo } from "./surfaces";
 import {
@@ -39,11 +40,17 @@ export type PoolAthlete = {
 export const overlaps = (a: { start: string; end: string }, b: { start: string; end: string }) =>
   a.start < b.end && b.start < a.end;
 
+type CourtTimes = { court: string; times: string[] };
+
 export type Issues = {
   /** sessioni senza allenatore, raccolte per campo (impediscono la pubblicazione) */
-  noCoach: { court: string; times: string[] }[];
+  noCoach: CourtTimes[];
   /** sovrapposizioni di campi o atleti (impediscono la pubblicazione) */
   conflicts: string[];
+  /** sessioni sotto il minimo di atleti del campo (solo avviso) */
+  tooFew: CourtTimes[];
+  /** sessioni sopra il massimo (impediscono la pubblicazione) */
+  tooMany: CourtTimes[];
   /** avvisi per coppia sessione/atleta: chiave `${sessionId}|${athleteId}` */
   athleteWarnings: Record<string, string[]>;
   /** problemi per sessione (bloccanti o avvisi) */
@@ -52,7 +59,7 @@ export type Issues = {
 
 export function analyze(
   sessions: DraftSession[],
-  courts: Map<number, { name: string; surface: string }>,
+  courts: Map<number, { name: string; surface: string } & CourtLimits>,
   athletes: Map<string, PoolAthlete>,
   names: Map<string, string>,
   /** assenze degli allenatori: `${idAllenatore}|${fascia}` */
@@ -60,7 +67,14 @@ export function analyze(
   surfaces: SurfaceInfo[],
   t: Translate,
 ): Issues {
-  const noCoach = new Map<number, Issues["noCoach"][number]>();
+  const noCoach = new Map<number, CourtTimes>();
+  const tooFew = new Map<number, CourtTimes>();
+  const tooMany = new Map<number, CourtTimes>();
+  const collect = (groups: Map<number, CourtTimes>, s: DraftSession, note = "") => {
+    const group = groups.get(s.court_id) ?? { court: courts.get(s.court_id)?.name ?? t("Campo"), times: [] };
+    group.times.push(`${s.start}-${s.end}${note}`);
+    groups.set(s.court_id, group);
+  };
   const conflicts: string[] = [];
   const athleteWarnings: Issues["athleteWarnings"] = {};
   const sessionProblems: Issues["sessionProblems"] = {};
@@ -70,9 +84,21 @@ export function analyze(
   for (const s of sessions) {
     if (s.kind === "training" && s.coaches.length === 0) {
       prob(s.id).blocking.push(t("Manca l'allenatore"));
-      const group = noCoach.get(s.court_id) ?? { court: courts.get(s.court_id)?.name ?? t("Campo"), times: [] };
-      group.times.push(`${s.start}-${s.end}`);
-      noCoach.set(s.court_id, group);
+      collect(noCoach, s);
+    }
+  }
+
+  // Atleti per campo: sotto il minimo avvisa, sopra il massimo blocca. Le sessioni ancora vuote non contano.
+  for (const s of sessions) {
+    const court = courts.get(s.court_id);
+    const n = s.athletes.length;
+    if (s.kind !== "training" || !court || n === 0) continue;
+    if (court.min_athletes !== null && n < court.min_athletes) {
+      prob(s.id).warnings.push(t("Pochi atleti: {n}, minimo {min}", { n, min: court.min_athletes }));
+      collect(tooFew, s, ` (${n})`);
+    } else if (court.max_athletes !== null && n > court.max_athletes) {
+      prob(s.id).blocking.push(t("Troppi atleti: {n}, massimo {max}", { n, max: court.max_athletes }));
+      collect(tooMany, s, ` (${n})`);
     }
   }
 
@@ -145,9 +171,10 @@ export function analyze(
 
   // stesso ordine dei campi nella pagina
   const order = [...courts.keys()];
-  const byCourt = [...noCoach].sort(([a], [b]) => order.indexOf(a) - order.indexOf(b)).map(([, group]) => group);
+  const byCourt = (groups: Map<number, CourtTimes>) =>
+    [...groups].sort(([a], [b]) => order.indexOf(a) - order.indexOf(b)).map(([, group]) => group);
 
-  return { noCoach: byCourt, conflicts, athleteWarnings, sessionProblems };
+  return { noCoach: byCourt(noCoach), tooFew: byCourt(tooFew), tooMany: byCourt(tooMany), conflicts, athleteWarnings, sessionProblems };
 }
 
 /** Rappresentazione normalizzata per confrontare bozza e versione pubblicata. */

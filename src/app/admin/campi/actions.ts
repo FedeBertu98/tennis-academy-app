@@ -1,6 +1,7 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
+import { validLimits, type CourtLimits } from "@/lib/court-limits";
 import { translateKnown } from "@/lib/i18n";
 import { getT } from "@/lib/i18n/server";
 import { createClient } from "@/lib/supabase/server";
@@ -14,8 +15,12 @@ export async function addCourt(formData: FormData) {
   const supabase = await createClient();
   const { surfaces } = await loadSurfaces(supabase);
   if (!surfaces.some((s) => s.key === surface && s.active)) return;
-  const { count } = await supabase.from("courts").select("id", { count: "exact", head: true });
-  await supabase.from("courts").insert({ name, surface, sort_order: (count ?? 0) + 1 });
+  const { data } = await supabase.from("courts").select("min_athletes, max_athletes").returns<CourtLimits[]>();
+  const courts = data ?? [];
+  // se tutti i campi hanno gli stessi limiti, valgono anche per quello nuovo
+  const [first] = courts;
+  const same = first && courts.every((c) => c.min_athletes === first.min_athletes && c.max_athletes === first.max_athletes);
+  await supabase.from("courts").insert({ name, surface, sort_order: courts.length + 1, ...(same ? first : {}) });
   revalidatePath("/admin/campi");
 }
 
@@ -35,6 +40,32 @@ export async function updateCourt(formData: FormData) {
   if (surface !== court?.surface && !surfaces.some((s) => s.key === surface && s.active)) return;
   await supabase.from("courts").update({ name, surface, sort_order, active }).eq("id", id);
   revalidatePath("/admin/campi");
+}
+
+export async function saveLimits(rows: ({ id: number } & CourtLimits)[]): Promise<{ ok: true } | { error: string }> {
+  const t = await getT();
+  if (!Array.isArray(rows) || !rows.every((r) => Number.isInteger(r?.id) && validLimits(r)))
+    return { error: t("Controlla i numeri: il minimo non può superare il massimo.") };
+  // un solo aggiornamento per ogni coppia di valori
+  const groups = new Map<string, CourtLimits & { ids: number[] }>();
+  for (const { id, min_athletes, max_athletes } of rows) {
+    const key = `${min_athletes}|${max_athletes}`;
+    const group = groups.get(key) ?? { min_athletes, max_athletes, ids: [] };
+    group.ids.push(id);
+    groups.set(key, group);
+  }
+  const supabase = await createClient();
+  const results = await Promise.all(
+    [...groups.values()].map(({ ids, ...limits }) =>
+      supabase.from("courts").update(limits, { count: "exact" }).in("id", ids),
+    ),
+  );
+  revalidatePath("/admin/campi");
+  revalidatePath("/admin/orario");
+  const failed = results.find((r) => r.error);
+  if (failed?.error) return { error: translateKnown(t, failed.error.message) };
+  if (results.some((r) => !r.count)) return { error: t("Non salvato: permesso negato.") };
+  return { ok: true };
 }
 
 export type SurfaceResult = { ok: true } | { error: string };

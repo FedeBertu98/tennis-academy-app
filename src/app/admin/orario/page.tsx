@@ -32,7 +32,7 @@ async function Content({ searchParams }: Pick<PageProps<"/admin/orario">, "searc
   const day = isISODate(sp.giorno) ? sp.giorno : await nextTrainingDay(supabase);
 
   const [courtsRes, sessionsRes, availRes, athletesRes, coachesRes, dayRes, settingsRes, lateRes, absentRes, changesRes, coachAbsRes, { surfaces }] = await Promise.all([
-    supabase.from("courts").select("id, name, surface, active, sort_order").order("sort_order").order("id").returns<Court[]>(),
+    supabase.from("courts").select("id, name, surface, active, sort_order, min_athletes, max_athletes").order("sort_order").order("id").returns<Court[]>(),
     supabase
       .from("sessions")
       .select("id, kind, court_id, start_time, end_time, label, session_athletes(athlete_id, note), session_coaches(coach_id)")
