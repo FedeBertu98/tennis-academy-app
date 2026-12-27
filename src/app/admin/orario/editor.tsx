@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState, useTransition } from "react";
+import { useMemo, useRef, useState, useTransition } from "react";
 import Link from "next/link";
 import { useLang, useT } from "@/components/lang";
 import { StageTag } from "@/components/stage-tag";
@@ -20,13 +20,17 @@ import {
   deleteEmptySessions,
   deletePastSchedule,
   deleteSession,
+  moveSession,
   publishDay,
   setAthleteNote,
+  swapSessions,
   unpublishDay,
   updateSession,
 } from "./actions";
 
 type Person = { id: string; name: string };
+const MOVE_BUTTON =
+  "w-full rounded-lg border border-dashed border-gold-600 bg-gold-100 py-1.5 text-xs font-medium text-brand-900 hover:bg-gold-200 disabled:opacity-50";
 type Result = { ok: true; info?: string } | { error: string };
 
 function addMinutes(t: string, min: number) {
@@ -67,15 +71,18 @@ export function Editor({
   const t = useT();
   const lang = useLang();
   const [selected, setSelected] = useState<string | null>(null);
+  /** sessione che si sta spostando: finché c'è, le altre propongono dove metterla */
+  const [movingId, setMovingId] = useState<number | null>(null);
+  const courtNames = useRef<HTMLDivElement>(null);
   const [message, setMessage] = useState<{ kind: "error" | "ok"; text: string } | null>(null);
   const [pending, startTransition] = useTransition();
 
-  const run = (fn: () => Promise<Result>, ok?: string) =>
+  const run = (fn: () => Promise<Result>, ok?: string, onSuccess?: () => void) =>
     startTransition(async () => {
       const res = await fn();
-      if ("error" in res) setMessage({ kind: "error", text: res.error });
-      else if (res.info || ok) setMessage({ kind: "ok", text: res.info ?? ok! });
-      else setMessage(null);
+      if ("error" in res) return setMessage({ kind: "error", text: res.error });
+      setMessage(res.info || ok ? { kind: "ok", text: res.info ?? ok! } : null);
+      onSuccess?.();
     });
 
   const courtMap = useMemo(() => new Map(courts.map((c) => [c.id, c])), [courts]);
@@ -131,6 +138,37 @@ export function Editor({
 
   const visibleCourts = courts.filter((c) => c.active || sessions.some((s) => s.court_id === c.id));
   const selectedAthlete = selected ? athleteMap.get(selected) : null;
+  const moving = sessions.find((s) => s.id === movingId) ?? null;
+
+  const select = (id: string) => {
+    setMovingId(null);
+    setSelected((cur) => (cur === id ? null : id));
+  };
+  const startMove = (id: number) => {
+    setSelected(null);
+    setMovingId((cur) => (cur === id ? null : id));
+  };
+  /** Inserisce l'atleta e, se ora è in tutte le fasce che ha prenotato, lo deseleziona. */
+  const addAthlete = (s: DraftSession, athlete: PoolAthlete) => {
+    const count = assigned.get(athlete.id);
+    const done = SLOTS.every((slot) => !athlete.slots[slot] || slot === slotOf(s.start) || Boolean(count?.[slot]));
+    run(
+      () => assignAthlete(s.id, athlete.id, true),
+      undefined,
+      done ? () => setSelected((cur) => (cur === athlete.id ? null : cur)) : undefined,
+    );
+  };
+  /** Posti liberi di un campo per la sessione da spostare: la sua stessa ora e le fasce del gruppo principale. */
+  const freePlaces = (courtId: number) => {
+    if (!moving) return [];
+    const others = sessions.filter((s) => s.court_id === courtId && s.id !== moving.id);
+    const isCurrent = (p: { start: string; end: string }) =>
+      courtId === moving.court_id && p.start === moving.start && p.end === moving.end;
+    return [{ start: moving.start, end: moving.end }, ...(slotSets[0]?.slots ?? [])]
+      .filter((p, i, all) => all.findIndex((o) => o.start === p.start && o.end === p.end) === i)
+      .filter((p) => !isCurrent(p) && !others.some((o) => overlaps(o, p)))
+      .sort((a, b) => a.start.localeCompare(b.start));
+  };
   const status = !publishedAt
     ? { text: t("Bozza, non pubblicato"), cls: "bg-stone-200 text-stone-800" }
     : upToDate
@@ -213,7 +251,7 @@ export function Editor({
 
       {message && (
         <div
-          className={`sticky top-2 z-20 flex items-start justify-between gap-2 rounded-lg p-3 text-sm shadow ${
+          className={`fixed inset-x-4 bottom-4 z-40 mx-auto flex max-w-xl items-start justify-between gap-2 rounded-lg p-3 text-sm shadow-lg ${
             message.kind === "error" ? "bg-red-50 text-red-800" : "bg-brand-50 text-brand-900"
           }`}
         >
@@ -305,21 +343,12 @@ export function Editor({
               athletes={athletes}
               assigned={assigned}
               selected={selected}
-              onSelect={(id) => setSelected((cur) => (cur === id ? null : id))}
+              onSelect={select}
             />
           )}
 
           <div className="min-w-0 space-y-3">
             {coaches.length > 0 && <CoachesPanel coaches={coaches} absences={coachAbsences} sessions={sessions} />}
-            {selectedAthlete && (
-              <div className="sticky top-2 z-10 flex items-center justify-between gap-2 rounded-lg bg-brand-800 px-3 py-2 text-sm text-white shadow">
-                <span>
-                  <strong>{selectedAthlete.name}</strong> {t('selezionato: tocca "＋ Aggiungi" su una sessione')}
-                </span>
-                <button className="underline" onClick={() => setSelected(null)}>{t("Annulla")}</button>
-              </div>
-            )}
-
             {!readOnly && (
             <div className="flex flex-wrap items-center gap-2 text-sm">
               {slotSets.map((set) => (
@@ -354,18 +383,48 @@ export function Editor({
               <p className="card text-sm text-stone-600">{t("In questa giornata non è stato composto alcun orario.")}</p>
             )}
 
-            <div className="flex gap-3 overflow-x-auto pb-2">
+            {/* Resta in alto mentre si scorre: chi si sta inserendo o spostando e i nomi dei campi */}
+            <div className="sticky top-0 z-10 space-y-2 bg-paper pt-2">
+              {selectedAthlete && (
+                <div className="flex items-center justify-between gap-2 rounded-lg bg-brand-800 px-3 py-2 text-sm text-white shadow">
+                  <span>
+                    <strong>{selectedAthlete.name}</strong> {t('selezionato: tocca "＋ Aggiungi" su una sessione')}
+                  </span>
+                  <button className="underline" onClick={() => setSelected(null)}>{t("Annulla")}</button>
+                </div>
+              )}
+              {moving && (
+                <div className="flex items-center justify-between gap-2 rounded-lg bg-brand-800 px-3 py-2 text-sm text-white shadow">
+                  <span>
+                    <strong>{courtMap.get(moving.court_id)?.name} {moving.start}–{moving.end}</strong>{" "}
+                    {t("da spostare: scegli un posto libero o una sessione con cui scambiarla")}
+                  </span>
+                  <button className="underline" onClick={() => setMovingId(null)}>{t("Annulla")}</button>
+                </div>
+              )}
+              <div ref={courtNames} className="flex gap-3 overflow-x-hidden pb-2">
+                {visibleCourts.map((court) => (
+                  <div key={court.id} className="flex w-64 shrink-0 items-center gap-2 rounded-lg border border-[#e5e5e5] bg-white px-3 py-2 shadow-sm">
+                    <span className="h-3 w-3 shrink-0 rounded-full" style={{ backgroundColor: surfaceColor(surfaces, court.surface) }} />
+                    <span className="font-semibold">{court.name}</span>
+                    <span className="text-xs text-stone-500">
+                      {[surfaceName(surfaces, court.surface, t), limitsText(court, t)].filter(Boolean).join(" · ")}
+                    </span>
+                  </div>
+                ))}
+              </div>
+            </div>
+            {/* I nomi dei campi stanno fuori da qui per poter restare fissi: seguono lo scorrimento orizzontale */}
+            <div
+              className="flex gap-3 overflow-x-auto pb-2"
+              onScroll={(e) => {
+                if (courtNames.current) courtNames.current.scrollLeft = e.currentTarget.scrollLeft;
+              }}
+            >
               {visibleCourts.map((court) => {
                 const list = sessions.filter((s) => s.court_id === court.id).sort((a, b) => a.start.localeCompare(b.start));
                 return (
                   <div key={court.id} className="w-64 shrink-0 space-y-2">
-                    <div className="flex items-center gap-2 rounded-lg bg-white px-3 py-2 shadow-sm">
-                      <span className="h-3 w-3 rounded-full" style={{ backgroundColor: surfaceColor(surfaces, court.surface) }} />
-                      <span className="font-semibold">{court.name}</span>
-                      <span className="text-xs text-stone-500">
-                        {[surfaceName(surfaces, court.surface, t), limitsText(court, t)].filter(Boolean).join(" · ")}
-                      </span>
-                    </div>
                     {list.map((s) => (
                       <SessionCard
                         key={s.id}
@@ -377,6 +436,12 @@ export function Editor({
                           new Set(sessions.filter((o) => o.id !== s.id && overlaps(o, s)).flatMap((o) => o.coaches))
                         }
                         selected={selectedAthlete ?? null}
+                        onAdd={(athlete) => addAthlete(s, athlete)}
+                        moving={moving}
+                        onMove={() => startMove(s.id)}
+                        onSwap={() => {
+                          if (moving) run(() => swapSessions(moving.id, s.id), t("Sessioni scambiate ✓"), () => setMovingId(null));
+                        }}
                         warnings={issues.athleteWarnings}
                         problems={issues.sessionProblems[s.id]}
                         pending={pending}
@@ -384,7 +449,19 @@ export function Editor({
                         readOnly={readOnly}
                       />
                     ))}
-                    {!readOnly && <NewSession
+                    {moving && freePlaces(court.id).map((p) => (
+                      <button
+                        key={`${p.start}-${p.end}`}
+                        className={MOVE_BUTTON}
+                        disabled={pending}
+                        onClick={() =>
+                          run(() => moveSession(moving.id, court.id, p.start, p.end), t("Sessione spostata ✓"), () => setMovingId(null))
+                        }
+                      >
+                        {t("Sposta qui")} · <span className="tabular-nums">{p.start}–{p.end}</span>
+                      </button>
+                    ))}
+                    {!readOnly && !moving && <NewSession
                       defaultStart={list.length ? list[list.length - 1].end : (slotSets[0]?.slots[0]?.start ?? "09:00")}
                       slots={slotSets.flatMap((s) => s.slots)}
                       onCreate={(start, end, kind) => run(() => createSession(day, court.id, start, end, kind))}
@@ -577,6 +654,10 @@ function SessionCard({
   absentCoaches,
   busyCoaches,
   selected,
+  onAdd,
+  moving,
+  onMove,
+  onSwap,
   warnings,
   problems,
   pending,
@@ -592,6 +673,11 @@ function SessionCard({
   /** allenatori già in un'altra sessione alla stessa ora */
   busyCoaches: Set<string>;
   selected: PoolAthlete | null;
+  onAdd: (athlete: PoolAthlete) => void;
+  /** sessione che si sta spostando, può essere questa */
+  moving: DraftSession | null;
+  onMove: () => void;
+  onSwap: () => void;
   warnings: Record<string, string[]>;
   problems?: { blocking: string[]; warnings: string[] };
   pending: boolean;
@@ -610,6 +696,14 @@ function SessionCard({
     { label: t("Assenti"), list: freeCoaches.filter((c) => isAbsent(c.id)) },
   ].filter((g) => g.list.length > 0);
   const hasBlocking = Boolean(problems?.blocking.length);
+  const isMoving = moving?.id === s.id;
+  // i valori si rileggono a ogni apertura: spostando la sessione gli orari cambiano
+  const edit = () => {
+    setStart(s.start);
+    setEnd(s.end);
+    setLabel(s.label ?? "");
+    setEditing(true);
+  };
   const [noteFor, setNoteFor] = useState<string | null>(null);
   const [noteText, setNoteText] = useState("");
 
@@ -618,7 +712,7 @@ function SessionCard({
       <div className="rounded-xl border border-fuchsia-300 bg-fuchsia-100 p-3 text-sm text-fuchsia-900">
         <div className="flex items-center justify-between">
           <span className="font-semibold tabular-nums">{s.start}–{s.end} · {t("Occupato")}</span>
-          {!readOnly && <button className="text-xs underline" onClick={() => setEditing(true)}>{t("Modifica")}</button>}
+          {!readOnly && <button className="text-xs underline" onClick={edit}>{t("Modifica")}</button>}
         </div>
         {s.label && <div className="text-xs">{s.label}</div>}
         {problems?.blocking.map((p, i) => <div key={i} className="mt-1 text-xs text-red-700">⛔ {p}</div>)}
@@ -626,7 +720,7 @@ function SessionCard({
     );
 
   return (
-    <div className={`card space-y-2 p-3 text-sm ${hasBlocking ? "border-red-300" : ""}`}>
+    <div className={`card space-y-2 p-3 text-sm ${hasBlocking ? "border-red-300" : ""} ${isMoving ? "ring-2 ring-inset ring-brand-800" : ""}`}>
       {editing ? (
         <div className="space-y-2">
           <div className="flex gap-1">
@@ -667,8 +761,18 @@ function SessionCard({
             <div className="font-semibold tabular-nums">{s.start}–{s.end}</div>
             {s.label && <div className="text-xs text-stone-600">{s.label}</div>}
           </div>
-          {!readOnly && <button className="text-xs text-stone-500 underline" onClick={() => setEditing(true)}>{t("Modifica")}</button>}
+          {!readOnly && (
+            <span className="flex shrink-0 gap-3 text-xs text-stone-500">
+              <button className="underline" disabled={pending} onClick={onMove}>{t(isMoving ? "Annulla" : "Sposta")}</button>
+              <button className="underline" onClick={edit}>{t("Modifica")}</button>
+            </span>
+          )}
         </div>
+      )}
+      {moving && !isMoving && s.kind === "training" && (
+        <button className={MOVE_BUTTON} disabled={pending} onClick={onSwap}>
+          {s.athletes.length + s.coaches.length > 0 ? `⇄ ${t("Scambia con questa")}` : t("Sposta qui")}
+        </button>
       )}
 
       {problems && (problems.blocking.length > 0 || problems.warnings.length > 0) && (
@@ -765,7 +869,7 @@ function SessionCard({
           <button
             className="mt-1 w-full rounded-lg border border-dashed border-brand-700 py-1 text-xs font-medium text-brand-800 hover:bg-brand-50"
             disabled={pending}
-            onClick={() => run(() => assignAthlete(s.id, selected.id, true))}
+            onClick={() => onAdd(selected)}
           >
             ＋ {t("Aggiungi")} {selected.name}
           </button>

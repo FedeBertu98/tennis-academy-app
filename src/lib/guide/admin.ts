@@ -263,7 +263,7 @@ If a coach was in sessions already published, the notification tells you which: 
           it: (l) => `
 1. Apri ${l("Orario")} e controlla la data in alto.
 1. Crea le sessioni con uno dei tre modi qui sotto.
-1. Tocca un atleta nell'elenco, poi ${l("Aggiungi")} sulla sessione giusta. Chi è già assegnato ha ✓.
+1. Tocca un atleta nell'elenco, poi ${l("Aggiungi")} sulla sessione giusta. Chi è già assegnato ha ✓. Quando è in tutte le fasce che ha prenotato, l'atleta si deseleziona da solo: per inserirlo ancora toccalo di nuovo.
 1. Scegli almeno un allenatore per ogni sessione, dal menu **＋ allenatore…**. Sono divisi in liberi, già impegnati e assenti.
 1. Tocca ${l("Elimina sessioni vuote")} per togliere quelle senza atleti.
 
@@ -273,6 +273,13 @@ If a coach was in sessions already published, the notification tells you which: 
 - ${l("Copia campi e orari da")} riprende un altro giorno, con o senza allenatori. Gli atleti non vengono copiati.
 - ${l("Sessione / occupato")}, sotto un campo, ne crea una sola. Se il campo non è utilizzabile scegli ${l("Campo occupato")}.
 
+**Spostare o scambiare una sessione**
+
+1. Tocca ${l("Sposta")} sulla sessione.
+1. Tocca ${l("Sposta qui")} su un posto libero, oppure ${l("Scambia con questa")} su un'altra sessione: le due si scambiano campo e orario.
+
+Atleti, note, titolo e allenatori seguono la loro sessione. Poi controlla gli avvisi: a un'altra ora o su un altro campo le preferenze degli atleti possono non essere rispettate. Per un orario diverso da quelli proposti usa ${l("Modifica")}.
+
 **Altre cose utili**
 
 - Per inserire chi non si è segnato, cercalo in ${l("Altri atleti")}.
@@ -281,7 +288,7 @@ If a coach was in sessions already published, the notification tells you which: 
           en: (l) => `
 1. Open ${l("Orario")} and check the date at the top.
 1. Create the sessions in one of the three ways below.
-1. Tap an athlete in the list, then ${l("Aggiungi")} on the right session. Athletes already assigned have a ✓.
+1. Tap an athlete in the list, then ${l("Aggiungi")} on the right session. Athletes already assigned have a ✓. Once they are in every slot they signed up for, they are deselected automatically: to add them again, tap them again.
 1. Choose at least one coach for each session, from the **＋ coach…** menu. They are grouped as free, already busy and absent.
 1. Tap ${l("Elimina sessioni vuote")} to remove those without athletes.
 
@@ -290,6 +297,13 @@ If a coach was in sessions already published, the notification tells you which: 
 - The button with the name of a group of slots, for example **＋ Summer**, creates its slots on all active courts. If a court already has a session at that time, the slot is skipped. You set up the groups in ${l("Impostazioni")}.
 - ${l("Copia campi e orari da")} reuses another day, with or without coaches. Athletes are not copied.
 - ${l("Sessione / occupato")}, under a court, creates just one. If the court can't be used, choose ${l("Campo occupato")}.
+
+**Move or swap a session**
+
+1. Tap ${l("Sposta")} on the session.
+1. Tap ${l("Sposta qui")} on a free place, or ${l("Scambia con questa")} on another session: the two swap court and time.
+
+Athletes, notes, title and coaches stay with their session. Then check the warnings: at another time or on another court, athletes' preferences may not be met. For a time that is not offered, use ${l("Modifica")}.
 
 **Also useful**
 
