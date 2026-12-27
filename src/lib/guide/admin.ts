@@ -611,6 +611,28 @@ In ${l("Utenti")}, type the name in ${l("Cerca per nome")}, or choose a role and
         },
       },
       {
+        id: "allenatori-preferiti",
+        title: { it: "Scegliere gli allenatori preferiti di un atleta", en: "Choose an athlete's preferred coaches" },
+        body: {
+          it: (l) => `
+1. In ${l("Utenti")} tocca il nome dell'atleta.
+1. In ${l("Allenatori preferiti")} spunta uno o più allenatori.
+1. Tocca ${l("Salva preferiti")}.
+
+Li vedono solo gli amministratori: né l'atleta né gli allenatori, nemmeno chi ha dei permessi.
+
+Per ora sono un promemoria per te: non cambiano l'orario e in ${l("Orario")} non compaiono.`,
+          en: (l) => `
+1. In ${l("Utenti")}, tap the athlete's name.
+1. Under ${l("Allenatori preferiti")}, tick one or more coaches.
+1. Tap ${l("Salva preferiti")}.
+
+Only administrators see them: neither the athlete nor the coaches do, not even those with permissions.
+
+For now they are a reminder for you: they do not change the schedule and do not appear in ${l("Orario")}.`,
+        },
+      },
+      {
         id: "permessi",
         title: { it: "Dare permessi a un allenatore o preparatore", en: "Give permissions to a coach or fitness trainer" },
         body: {

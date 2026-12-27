@@ -95,6 +95,18 @@ export async function savePermissions(_: AdminState, formData: FormData): Promis
   return { ok: t("Permessi salvati ✓ Valgono da subito.") };
 }
 
+/** Allenatori preferiti di un atleta: l'elenco inviato sostituisce quello salvato. */
+export async function savePreferredCoaches(_: AdminState, formData: FormData): Promise<AdminState> {
+  const t = await getT();
+  await requireRole("admin");
+  const id = String(formData.get("id") ?? "");
+  const supabase = await createClient();
+  const { error } = await supabase.rpc("set_preferred_coaches", { p_athlete: id, p_coaches: formData.getAll("coaches").map(String) });
+  if (error) return { error: t("Non riuscito: {error}", { error: translateKnown(t, error.message) }) };
+  revalidatePath(`/admin/utenti/${id}`);
+  return { ok: t("Preferiti salvati ✓") };
+}
+
 /** L'admin modifica dati anagrafici e classifica di un utente. */
 export async function adminUpdateProfile(
   _: { error?: string; ok?: boolean },

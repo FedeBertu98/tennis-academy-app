@@ -11,9 +11,11 @@ import { ProfileForm } from "@/app/profilo/profile-form";
 import { adminDeleteUser, adminUpdateProfile, changeRole, setUserActive } from "../actions";
 import { fullProfiles } from "@/lib/full-profiles";
 import { inactiveIds } from "@/lib/inactive";
+import { loadCoachChoices } from "@/lib/preferred-coaches";
 import { loadStages } from "@/lib/stage";
 import { SetEmailForm, SetPasswordForm } from "../admin-forms";
 import { PermissionsForm } from "../permissions-form";
+import { PreferredCoachesForm } from "../preferred-coaches-form";
 import { StageCard } from "../stage-forms";
 import { ConfirmButton } from "@/components/confirm-button";
 
@@ -39,7 +41,11 @@ async function Content({ params }: Pick<PageProps<"/admin/utenti/[id]">, "params
   if (!u) notFound();
   // chi aspetta l'approvazione trova già proposto il ruolo che ha chiesto
   const requested = u.role === "pending" ? await requestedRole(supabase, u.id) : null;
-  const [off, stages] = await Promise.all([inactiveIds(supabase), loadStages(supabase, u.id)]);
+  const [off, stages, coaches] = await Promise.all([
+    inactiveIds(supabase),
+    loadStages(supabase, u.id),
+    u.role === "athlete" ? loadCoachChoices(supabase, u.id) : null,
+  ]);
   const inactive = off.has(u.id);
 
   return (
@@ -88,6 +94,8 @@ async function Content({ params }: Pick<PageProps<"/admin/utenti/[id]">, "params
       )}
 
       {(u.role === "coach" || u.role === "trainer") && <PermissionsForm id={u.id} permissions={u.permissions} />}
+
+      {coaches && <PreferredCoachesForm id={u.id} coaches={coaches} />}
 
       <ProfileForm profile={u} action={adminUpdateProfile} forAdmin />
       <SetEmailForm id={u.id} email={u.email} />
