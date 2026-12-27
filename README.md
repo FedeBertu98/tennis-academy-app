@@ -90,6 +90,14 @@ l'amministratore vede la lista dei disponibili e (dal passo 2) compone e pubblic
   da cui il database calcola i termini di richieste in ritardo e assenze. Serve la migration 26, da eseguire prima di
   mettere online l'app.
 
+## Allenatori preferiti
+
+- **Utenti → scheda di un atleta → Allenatori preferiti**: l'admin spunta uno o più allenatori (gli stessi assegnabili in Orario).
+  Serviranno ai suggerimenti automatici dell'orario; per ora non hanno altri effetti.
+- Li leggono e li cambiano solo gli admin, anche a livello di database: tabella `preferred_coaches`, separata da `profiles`
+  perché un atleta legge il proprio profilo. Non vanno mostrati ad atleti e staff, nemmeno a chi ha dei permessi.
+- Serve la migration 33, da eseguire prima di mettere online l'app; senza, la scelta non compare.
+
 ## Permessi per lo staff
 
 - **Utenti → scheda di un allenatore o preparatore → Permessi**: l'admin accende, una per una, alcune funzioni da admin

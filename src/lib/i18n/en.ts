@@ -975,4 +975,13 @@ export const en = {
   "Lo vedono solo la persona assente e chi gestisce le assenze.": "Only the absent person and whoever manages absences can see it.",
   "Lo vedono solo gli amministratori e chi gestisce le assenze dello staff.": "Only administrators and whoever manages staff absences can see it.",
   "Sono le istruzioni degli amministratori per le funzioni che ti hanno dato. Se citano una pagina che non vedi, chiedi a loro.": "These are the administrators' instructions for the features they gave you. If they mention a page you can't see, ask them.",
+
+  // allenatori preferiti (solo admin)
+  "Allenatori preferiti": "Preferred coaches",
+  "Salva preferiti": "Save preferred coaches",
+  "Preferiti salvati ✓": "Preferred coaches saved ✓",
+  "Spunta gli allenatori più adatti a questo atleta, anche più di uno. Li vedono solo gli amministratori: né l'atleta né gli allenatori.": "Tick the coaches best suited to this athlete, even more than one. Only administrators see them: neither the athlete nor the coaches do.",
+  "Non ci sono ancora allenatori.": "There are no coaches yet.",
+  "Solo un amministratore può scegliere gli allenatori preferiti": "Only an administrator can choose preferred coaches",
+  "Gli allenatori preferiti si scelgono solo per gli atleti": "Preferred coaches can only be chosen for athletes",
 } as const;
