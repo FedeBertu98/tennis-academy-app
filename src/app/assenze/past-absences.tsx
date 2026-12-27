@@ -30,7 +30,7 @@ export async function PastAbsences({ people, today }: { people: { id: string; na
       <h2 className="font-semibold">{t("Assenze passate")}</h2>
       {groups.length > 0 && (
         <p className="text-xs text-stone-600">
-          {t("Contano solo i giorni di allenamento. Una mattina o un pomeriggio valgono mezza giornata. I tornei sono contati a parte.")}
+          {t("Contano solo i giorni di allenamento. Una mattina o un pomeriggio valgono mezza giornata. I tornei sono contati a parte, weekend compresi.")}
         </p>
       )}
       {!rows ? (

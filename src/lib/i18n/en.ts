@@ -819,8 +819,8 @@ export const en = {
   "Non riesco a caricare le assenze passate, riprova.": "Couldn't load past absences, try again.",
   "1 giorno": "1 day",
   "{n} giorni": "{n} days",
-  "Contano solo i giorni di allenamento. Una mattina o un pomeriggio valgono mezza giornata. I tornei sono contati a parte.":
-    "Only training days count. A morning or an afternoon counts as half a day. Tournaments are counted separately.",
+  "Contano solo i giorni di allenamento. Una mattina o un pomeriggio valgono mezza giornata. I tornei sono contati a parte, weekend compresi.":
+    "Only training days count. A morning or an afternoon counts as half a day. Tournaments are counted separately, weekends included.",
   "Togliere questa assenza? {period}": "Remove this absence? {period}",
   "Non puoi esserci?": "Can't be there?",
 
