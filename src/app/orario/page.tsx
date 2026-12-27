@@ -10,6 +10,7 @@ import { addDays, formatDay, formatDeadline, isISODate, todayISO } from "@/lib/d
 import { slotOf, type PublishedSession, type PublishedSnapshot } from "@/lib/types";
 import { surfaceColor, surfaceName, type SurfaceInfo } from "@/lib/surfaces";
 import { loadSurfaces } from "@/lib/surfaces-server";
+import { GuestTag } from "@/components/guest-tag";
 import { PrintButton } from "@/components/print-button";
 import { PushToggle } from "@/components/push-toggle";
 
@@ -127,6 +128,7 @@ async function Content({ searchParams }: Pick<PageProps<"/orario">, "searchParam
                     const myNote = s.athletes.find((a) => a.id === me.id)?.note;
                     const iAmAbsent = absent.has(`${me.id}|${slotOf(s.start)}`);
                     const others = s.athletes.filter((a) => a.id !== me.id);
+                    const guests = s.guests ?? [];
                     const otherCoaches = s.coaches.filter((c) => c.id !== me.id);
                     return (
                       <li key={s.id} className="rounded-lg bg-white p-2">
@@ -141,22 +143,36 @@ async function Content({ searchParams }: Pick<PageProps<"/orario">, "searchParam
                         {isCoach ? (
                           <div className="mt-1 text-stone-700">
                             <span className="text-stone-500">{t("Giocatori:")} </span>
-                            {s.athletes.length
-                              ? s.athletes.map((a, i) => (
-                                  <span key={a.id}>
-                                    {i > 0 && ", "}
-                                    {a.name}
-                                    {absent.has(`${a.id}|${slotOf(s.start)}`) && <AbsentTag t={t} />}
-                                    {a.note && <span className="ml-1 rounded bg-amber-100 px-1 text-xs">{a.note}</span>}
-                                  </span>
-                                ))
-                              : t("nessuno")}
+                            {s.athletes.length === 0 && guests.length === 0 && t("nessuno")}
+                            {s.athletes.map((a, i) => (
+                              <span key={a.id}>
+                                {i > 0 && ", "}
+                                {a.name}
+                                {absent.has(`${a.id}|${slotOf(s.start)}`) && <AbsentTag t={t} />}
+                                {a.note && <span className="ml-1 rounded bg-amber-100 px-1 text-xs">{a.note}</span>}
+                              </span>
+                            ))}
+                            {guests.map((g, i) => (
+                              <span key={g.id}>
+                                {i + s.athletes.length > 0 && ", "}
+                                {g.name}
+                                <GuestTag />
+                                {g.level && <span className="ml-1 text-xs text-stone-500">{g.level}</span>}
+                              </span>
+                            ))}
                           </div>
                         ) : (
-                          others.length > 0 && (
+                          others.length + guests.length > 0 && (
                             <div className="mt-1 text-stone-700">
                               <span className="text-stone-500">{t("Con:")} </span>
                               {others.map((a) => a.name).join(", ")}
+                              {guests.map((g, i) => (
+                                <span key={g.id}>
+                                  {i + others.length > 0 && ", "}
+                                  {g.name}
+                                  <GuestTag />
+                                </span>
+                              ))}
                             </div>
                           )
                         )}
@@ -249,6 +265,12 @@ function SessionBox({
             {a.name}
             {absent.has(`${a.id}|${slotOf(s.start)}`) && <AbsentTag t={t} />}
             {a.note && <span className="ml-1 text-xs text-stone-500">{a.note}</span>}
+          </li>
+        ))}
+        {(s.guests ?? []).map((g) => (
+          <li key={`g${g.id}`}>
+            {g.name}
+            <GuestTag />
           </li>
         ))}
       </ul>

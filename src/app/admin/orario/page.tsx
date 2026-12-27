@@ -9,7 +9,7 @@ import { isISODate } from "@/lib/dates";
 import { isPastDay, nextTrainingDay } from "@/lib/training-days";
 import { rankingLabel, rankingSortKey } from "@/lib/ranking";
 import { fingerprint, type DraftSession, type PoolAthlete } from "@/lib/schedule";
-import type { Court, Preferences, Profile, PublishedSnapshot, Slot } from "@/lib/types";
+import type { Court, Guest, Preferences, Profile, PublishedSnapshot, Slot } from "@/lib/types";
 import { getT } from "@/lib/i18n/server";
 import { readSlotSets } from "@/lib/slot-sets";
 import { loadSurfaces } from "@/lib/surfaces-server";
@@ -35,7 +35,7 @@ async function Content({ searchParams }: Pick<PageProps<"/admin/orario">, "searc
     supabase.from("courts").select("id, name, surface, active, sort_order, min_athletes, max_athletes").order("sort_order").order("id").returns<Court[]>(),
     supabase
       .from("sessions")
-      .select("id, kind, court_id, start_time, end_time, label, session_athletes(athlete_id, note), session_coaches(coach_id)")
+      .select("id, kind, court_id, start_time, end_time, label, session_athletes(athlete_id, note), session_coaches(coach_id), session_guests(id, name, level)")
       .eq("day", day)
       .order("start_time"),
     supabase
@@ -72,6 +72,7 @@ async function Content({ searchParams }: Pick<PageProps<"/admin/orario">, "searc
         .map((a) => [a.athlete_id, a.note as string]),
     ),
     coaches: ((s.session_coaches as { coach_id: string }[]) ?? []).map((c) => c.coach_id),
+    guests: ((s.session_guests as Guest[]) ?? []).sort((a, b) => a.name.localeCompare(b.name, "it")),
   }));
 
   const [off, stages] = await Promise.all([inactiveIds(supabase), loadStages(supabase)]);
@@ -119,6 +120,7 @@ async function Content({ searchParams }: Pick<PageProps<"/admin/orario">, "searc
       label: s.label,
       athletes: s.athletes.map((a) => `${a}|${s.notes[a] ?? ""}`),
       coaches: s.coaches,
+      guests: s.guests,
     })),
   );
   const publishedFp = published
@@ -131,6 +133,7 @@ async function Content({ searchParams }: Pick<PageProps<"/admin/orario">, "searc
           label: s.label,
           athletes: s.athletes.map((a) => `${a.id}|${a.note ?? ""}`),
           coaches: s.coaches.map((c) => c.id),
+          guests: s.guests ?? [],
         })),
       )
     : null;

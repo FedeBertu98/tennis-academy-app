@@ -43,6 +43,10 @@ l'amministratore vede la lista dei disponibili e (dal passo 2) compone e pubblic
   che ha prenotato. I nomi dei campi restano in alto mentre si scorre.
 - **Spostare e scambiare** (Orario): "Sposta" su una sessione, poi un posto libero o un'altra sessione con cui scambiare
   campo e orario. Atleti, note e allenatori seguono la sessione.
+- **Ospiti** (Orario): "＋ Ospite" su una sessione aggiunge chi viene per un solo allenamento, con nome e livello facoltativo,
+  senza account. Conta nel minimo e nel massimo di atleti del campo; niente notifiche né statistiche, perché nella
+  fotografia pubblicata sta in `guests`, separato da `athletes`. Serve la migration 28, da eseguire prima di mettere
+  online l'app.
 - **Pubblica**: salva una "fotografia" dell'orario che atleti e allenatori vedono in **Orario**
   (con "I miei allenamenti" e pulsante Stampa/PDF). Le modifiche successive restano in bozza
   finché non premi "Pubblica aggiornamento".
@@ -55,7 +59,7 @@ l'amministratore vede la lista dei disponibili e (dal passo 2) compone e pubblic
 - **Nota per atleta** nella sessione (es. "h.10", "1H", "30min"), visibile nell'orario pubblicato.
 - **Fasce standard** (Impostazioni): uno o più gruppi, ognuno con il nome scelto dall'admin; in Orario ogni gruppo ha un
   pulsante che crea le sue fasce su tutti i campi attivi, saltando gli orari già occupati da una sessione.
-  "Elimina sessioni vuote" toglie quelle rimaste senza atleti.
+  "Elimina sessioni vuote" toglie quelle rimaste senza atleti né ospiti.
 - **Stampa**: tabella campi × orari divisa in mattina/pomeriggio, A4 orizzontale.
 - **Notifiche push**: atleti e allenatori attivano le notifiche da Presenze/Orario; alla pubblicazione
   (o all'aggiornamento) ricevono un avviso. Su iPhone serve aggiungere l'app alla schermata Home.

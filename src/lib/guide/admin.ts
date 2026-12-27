@@ -313,6 +313,38 @@ Athletes, notes, title and coaches stay with their session. Then check the warni
         },
       },
       {
+        id: "ospiti",
+        title: { it: "Inserire un ospite per un solo allenamento", en: "Add a guest for a single session" },
+        body: {
+          it: (l) => `
+Serve per chi viene una volta sola e non ha un account.
+
+1. In ${l("Orario")}, sulla sessione giusta, tocca ＋ ${l("Ospite")}.
+1. Scrivi il nome e, se vuoi, il livello. Poi tocca ${l("Aggiungi")}.
+1. Pubblica l'orario, o l'aggiornamento.
+
+- Nell'orario, nel PDF e negli allenamenti dell'allenatore compare con la scritta ${l("ospite")}. L'allenatore vede anche il livello.
+- Conta nel minimo e nel massimo di atleti del campo, ma non nelle statistiche.
+- Non riceve notifiche: ora e campo comunicaglieli tu.
+- Se viene a due sessioni, aggiungilo a tutte e due. Per correggere il nome toglilo con × e inseriscilo di nuovo.
+
+Se resta più giorni conviene un account in stage, da ${l("Utenti")}.`,
+          en: (l) => `
+Use this for someone who comes only once and has no account.
+
+1. In ${l("Orario")}, on the right session, tap ＋ ${l("Ospite")}.
+1. Enter the name and, if you like, the level. Then tap ${l("Aggiungi")}.
+1. Publish the schedule, or the update.
+
+- In the schedule, in the PDF and in the coach's sessions they appear with the label ${l("ospite")}. The coach also sees the level.
+- They count towards the court's minimum and maximum number of athletes, but not in the statistics.
+- They get no notifications: tell them the time and court yourself.
+- If they come to two sessions, add them to both. To correct the name, remove them with × and add them again.
+
+If they stay for several days, a camp account from ${l("Utenti")} is a better choice.`,
+        },
+      },
+      {
         id: "avvisi-orario",
         title: { it: "Avvisi rossi e gialli nell'orario", en: "Red and yellow warnings in the schedule" },
         body: {

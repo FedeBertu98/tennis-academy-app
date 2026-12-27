@@ -175,7 +175,7 @@ The time limit is the same as for late requests.`,
           it: (l) => `
 Segnare la presenza non basta: campo e ora li trovi nella pagina ${l("Orario")}, dopo la pubblicazione.
 
-- ${l("I miei allenamenti")}, in alto, mostra ora, campo, compagni e allenatore. Se leggi «Oggi non sei in programma», in quel giorno non sei inserito.
+- ${l("I miei allenamenti")}, in alto, mostra ora, campo, compagni e allenatore. Con ${l("ospite")} è segnato chi viene solo per quell'allenamento. Se leggi «Oggi non sei in programma», in quel giorno non sei inserito.
 - Sotto trovi l'orario completo di tutti i campi.
 - Con le frecce, o toccando una data, cambi giorno.
 - Con **📄 PDF** scarichi l'orario o lo condividi.
@@ -184,7 +184,7 @@ Segnare la presenza non basta: campo e ora li trovi nella pagina ${l("Orario")},
           en: (l) => `
 Marking your attendance is not enough: your court and time are on the ${l("Orario")} page, once it is published.
 
-- ${l("I miei allenamenti")}, at the top, shows time, court, partners and coach. If you read “You are not on the schedule for this day”, you have no training that day.
+- ${l("I miei allenamenti")}, at the top, shows time, court, partners and coach. ${l("ospite")} marks someone who comes only for that session. If you read “You are not on the schedule for this day”, you have no training that day.
 - Below it you find the full schedule for all courts.
 - Use the arrows, or tap a date, to change day.
 - Use **📄 PDF** to download or share the schedule.

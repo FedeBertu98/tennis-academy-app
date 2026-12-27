@@ -130,6 +130,27 @@ export async function assignAthlete(sessionId: number, athleteId: string, on: bo
   return done();
 }
 
+/** Aggiunge alla sessione chi viene per un solo allenamento, senza account. */
+export async function addGuest(sessionId: number, name: string, level: string): Promise<Result> {
+  const t = await getT();
+  const guest = name.trim().slice(0, 60).trim();
+  if (!guest) return { error: t("Scrivi il nome dell'ospite") };
+  const supabase = await createClient();
+  if (await locked(supabase, sessionId)) return { error: t(PAST) };
+  const { error } = await supabase
+    .from("session_guests")
+    .insert({ session_id: sessionId, name: guest, level: level.trim().slice(0, 30).trim() || null });
+  return error ? { error: t("Operazione non riuscita") } : done();
+}
+
+export async function removeGuest(sessionId: number, guestId: number): Promise<Result> {
+  const t = await getT();
+  const supabase = await createClient();
+  if (await locked(supabase, sessionId)) return { error: t(PAST) };
+  const { error } = await supabase.from("session_guests").delete().match({ id: guestId, session_id: sessionId });
+  return error ? { error: t("Operazione non riuscita") } : done();
+}
+
 export async function assignCoach(sessionId: number, coachId: string, on: boolean): Promise<Result> {
   const t = await getT();
   const supabase = await createClient();
@@ -191,18 +212,19 @@ export async function createStandardGrid(day: string, setId: string): Promise<Re
   };
 }
 
-/** Elimina le sessioni vuote (senza atleti) di un giorno, dopo aver composto l'orario. */
+/** Elimina le sessioni vuote (senza atleti né ospiti) di un giorno, dopo aver composto l'orario. */
 export async function deleteEmptySessions(day: string): Promise<Result> {
   const t = await getT();
   if (!isISODate(day)) return { error: t("Data non valida") };
   if (isPastDay(day)) return { error: t(PAST) };
   const supabase = await createClient();
-  const { data } = await supabase
+  const { data, error: e } = await supabase
     .from("sessions")
-    .select("id, session_athletes(athlete_id)")
+    .select("id, session_athletes(athlete_id), session_guests(id)")
     .eq("day", day)
     .eq("kind", "training");
-  const empty = (data ?? []).filter((s) => !(s.session_athletes as unknown[])?.length).map((s) => s.id);
+  if (e) return { error: t("Lettura non riuscita") };
+  const empty = data.filter((s) => !s.session_athletes.length && !s.session_guests.length).map((s) => s.id);
   if (!empty.length) return { error: t("Non ci sono sessioni vuote") };
   const { error } = await supabase.from("sessions").delete().in("id", empty);
   return error ? { error: t("Eliminazione non riuscita") } : done();

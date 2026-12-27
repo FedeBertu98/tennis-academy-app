@@ -4,6 +4,7 @@ import { surfaceName, type SurfaceInfo } from "./surfaces";
 import {
   slotOf,
   timePrefText,
+  type Guest,
   type SessionKind,
   type Preferences,
   type Slot,
@@ -20,6 +21,7 @@ export type DraftSession = {
   /** note per atleta: athleteId -> nota */
   notes: Record<string, string>;
   coaches: string[];
+  guests: Guest[];
 };
 
 export type PoolAthlete = {
@@ -91,7 +93,7 @@ export function analyze(
   // Atleti per campo: sotto il minimo avvisa, sopra il massimo blocca. Le sessioni ancora vuote non contano.
   for (const s of sessions) {
     const court = courts.get(s.court_id);
-    const n = s.athletes.length;
+    const n = s.athletes.length + s.guests.length;
     if (s.kind !== "training" || !court || n === 0) continue;
     if (court.min_athletes !== null && n < court.min_athletes) {
       prob(s.id).warnings.push(t("Pochi atleti: {n}, minimo {min}", { n, min: court.min_athletes }));
@@ -187,11 +189,18 @@ export function fingerprint(
     label: string | null;
     athletes: string[]; // "id|nota"
     coaches: string[];
+    guests: Guest[];
   }[],
 ) {
   return JSON.stringify(
     sessions
-      .map((s) => ({ ...s, label: s.label ?? null, athletes: [...s.athletes].sort(), coaches: [...s.coaches].sort() }))
+      .map((s) => ({
+        ...s,
+        label: s.label ?? null,
+        athletes: [...s.athletes].sort(),
+        coaches: [...s.coaches].sort(),
+        guests: s.guests.map((g) => `${g.id}|${g.name}|${g.level ?? ""}`).sort(),
+      }))
       .sort((a, b) => a.court - b.court || a.start.localeCompare(b.start)),
   );
 }

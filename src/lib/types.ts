@@ -109,6 +109,9 @@ export type FitnessRecord = {
 /** Orario pubblicato (fotografia salvata al momento della pubblicazione). */
 export type SessionKind = "training" | "blocked";
 
+/** Chi viene per un solo allenamento, senza account. */
+export type Guest = { id: number; name: string; level: string | null };
+
 export type PublishedSession = {
   id: number;
   kind?: SessionKind;
@@ -117,6 +120,8 @@ export type PublishedSession = {
   end: string;
   label: string | null;
   athletes: { id: string; name: string; note?: string | null }[];
+  /** assente negli orari pubblicati prima della migration 28 */
+  guests?: Guest[];
   coaches: { id: string; name: string }[];
 };
 export type PublishedSnapshot = { sessions: PublishedSession[] };
