@@ -49,7 +49,7 @@ export function vapidInfo() {
   return { subject: vapidSubject(), chiavi_corrispondono: vapidKeysMatch() };
 }
 
-/** Avvisa atleti e allenatori presenti nell'orario pubblicato di un giorno. */
+/** Avvisa atleti e allenatori presenti nell'orario pubblicato di un giorno, e tutti i preparatori fisici attivi. */
 export async function notifyPublished(supabase: Supa, day: string, msg: MessageFor) {
   if (!configured()) return { sent: 0, skipped: "notifiche non configurate" as const };
   const { data: targets, error } = await supabase.rpc("push_targets", { d: day });

@@ -75,7 +75,7 @@ async function Content({ searchParams }: Pick<PageProps<"/preparazione">, "searc
       </div>
 
       {/* è la prima pagina che vede il preparatore: l'admin ha già l'invito in Disponibili */}
-      {me.role === "trainer" && <PushToggle hideWhenOn prompt="Ricevi una notifica per ogni comunicazione" />}
+      {me.role === "trainer" && <PushToggle hideWhenOn prompt="Ricevi una notifica quando esce l'orario o c'è una comunicazione" />}
 
       <form className="flex items-center justify-center gap-2 text-sm" action="/preparazione">
         <input key={day} type="date" name="giorno" aria-label={t("Giorno")} max={today} defaultValue={day} className="input w-auto py-1" />
