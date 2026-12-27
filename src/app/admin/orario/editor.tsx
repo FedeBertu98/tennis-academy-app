@@ -102,6 +102,12 @@ export function Editor({
         .flatMap((s) => s.athletes.filter((a) => athleteMap.get(a)?.absent?.includes(slotOf(s.start)))),
     ),
   ].map((id) => names.get(id) ?? "?");
+  const noCoachCount = issues.noCoach.reduce((n, c) => n + c.times.length, 0);
+  const toFix = [
+    noCoachCount && (noCoachCount === 1 ? t("1 sessione senza allenatore") : t("{n} sessioni senza allenatore", { n: noCoachCount })),
+    issues.conflicts.length &&
+      (issues.conflicts.length === 1 ? t("1 sovrapposizione") : t("{n} sovrapposizioni", { n: issues.conflicts.length })),
+  ].filter(Boolean);
   const warningCount = Object.values(issues.athleteWarnings).reduce((n, w) => n + w.length, 0);
 
   // quante sessioni ha ogni atleta, per fascia
@@ -153,11 +159,11 @@ export function Editor({
           disabled={
             pending ||
             !sessions.some((s) => s.kind === "training") ||
-            issues.blocking.length > 0 ||
+            toFix.length > 0 ||
             (Boolean(publishedAt) && upToDate)
           }
           onClick={() => run(() => publishDay(day), t("Orario pubblicato ✓"))}
-          title={issues.blocking.length ? t("Risolvi prima i problemi in rosso") : undefined}
+          title={toFix.length ? t("Risolvi prima i problemi in rosso") : undefined}
         >
           {t(publishedAt ? "Pubblica aggiornamento" : "Pubblica orario")}
         </button>
@@ -236,13 +242,25 @@ export function Editor({
         </div>
       )}
 
-      {!readOnly && issues.blocking.length > 0 && (
-        <div className="rounded-lg border border-red-200 bg-red-50 p-3 text-sm text-red-900">
-          <div className="font-medium">{t("Da sistemare prima di pubblicare:")}</div>
-          <ul className="ml-4 list-disc">
-            {issues.blocking.map((b, i) => <li key={i}>{b}</li>)}
-          </ul>
-        </div>
+      {!readOnly && toFix.length > 0 && (
+        <details className="rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-900">
+          <summary className="cursor-pointer">
+            <span className="font-medium">{t("Da sistemare prima di pubblicare:")}</span> {toFix.join(" · ")}
+          </summary>
+          <div className="mt-2 max-h-60 space-y-2 overflow-y-auto text-xs">
+            {issues.conflicts.length > 0 && (
+              <ul className="ml-4 list-disc">
+                {issues.conflicts.map((c, i) => <li key={i}>{c}</li>)}
+              </ul>
+            )}
+            {issues.noCoach.length > 0 && (
+              <div>
+                <div className="font-medium">{t("Senza allenatore")}</div>
+                {issues.noCoach.map((c, i) => <div key={i}>{c.court}: {c.times.join(" · ")}</div>)}
+              </div>
+            )}
+          </div>
+        </details>
       )}
       {!readOnly && warningCount > 0 && (
         <p className="text-center text-xs text-amber-800">

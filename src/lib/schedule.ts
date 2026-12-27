@@ -40,7 +40,10 @@ export const overlaps = (a: { start: string; end: string }, b: { start: string; 
   a.start < b.end && b.start < a.end;
 
 export type Issues = {
-  blocking: string[];
+  /** sessioni senza allenatore, raccolte per campo (impediscono la pubblicazione) */
+  noCoach: { court: string; times: string[] }[];
+  /** sovrapposizioni di campi o atleti (impediscono la pubblicazione) */
+  conflicts: string[];
   /** avvisi per coppia sessione/atleta: chiave `${sessionId}|${athleteId}` */
   athleteWarnings: Record<string, string[]>;
   /** problemi per sessione (bloccanti o avvisi) */
@@ -57,7 +60,8 @@ export function analyze(
   surfaces: SurfaceInfo[],
   t: Translate,
 ): Issues {
-  const blocking: string[] = [];
+  const noCoach = new Map<number, Issues["noCoach"][number]>();
+  const conflicts: string[] = [];
   const athleteWarnings: Issues["athleteWarnings"] = {};
   const sessionProblems: Issues["sessionProblems"] = {};
   const prob = (id: number) => (sessionProblems[id] ??= { blocking: [], warnings: [] });
@@ -66,7 +70,9 @@ export function analyze(
   for (const s of sessions) {
     if (s.kind === "training" && s.coaches.length === 0) {
       prob(s.id).blocking.push(t("Manca l'allenatore"));
-      blocking.push(t("{session}: manca l'allenatore", { session: fmt(s) }));
+      const group = noCoach.get(s.court_id) ?? { court: courts.get(s.court_id)?.name ?? t("Campo"), times: [] };
+      group.times.push(`${s.start}-${s.end}`);
+      noCoach.set(s.court_id, group);
     }
   }
 
@@ -85,7 +91,7 @@ export function analyze(
         const why = a.kind === "blocked" || b.kind === "blocked" ? t("il campo è occupato") : t("si sovrappongono sullo stesso campo");
         prob(a.id).blocking.push(t("In conflitto con {time}: {why}", { time: `${b.start}-${b.end}`, why }));
         prob(b.id).blocking.push(t("In conflitto con {time}: {why}", { time: `${a.start}-${a.end}`, why }));
-        blocking.push(t("{a} e {b}: {why}", { a: fmt(a), b: fmt(b), why }));
+        conflicts.push(t("{a} e {b}: {why}", { a: fmt(a), b: fmt(b), why }));
       }
     }
 
@@ -100,7 +106,7 @@ export function analyze(
       for (let j = i + 1; j < list.length; j++)
         if (overlaps(list[i], list[j])) {
           const n = names.get(pid) ?? t("Atleta");
-          blocking.push(t("{name} è in due sessioni sovrapposte ({a} e {b})", { name: n, a: fmt(list[i]), b: fmt(list[j]) }));
+          conflicts.push(t("{name} è in due sessioni sovrapposte ({a} e {b})", { name: n, a: fmt(list[i]), b: fmt(list[j]) }));
           for (const s of [list[i], list[j]])
             (athleteWarnings[`${s.id}|${pid}`] ??= []).push(t("In un'altra sessione alla stessa ora"));
         }
@@ -137,7 +143,11 @@ export function analyze(
     }
   }
 
-  return { blocking, athleteWarnings, sessionProblems };
+  // stesso ordine dei campi nella pagina
+  const order = [...courts.keys()];
+  const byCourt = [...noCoach].sort(([a], [b]) => order.indexOf(a) - order.indexOf(b)).map(([, group]) => group);
+
+  return { noCoach: byCourt, conflicts, athleteWarnings, sessionProblems };
 }
 
 /** Rappresentazione normalizzata per confrontare bozza e versione pubblicata. */
