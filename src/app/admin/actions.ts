@@ -4,6 +4,7 @@ import { revalidatePath } from "next/cache";
 import { createClient } from "@/lib/supabase/server";
 import { getT } from "@/lib/i18n/server";
 import { isISODate, romeLocalToDate } from "@/lib/dates";
+import { GUEST_LEVEL_MAX, GUEST_NAME_MAX } from "@/lib/guests";
 import { SLOTS, type Slot, type TimePref } from "@/lib/types";
 import { parsePreferences } from "@/lib/preferences";
 import { parseSlots, SLOT_SET_NAME_MAX, SLOT_SETS_MAX, type SlotSet } from "@/lib/slot-sets";
@@ -69,6 +70,37 @@ export async function adminRemoveAvailability(formData: FormData) {
   const supabase = await createClient();
   await supabase.from("availability").delete().match({ athlete_id, day, slot });
   revalidatePath("/admin");
+}
+
+/** Aggiunge ai disponibili chi viene per un solo allenamento, senza account. */
+export async function addGuest(
+  day: string,
+  slot: Slot,
+  name: string,
+  level: string,
+): Promise<{ ok: true } | { error: string }> {
+  const t = await getT();
+  if (!isISODate(day) || !SLOTS.includes(slot)) return { error: t("Dati non validi") };
+  if (isPastDay(day)) return { error: t("Le giornate passate non sono modificabili") };
+  const guest = name.trim().slice(0, GUEST_NAME_MAX).trim();
+  if (!guest) return { error: t("Scrivi il nome dell'ospite") };
+  const supabase = await createClient();
+  const { error } = await supabase
+    .from("guests")
+    .insert({ day, slot, name: guest, level: level.trim().slice(0, GUEST_LEVEL_MAX).trim() || null });
+  if (error) return { error: t("Salvataggio non riuscito: {error}", { error: error.message }) };
+  revalidatePath("/admin", "layout");
+  return { ok: true };
+}
+
+/** Toglie l'ospite dai disponibili e dalle sessioni in cui era inserito. */
+export async function removeGuest(formData: FormData) {
+  const day = String(formData.get("day") ?? "");
+  const id = Number(formData.get("guest_id"));
+  if (!isISODate(day) || isPastDay(day) || !Number.isInteger(id)) return;
+  const supabase = await createClient();
+  await supabase.from("guests").delete().match({ id, day });
+  revalidatePath("/admin", "layout");
 }
 
 export async function saveSettings(formData: FormData) {

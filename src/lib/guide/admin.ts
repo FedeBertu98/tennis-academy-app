@@ -168,6 +168,44 @@ Past days are read only.`,
         },
       },
       {
+        id: "ospiti",
+        title: { it: "Aggiungere un ospite per un solo allenamento", en: "Add a guest for a single session" },
+        body: {
+          it: (l) => `
+Serve per chi viene una volta sola e non ha un account.
+
+1. In ${l("Disponibili")} apri il giorno giusto e, sotto la mattina o il pomeriggio, tocca ＋ ${l("Ospite")}.
+1. Scrivi il nome e, se vuoi, il livello. Poi tocca ${l("Aggiungi")}.
+1. In ${l("Orario")} lo trovi in cima alla lista dei giocatori: inseriscilo in una sessione come un atleta. Finché non ha ✓ è ancora da assegnare.
+
+Il pulsante ＋ ${l("Ospite")} c'è anche in ${l("Orario")}, sotto la lista dei giocatori.
+
+- Nell'orario, nel PDF e negli allenamenti dell'allenatore compare con la scritta ${l("ospite")}. L'allenatore vede anche il livello.
+- Conta nel minimo e nel massimo di atleti del campo, ma non nelle statistiche.
+- Non riceve notifiche: ora e campo comunicaglieli tu.
+- Se viene mattina e pomeriggio, aggiungilo in tutte e due le fasce.
+- Con × in ${l("Disponibili")} lo togli anche dalle sessioni in cui era inserito. Se l'orario è già pubblicato, tocca poi ${l("Pubblica aggiornamento")}.
+
+Se resta più giorni conviene un account in stage, da ${l("Utenti")}.`,
+          en: (l) => `
+Use this for someone who comes only once and has no account.
+
+1. In ${l("Disponibili")}, open the right day and, under the morning or afternoon, tap ＋ ${l("Ospite")}.
+1. Enter the name and, if you like, the level. Then tap ${l("Aggiungi")}.
+1. In ${l("Orario")} you find them at the top of the player list: put them in a session like an athlete. Until they have a ✓, they still need to be assigned.
+
+The ＋ ${l("Ospite")} button is also in ${l("Orario")}, below the player list.
+
+- In the schedule, in the PDF and in the coach's sessions they appear with the label ${l("ospite")}. The coach also sees the level.
+- They count towards the court's minimum and maximum number of athletes, but not in the statistics.
+- They get no notifications: tell them the time and court yourself.
+- If they come in the morning and in the afternoon, add them to both.
+- × in ${l("Disponibili")} also removes them from the sessions they were in. If the schedule is already published, then tap ${l("Pubblica aggiornamento")}.
+
+If they stay for several days, a camp account from ${l("Utenti")} is a better choice.`,
+        },
+      },
+      {
         id: "ordine-classifiche",
         title: { it: "Ordine per classifica e «NC»", en: "Ranking order and “NC”" },
         body: {

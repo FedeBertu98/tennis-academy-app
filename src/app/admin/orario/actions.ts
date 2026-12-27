@@ -4,6 +4,7 @@ import { revalidatePath } from "next/cache";
 import { createClient } from "@/lib/supabase/server";
 import { translateKnown } from "@/lib/i18n";
 import { getT } from "@/lib/i18n/server";
+import { guestId } from "@/lib/guests";
 import { formatDay, isISODate } from "@/lib/dates";
 import { notifyPublished } from "@/lib/push";
 import { readSlotSets, type TimeSlot } from "@/lib/slot-sets";
@@ -119,13 +120,23 @@ export async function swapSessions(idA: number, idB: number): Promise<Result> {
   return done();
 }
 
+/** Dove è salvata la presenza in una sessione: gli ospiti hanno una tabella loro. */
+function assignment(sessionId: number, athleteId: string): { table: string; row: Record<string, string | number> } {
+  const guest = guestId(athleteId);
+  return guest === null
+    ? { table: "session_athletes", row: { session_id: sessionId, athlete_id: athleteId } }
+    : { table: "session_guests", row: { session_id: sessionId, guest_id: guest } };
+}
+
+/** Inserisce o toglie un atleta o un ospite (vedi guestKey). */
 export async function assignAthlete(sessionId: number, athleteId: string, on: boolean): Promise<Result> {
   const t = await getT();
   const supabase = await createClient();
   if (await locked(supabase, sessionId)) return { error: t(PAST) };
+  const { table, row } = assignment(sessionId, athleteId);
   const { error } = on
-    ? await supabase.from("session_athletes").insert({ session_id: sessionId, athlete_id: athleteId })
-    : await supabase.from("session_athletes").delete().match({ session_id: sessionId, athlete_id: athleteId });
+    ? await supabase.from(table).insert(row)
+    : await supabase.from(table).delete().match(row);
   if (error && !/duplicate/i.test(error.message)) return { error: t("Operazione non riuscita") };
   return done();
 }
@@ -145,10 +156,11 @@ export async function setAthleteNote(sessionId: number, athleteId: string, note:
   const t = await getT();
   const supabase = await createClient();
   if (await locked(supabase, sessionId)) return { error: t(PAST) };
+  const { table, row } = assignment(sessionId, athleteId);
   const { error } = await supabase
-    .from("session_athletes")
+    .from(table)
     .update({ note: note.trim().slice(0, 40) || null })
-    .match({ session_id: sessionId, athlete_id: athleteId });
+    .match(row);
   return error ? { error: t("Nota non salvata") } : done();
 }
 
@@ -191,18 +203,19 @@ export async function createStandardGrid(day: string, setId: string): Promise<Re
   };
 }
 
-/** Elimina le sessioni vuote (senza atleti) di un giorno, dopo aver composto l'orario. */
+/** Elimina le sessioni vuote (senza atleti né ospiti) di un giorno, dopo aver composto l'orario. */
 export async function deleteEmptySessions(day: string): Promise<Result> {
   const t = await getT();
   if (!isISODate(day)) return { error: t("Data non valida") };
   if (isPastDay(day)) return { error: t(PAST) };
   const supabase = await createClient();
-  const { data } = await supabase
+  const { data, error: e } = await supabase
     .from("sessions")
-    .select("id, session_athletes(athlete_id)")
+    .select("id, session_athletes(athlete_id), session_guests(guest_id)")
     .eq("day", day)
     .eq("kind", "training");
-  const empty = (data ?? []).filter((s) => !(s.session_athletes as unknown[])?.length).map((s) => s.id);
+  if (e) return { error: t("Lettura non riuscita") };
+  const empty = data.filter((s) => !s.session_athletes.length && !s.session_guests.length).map((s) => s.id);
   if (!empty.length) return { error: t("Non ci sono sessioni vuote") };
   const { error } = await supabase.from("sessions").delete().in("id", empty);
   return error ? { error: t("Eliminazione non riuscita") } : done();

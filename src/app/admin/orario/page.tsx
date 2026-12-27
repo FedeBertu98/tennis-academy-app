@@ -9,7 +9,8 @@ import { isISODate } from "@/lib/dates";
 import { isPastDay, nextTrainingDay } from "@/lib/training-days";
 import { rankingLabel, rankingSortKey } from "@/lib/ranking";
 import { fingerprint, type DraftSession, type PoolAthlete } from "@/lib/schedule";
-import type { Court, Preferences, Profile, PublishedSnapshot, Slot } from "@/lib/types";
+import { guestKey } from "@/lib/guests";
+import type { Court, Guest, Preferences, Profile, PublishedSnapshot, Slot } from "@/lib/types";
 import { getT } from "@/lib/i18n/server";
 import { readSlotSets } from "@/lib/slot-sets";
 import { loadSurfaces } from "@/lib/surfaces-server";
@@ -31,11 +32,11 @@ async function Content({ searchParams }: Pick<PageProps<"/admin/orario">, "searc
   const supabase = await createClient();
   const day = isISODate(sp.giorno) ? sp.giorno : await nextTrainingDay(supabase);
 
-  const [courtsRes, sessionsRes, availRes, athletesRes, coachesRes, dayRes, settingsRes, lateRes, absentRes, changesRes, coachAbsRes, { surfaces }] = await Promise.all([
+  const [courtsRes, sessionsRes, availRes, athletesRes, coachesRes, dayRes, settingsRes, lateRes, absentRes, changesRes, coachAbsRes, { surfaces }, guestsRes] = await Promise.all([
     supabase.from("courts").select("id, name, surface, active, sort_order, min_athletes, max_athletes").order("sort_order").order("id").returns<Court[]>(),
     supabase
       .from("sessions")
-      .select("id, kind, court_id, start_time, end_time, label, session_athletes(athlete_id, note), session_coaches(coach_id)")
+      .select("id, kind, court_id, start_time, end_time, label, session_athletes(athlete_id, note), session_coaches(coach_id), session_guests(guest_id, note)")
       .eq("day", day)
       .order("start_time"),
     supabase
@@ -56,23 +57,26 @@ async function Content({ searchParams }: Pick<PageProps<"/admin/orario">, "searc
     supabase.from("change_requests").select("id").eq("day", day).eq("status", "pending"),
     supabase.from("coach_absences").select("coach_id, day, slot, reason").eq("day", day).returns<CoachAbsence[]>(),
     loadSurfaces(supabase),
+    supabase.from("guests").select("id, slot, name, level").eq("day", day).order("name").returns<(Guest & { slot: Slot })[]>(),
   ]);
 
-  const sessions: DraftSession[] = (sessionsRes.data ?? []).map((s) => ({
-    id: s.id,
-    kind: s.kind === "blocked" ? "blocked" : "training",
-    court_id: s.court_id,
-    start: String(s.start_time).slice(0, 5),
-    end: String(s.end_time).slice(0, 5),
-    label: s.label,
-    athletes: ((s.session_athletes as { athlete_id: string }[]) ?? []).map((a) => a.athlete_id),
-    notes: Object.fromEntries(
-      ((s.session_athletes as { athlete_id: string; note: string | null }[]) ?? [])
-        .filter((a) => a.note)
-        .map((a) => [a.athlete_id, a.note as string]),
-    ),
-    coaches: ((s.session_coaches as { coach_id: string }[]) ?? []).map((c) => c.coach_id),
-  }));
+  const sessions: DraftSession[] = (sessionsRes.data ?? []).map((s) => {
+    const people = [
+      ...((s.session_athletes as { athlete_id: string; note: string | null }[]) ?? []).map((a) => ({ id: a.athlete_id, note: a.note })),
+      ...((s.session_guests as { guest_id: number; note: string | null }[]) ?? []).map((g) => ({ id: guestKey(g.guest_id), note: g.note })),
+    ];
+    return {
+      id: s.id,
+      kind: s.kind === "blocked" ? "blocked" : "training",
+      court_id: s.court_id,
+      start: String(s.start_time).slice(0, 5),
+      end: String(s.end_time).slice(0, 5),
+      label: s.label,
+      athletes: people.map((p) => p.id),
+      notes: Object.fromEntries(people.filter((p) => p.note).map((p) => [p.id, p.note as string])),
+      coaches: ((s.session_coaches as { coach_id: string }[]) ?? []).map((c) => c.coach_id),
+    };
+  });
 
   const [off, stages] = await Promise.all([inactiveIds(supabase), loadStages(supabase)]);
   const athletes: PoolAthlete[] = (athletesRes.data ?? []).map((a) => ({
@@ -109,6 +113,18 @@ async function Content({ searchParams }: Pick<PageProps<"/admin/orario">, "searc
     if (a) a.absent = [...(a.absent ?? []), r.slot];
   }
 
+  // in cima alla lista dei disponibili, così non si dimenticano
+  for (const g of guestsRes.data ?? [])
+    athletes.push({
+      id: guestKey(g.id),
+      name: g.name,
+      ranking: g.level ?? "",
+      sex: null,
+      sortKey: -1,
+      slots: { [g.slot]: { surface: "indifferente", time_pref: "nessuna", time_from: null, time_to: null, note: null } },
+      guest: true,
+    });
+
   const published = dayRes.data?.published_snapshot as PublishedSnapshot | null | undefined;
   const draftFp = fingerprint(
     sessions.map((s) => ({
@@ -129,7 +145,9 @@ async function Content({ searchParams }: Pick<PageProps<"/admin/orario">, "searc
           start: s.start,
           end: s.end,
           label: s.label,
-          athletes: s.athletes.map((a) => `${a.id}|${a.note ?? ""}`),
+          athletes: [...s.athletes, ...(s.guests ?? []).map((g) => ({ ...g, id: guestKey(g.id) }))].map(
+            (a) => `${a.id}|${a.note ?? ""}`,
+          ),
           coaches: s.coaches.map((c) => c.id),
         })),
       )

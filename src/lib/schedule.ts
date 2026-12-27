@@ -16,6 +16,7 @@ export type DraftSession = {
   start: string; // HH:MM
   end: string;
   label: string | null;
+  /** id degli atleti e, con guestKey(), degli ospiti */
   athletes: string[];
   /** note per atleta: athleteId -> nota */
   notes: Record<string, string>;
@@ -35,6 +36,8 @@ export type PoolAthlete = {
   absent?: Slot[];
   inactive?: boolean;
   stage?: boolean;
+  /** ospite per un solo allenamento, senza account */
+  guest?: boolean;
 };
 
 export const overlaps = (a: { start: string; end: string }, b: { start: string; end: string }) =>

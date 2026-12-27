@@ -3,6 +3,7 @@
 import { useMemo, useRef, useState, useTransition } from "react";
 import Link from "next/link";
 import { useLang, useT } from "@/components/lang";
+import { GuestTag } from "@/components/guest-tag";
 import { StageTag } from "@/components/stage-tag";
 import { addDays, formatDay, formatDeadline } from "@/lib/dates";
 import type { CoachAbsence } from "@/lib/coach-absences";
@@ -11,6 +12,7 @@ import { SLOTS, slotOf, timePrefText, type Court, type Slot } from "@/lib/types"
 import { limitsText } from "@/lib/court-limits";
 import { slotsText, type SlotSet } from "@/lib/slot-sets";
 import { surfaceColor, surfaceName, type SurfaceInfo } from "@/lib/surfaces";
+import { GuestForm } from "../guest-form";
 import {
   assignAthlete,
   assignCoach,
@@ -339,7 +341,8 @@ export function Editor({
           {/* Atleti disponibili */}
           {!readOnly && (
             <Pool
-            surfaces={surfaces}
+              day={day}
+              surfaces={surfaces}
               athletes={athletes}
               assigned={assigned}
               selected={selected}
@@ -430,6 +433,7 @@ export function Editor({
                         key={s.id}
                         session={s}
                         names={names}
+                        athletes={athleteMap}
                         coaches={coaches}
                         absentCoaches={absentCoaches}
                         busyCoaches={
@@ -485,12 +489,14 @@ export function Editor({
 }
 
 function Pool({
+  day,
   surfaces,
   athletes,
   assigned,
   selected,
   onSelect,
 }: {
+  day: string;
   surfaces: SurfaceInfo[];
   athletes: PoolAthlete[];
   assigned: Map<string, Record<Slot, number>>;
@@ -554,6 +560,7 @@ function Pool({
                         <span className="max-w-full truncate">
                           {n > 0 ? "✓ " : ""}{a.name}
                           {a.stage && <StageTag />}
+                          {a.guest && <GuestTag />}
                           {a.late?.includes(slot) && (
                             <span className="ml-1 rounded bg-red-50 px-1 text-xs text-red-800">{t("in ritardo")}</span>
                           )}
@@ -573,6 +580,7 @@ function Pool({
                 );
               })}
             </ul>
+            <GuestForm key={slot} day={day} slot={slot} />
           </div>
         );
       })}
@@ -650,6 +658,7 @@ function CoachesPanel({ coaches, absences, sessions }: { coaches: Person[]; abse
 function SessionCard({
   session: s,
   names,
+  athletes,
   coaches,
   absentCoaches,
   busyCoaches,
@@ -667,6 +676,7 @@ function SessionCard({
   readOnly?: boolean;
   session: DraftSession;
   names: Map<string, string>;
+  athletes: Map<string, PoolAthlete>;
   coaches: Person[];
   /** `${idAllenatore}|${fascia}` */
   absentCoaches: Set<string>;
@@ -823,6 +833,7 @@ function SessionCard({
                 <div className="flex items-center justify-between gap-1">
                   <span>
                     {names.get(a) ?? "?"}
+                    {athletes.get(a)?.guest && <GuestTag />}
                     {s.notes[a] && <span className="ml-1 rounded bg-stone-100 px-1 text-xs">{s.notes[a]}</span>}
                     {w && <span title={w.join("\n")}> ⚠</span>}
                   </span>

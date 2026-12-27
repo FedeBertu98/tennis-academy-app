@@ -1,4 +1,5 @@
 import { inactiveIds } from "@/lib/inactive";
+import { GuestTag } from "@/components/guest-tag";
 import { StageTag } from "@/components/stage-tag";
 import { loadStages } from "@/lib/stage";
 import { Suspense } from "react";
@@ -19,6 +20,7 @@ import {
 import {
   SLOTS,
   timePrefText,
+  type Guest,
   type Preferences,
   type Profile,
   type Slot,
@@ -30,7 +32,8 @@ import { PushToggle } from "@/components/push-toggle";
 import { CopyButton } from "@/components/copy-button";
 import { isPastDay, nextTrainingDay } from "@/lib/training-days";
 import { Countdown } from "@/components/countdown";
-import { adminRemoveAvailability, setDayDeadline, setDaySlots } from "./actions";
+import { GuestForm } from "./guest-form";
+import { adminRemoveAvailability, removeGuest, setDayDeadline, setDaySlots } from "./actions";
 import type { LateRequest } from "@/lib/late-requests";
 import type { Absence, ChangeRequest } from "@/lib/late-changes";
 import { Absences } from "./absences";
@@ -62,7 +65,7 @@ async function Content({ searchParams }: Pick<PageProps<"/admin">, "searchParams
   const level = RANKING_GROUPS.some((g) => g.id === sp.livello) ? (sp.livello as RankingGroup) : null;
   const sex = sp.sesso === "M" || sp.sesso === "F" ? sp.sesso : null;
 
-  const [{ data, error }, { data: dl }, { data: athletes }, { data: late }, { data: absent }, { data: changes }, choices] = await Promise.all([
+  const [{ data, error }, { data: dl }, { data: athletes }, { data: late }, { data: absent }, { data: changes }, choices, { data: guestRows }] = await Promise.all([
     supabase
       .from("availability")
       .select(
@@ -103,6 +106,7 @@ async function Content({ searchParams }: Pick<PageProps<"/admin">, "searchParams
       .order("created_at")
       .returns<(ChangeRequest & { profiles: Athlete })[]>(),
     loadSurfaceChoices(supabase),
+    supabase.from("guests").select("id, slot, name, level").eq("day", day).order("name").returns<(Guest & { slot: Slot })[]>(),
   ]);
   // com'è adesso la presenza di chi chiede un cambio, per confrontare prima e dopo
   const waitingChanges = (changes ?? []).filter((c) => c.status === "pending" && c.day >= todayISO());
@@ -155,7 +159,9 @@ async function Content({ searchParams }: Pick<PageProps<"/admin">, "searchParams
 
   const morningIds = new Set(bySlot.mattina.map((r) => r.profiles.id));
   const both = new Set(bySlot.pomeriggio.filter((r) => morningIds.has(r.profiles.id)).map((r) => r.profiles.id));
-  const uniqueCount = new Set(rows.map((r) => r.profiles.id)).size;
+  // gli ospiti si vedono con qualsiasi filtro: il loro livello è un testo libero
+  const guests = guestRows ?? [];
+  const uniqueCount = new Set([...rows.map((r) => r.profiles.id), ...guests.map((g) => g.name.toLowerCase())]).size;
 
   const href = (params: { giorno?: string; livello?: string | null; sesso?: string | null }) => {
     const q = new URLSearchParams();
@@ -275,24 +281,45 @@ async function Content({ searchParams }: Pick<PageProps<"/admin">, "searchParams
         <div className="grid gap-4 sm:grid-cols-2">
           {SLOTS.map((slot) => {
             const list = bySlot[slot];
+            const slotGuests = guests.filter((g) => g.slot === slot);
             const inSlot = new Set(allRows.filter((r) => r.slot === slot).map((r) => r.profiles.id));
             const addable = (athletes ?? []).filter((a) => !inSlot.has(a.id) && !off.has(a.id));
             return (
               <section key={slot} className="card">
                 <div className="mb-3 flex items-center justify-between">
                   <h2 className="font-semibold capitalize">
-                    {t(slot)} <span className="text-stone-500">({list.length})</span>
+                    {t(slot)} <span className="text-stone-500">({list.length + slotGuests.length})</span>
                   </h2>
-                  {list.length > 0 && (
+                  {list.length + slotGuests.length > 0 && (
                     <CopyButton
-                      text={list.map((r) => `${r.profiles.last_name} ${r.profiles.first_name}`).join("\n")}
+                      text={[...slotGuests.map((g) => g.name), ...list.map((r) => `${r.profiles.last_name} ${r.profiles.first_name}`)].join("\n")}
                     />
                   )}
                 </div>
-                {list.length === 0 ? (
+                {list.length + slotGuests.length === 0 ? (
                   <p className="text-sm text-stone-500">{t("Nessun atleta.")}</p>
                 ) : (
                   <ol className="divide-y divide-stone-100">
+                    {slotGuests.map((g) => (
+                      <li key={`ospite${g.id}`} className="flex items-center justify-between gap-2 py-2 text-sm">
+                        <span>
+                          {g.name}
+                          <GuestTag />
+                        </span>
+                        <span className="flex max-w-[55%] shrink-0 items-center gap-2">
+                          {g.level && <span className="rounded bg-stone-100 px-2 py-0.5 text-xs text-stone-700">{g.level}</span>}
+                          {isAdmin && (
+                            <form action={removeGuest}>
+                              <input type="hidden" name="day" value={day} />
+                              <input type="hidden" name="guest_id" value={g.id} />
+                              <button className="text-stone-400 hover:text-red-700" aria-label={t("Togli ospite")} title={t("Togli ospite")}>
+                                ×
+                              </button>
+                            </form>
+                          )}
+                        </span>
+                      </li>
+                    ))}
                     {list.map((r) => {
                       const p = r.profiles;
                       const time = timePrefText(r, t);
@@ -374,6 +401,7 @@ async function Content({ searchParams }: Pick<PageProps<"/admin">, "searchParams
                     />
                   </div>
                 )}
+                {isAdmin && <GuestForm day={day} slot={slot} />}
               </section>
             );
           })}

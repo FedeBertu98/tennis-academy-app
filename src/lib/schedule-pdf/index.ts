@@ -113,8 +113,9 @@ export async function schedulePdf(
     if (s.kind === "blocked") return { rows: [{ text: t("Occupato") }, ...(s.label ? [{ text: s.label }] : [])], coaches: [] };
     const rows: Row[] = s.label ? [{ text: s.label, muted: true }] : [];
     const fits = (text: string, f: PDFFont, width = textW) => f.widthOfTextAtSize(safe(text), size) <= width;
-    for (const a of s.athletes) {
-      const { full, short } = labelOf(a);
+    const guests = (s.guests ?? []).map((g) => ({ full: g.name, short: g.name, note: [t("ospite"), g.note].filter(Boolean).join(" · ") }));
+    for (const a of [...s.athletes.map((a) => ({ ...labelOf(a), note: a.note })), ...guests]) {
+      const { full, short } = a;
       const name = fits(full, font) ? full : short;
       const note = a.note ? safe(a.note) : "";
       if (!note) {
@@ -169,7 +170,7 @@ export async function schedulePdf(
     return { size, heights, total: heights.flat().reduce((a, h) => a + h, 0) + list.length * PART_H };
   };
 
-  const widest = Math.max(1, ...sessions.flatMap((s) => s.athletes.map((a) => font.widthOfTextAtSize(safe(labelOf(a).full), 1))));
+  const widest = Math.max(1, ...sessions.flatMap((s) => [...s.athletes.map((a) => labelOf(a).full), ...(s.guests ?? []).map((g) => g.name)].map((n) => font.widthOfTextAtSize(safe(n), 1))));
   /** Il testo più grande con cui tutto sta nella pagina. */
   const best = (list: Block[], avail: number) => {
     const start = Math.max(BASE_SIZE, Math.min(MAX_SIZE, Math.floor((textW / widest) * 4) / 4));

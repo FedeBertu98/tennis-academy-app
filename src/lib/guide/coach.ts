@@ -31,6 +31,7 @@ La pagina ${l("Orario")} si apre sul prossimo giorno pubblicato. Con le frecce, 
 - ${l("I miei allenamenti")}, in alto, mostra per ogni sessione ora, campo, giocatori ed eventuali altri allenatori.
 - La nota accanto a un nome indica una presenza parziale, per esempio «h.10» o «30min».
 - L'etichetta ${l("assente")} indica un atleta che ha comunicato di non venire.
+- L'etichetta ${l("ospite")} indica chi viene solo per quell'allenamento; accanto trovi il livello, se l'amministratore l'ha scritto.
 - «Oggi non sei in programma» vuol dire che in quel giorno non hai allenamenti assegnati.
 - Sotto trovi l'orario completo di tutti i campi. Con **📄 PDF** lo scarichi o lo condividi.
 
@@ -41,6 +42,7 @@ The ${l("Orario")} page opens on the next published day. Use the arrows, or tap 
 - ${l("I miei allenamenti")}, at the top, shows the time, court, players and any other coaches for each session.
 - A note next to a name means partial attendance, for example “h.10” (from 10:00) or “30min”.
 - The label ${l("assente")} marks an athlete who said they are not coming.
+- The label ${l("ospite")} marks someone who comes only for that session; next to it is their level, if the administrator entered it.
 - “You are not on the schedule for this day” means you have no sessions assigned that day.
 - Below it you find the full schedule for all courts. Use **📄 PDF** to download or share it.
 
