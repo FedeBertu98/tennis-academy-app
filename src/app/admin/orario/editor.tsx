@@ -8,6 +8,7 @@ import { addDays, formatDay, formatDeadline } from "@/lib/dates";
 import type { CoachAbsence } from "@/lib/coach-absences";
 import { analyze, overlaps, type DraftSession, type PoolAthlete } from "@/lib/schedule";
 import { SLOTS, slotOf, timePrefText, type Court, type Slot } from "@/lib/types";
+import { limitsText } from "@/lib/court-limits";
 import { slotsText, type SlotSet } from "@/lib/slot-sets";
 import { surfaceColor, surfaceName, type SurfaceInfo } from "@/lib/surfaces";
 import {
@@ -102,7 +103,10 @@ export function Editor({
         .flatMap((s) => s.athletes.filter((a) => athleteMap.get(a)?.absent?.includes(slotOf(s.start)))),
     ),
   ].map((id) => names.get(id) ?? "?");
-  const noCoachCount = issues.noCoach.reduce((n, c) => n + c.times.length, 0);
+  const countTimes = (groups: { times: string[] }[]) => groups.reduce((n, c) => n + c.times.length, 0);
+  const noCoachCount = countTimes(issues.noCoach);
+  const tooFewCount = countTimes(issues.tooFew);
+  const tooManyCount = countTimes(issues.tooMany);
   const toFix = [
     noCoachCount && (noCoachCount === 1 ? t("1 sessione senza allenatore") : t("{n} sessioni senza allenatore", { n: noCoachCount })),
     issues.conflicts.length &&
@@ -262,6 +266,28 @@ export function Editor({
           </div>
         </details>
       )}
+      {!readOnly && tooFewCount + tooManyCount > 0 && (
+        <details className="rounded-lg border border-amber-300 bg-amber-50 px-3 py-2 text-sm text-amber-900">
+          <summary className="cursor-pointer">
+            <span className="font-medium">{t("Atleti per campo (non blocca la pubblicazione):")}</span>{" "}
+            {[
+              tooFewCount && (tooFewCount === 1 ? t("1 sessione sotto il minimo") : t("{n} sessioni sotto il minimo", { n: tooFewCount })),
+              tooManyCount && (tooManyCount === 1 ? t("1 sessione sopra il massimo") : t("{n} sessioni sopra il massimo", { n: tooManyCount })),
+            ].filter(Boolean).join(" · ")}
+          </summary>
+          <div className="mt-2 max-h-60 space-y-2 overflow-y-auto text-xs">
+            {[
+              { title: t("Sotto il minimo"), groups: issues.tooFew },
+              { title: t("Sopra il massimo"), groups: issues.tooMany },
+            ].filter((g) => g.groups.length > 0).map((g) => (
+              <div key={g.title}>
+                <div className="font-medium">{g.title}</div>
+                {g.groups.map((c, i) => <div key={i}>{c.court}: {c.times.join(" · ")}</div>)}
+              </div>
+            ))}
+          </div>
+        </details>
+      )}
       {!readOnly && warningCount > 0 && (
         <p className="text-center text-xs text-amber-800">
           ⚠ {t("{n} preferenze non rispettate (non bloccano la pubblicazione)", { n: warningCount })}
@@ -339,7 +365,9 @@ export function Editor({
                     <div className="flex items-center gap-2 rounded-lg bg-white px-3 py-2 shadow-sm">
                       <span className="h-3 w-3 rounded-full" style={{ backgroundColor: surfaceColor(surfaces, court.surface) }} />
                       <span className="font-semibold">{court.name}</span>
-                      <span className="text-xs text-stone-500">{surfaceName(surfaces, court.surface, t)}</span>
+                      <span className="text-xs text-stone-500">
+                        {[surfaceName(surfaces, court.surface, t), limitsText(court, t)].filter(Boolean).join(" · ")}
+                      </span>
                     </div>
                     {list.map((s) => (
                       <SessionCard

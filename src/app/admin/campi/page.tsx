@@ -7,6 +7,7 @@ import type { Court } from "@/lib/types";
 import { surfaceName } from "@/lib/surfaces";
 import { loadSurfaces } from "@/lib/surfaces-server";
 import { addCourt, updateCourt } from "./actions";
+import { LimitsForm } from "./limits-form";
 import { SurfacesEditor } from "./surfaces-editor";
 
 export default function CampiPage() {
@@ -32,7 +33,7 @@ async function Content() {
   const [{ data }, { surfaces, editable }] = await Promise.all([
     supabase
       .from("courts")
-      .select("id, name, surface, active, sort_order")
+      .select("id, name, surface, active, sort_order, min_athletes, max_athletes")
       .order("sort_order")
       .order("id")
       .returns<Court[]>(),
@@ -74,6 +75,8 @@ async function Content() {
         <button className="btn py-1.5" disabled={!usable.length}>{t("Aggiungi")}</button>
         {!usable.length && <p className="w-full text-amber-800">{t("Per creare un campo spunta almeno una superficie qui sotto.")}</p>}
       </form>
+
+      {courts.length > 0 && <LimitsForm courts={courts} />}
 
       {editable ? (
         <SurfacesEditor surfaces={surfaces} />
