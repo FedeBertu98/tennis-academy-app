@@ -32,6 +32,7 @@ export function CoachAbsenceForm({
   const [to, setTo] = useState("");
   const [slots, setSlots] = useState<Slot[]>(SLOTS);
   const [reason, setReason] = useState("");
+  const [tournament, setTournament] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [saved, setSaved] = useState<ToReplace[] | null>(null);
   const [pending, startTransition] = useTransition();
@@ -50,11 +51,12 @@ export function CoachAbsenceForm({
         startTransition(async () => {
           setError(null);
           setSaved(null);
-          const res = await addCoachAbsence({ coachId, from, to, slots, reason });
+          const res = await addCoachAbsence({ coachId, from, to, slots, reason, tournament });
           if ("error" in res) return setError(res.error);
           setSaved(res.toReplace);
           setTo("");
           setReason("");
+          setTournament(false);
         });
       }}
     >
@@ -101,14 +103,18 @@ export function CoachAbsenceForm({
           );
         })}
       </div>
+      <label className="flex items-center gap-2 text-sm">
+        <input type="checkbox" className="h-4 w-4" checked={tournament} onChange={(e) => setTournament(e.target.checked)} />
+        {t("È per un torneo (contata a parte)")}
+      </label>
       <div>
-        <label className="label" htmlFor="reason">{t("Motivo")}</label>
+        <label className="label" htmlFor="reason">{t(tournament ? "Quale torneo (facoltativo)" : "Motivo")}</label>
         <input
           id="reason"
           className="input"
-          required
+          required={!tournament}
           maxLength={REASON_MAX}
-          placeholder={t("es. ferie, torneo, visita medica")}
+          placeholder={tournament ? undefined : t("es. ferie, visita medica")}
           value={reason}
           onChange={(e) => setReason(e.target.value)}
         />

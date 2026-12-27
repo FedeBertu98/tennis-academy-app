@@ -159,7 +159,8 @@ export function staffAbsence(published?: Localized): Topic {
 1. Apri la pagina ${l("Assenze")}.
 1. Scegli il giorno. Per più giorni di fila indica anche l'ultimo.
 1. Tocca ${l("Tutto il giorno")}, ${l("Mattina")} o ${l("Pomeriggio")}.
-1. Scrivi il motivo: è obbligatorio e, oltre a te, lo leggono solo gli amministratori.
+1. Se è per un torneo spunta ${l("È per un torneo (contata a parte)")}: in quel caso puoi anche non scrivere altro.
+1. Scrivi il motivo: è obbligatorio (tranne per i tornei) e, oltre a te, lo leggono solo gli amministratori.
 1. Tocca ${l("Segna assenza")}.
 
 L'assenza vale subito e gli amministratori ricevono una notifica.${published ? ` ${published.it}` : ""}
@@ -171,7 +172,8 @@ Per il giorno stesso puoi segnarla fino all'inizio dell'ultima fascia della matt
 1. Open the ${l("Assenze")} page.
 1. Choose the day. For several days in a row, enter the last one too.
 1. Tap ${l("Tutto il giorno")}, ${l("Mattina")} or ${l("Pomeriggio")}.
-1. Write the reason: it is required and, apart from you, only administrators can read it.
+1. If it is for a tournament, tick ${l("È per un torneo (contata a parte)")}: you can then leave the rest blank.
+1. Write the reason: it is required (except for tournaments) and, apart from you, only administrators can read it.
 1. Tap ${l("Segna assenza")}.
 
 The absence takes effect right away and administrators get a notification.${published ? ` ${published.en}` : ""}

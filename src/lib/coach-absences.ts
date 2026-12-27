@@ -3,10 +3,17 @@ import type { createClient } from "./supabase/server";
 import type { Lang, Translate } from "./i18n";
 import { SLOTS, slotOf, type PublishedSnapshot, type Slot } from "./types";
 
-export type CoachAbsence = { coach_id: string; day: string; slot: Slot; reason: string };
+export type CoachAbsence = {
+  coach_id: string;
+  day: string;
+  slot: Slot;
+  reason: string;
+  /** per torneo: si conta a parte (migration 30) */
+  tournament?: boolean;
+};
 
-/** Giorni consecutivi con le stesse fasce e lo stesso motivo: si mostrano e si tolgono insieme. */
-export type AbsencePeriod = { coach_id: string; from: string; to: string; slots: Slot[]; reason: string };
+/** Giorni consecutivi con le stesse fasce, lo stesso motivo e lo stesso tipo: si mostrano e si tolgono insieme. */
+export type AbsencePeriod = { coach_id: string; from: string; to: string; slots: Slot[]; reason: string; tournament: boolean };
 
 /** Assenze da oggi in poi oppure passate; con `personId` solo quelle di una persona. */
 export async function loadCoachAbsences(
@@ -18,7 +25,7 @@ export async function loadCoachAbsences(
   // più periodi lunghi possono superare le 1000 righe che Supabase restituisce al massimo
   const rows: CoachAbsence[] = [];
   for (let page = 0; ; page++) {
-    let query = supabase.from("coach_absences").select("coach_id, day, slot, reason");
+    let query = supabase.from("coach_absences").select("coach_id, day, slot, reason, tournament");
     query = when === "past" ? query.lt("day", today) : query.gte("day", today);
     if (personId) query = query.eq("coach_id", personId);
     const { data, error } = await query
@@ -36,15 +43,16 @@ export function groupAbsences(rows: CoachAbsence[]): AbsencePeriod[] {
   // prima le fasce dello stesso giorno, poi i giorni di fila
   const days = new Map<string, AbsencePeriod>();
   for (const r of rows) {
-    const key = JSON.stringify([r.coach_id, r.day, r.reason]);
-    const d = days.get(key) ?? { coach_id: r.coach_id, from: r.day, to: r.day, slots: [], reason: r.reason };
+    const tournament = Boolean(r.tournament);
+    const key = JSON.stringify([r.coach_id, r.day, r.reason, tournament]);
+    const d = days.get(key) ?? { coach_id: r.coach_id, from: r.day, to: r.day, slots: [], reason: r.reason, tournament };
     d.slots = SLOTS.filter((s) => s === r.slot || d.slots.includes(s));
     days.set(key, d);
   }
   const periods: AbsencePeriod[] = [];
   const open = new Map<string, AbsencePeriod>();
   for (const d of [...days.values()].sort((a, b) => a.from.localeCompare(b.from))) {
-    const key = JSON.stringify([d.coach_id, d.slots, d.reason]);
+    const key = JSON.stringify([d.coach_id, d.slots, d.reason, d.tournament]);
     const last = open.get(key);
     if (last && addDays(last.to, 1) === d.from) last.to = d.from;
     else {

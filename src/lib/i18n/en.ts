@@ -786,7 +786,12 @@ export const en = {
   "Chi è assente": "Who is absent",
   "Scegli la persona": "Choose the person",
   "Fino al (solo se più giorni)": "Until (only if several days)",
-  "es. ferie, torneo, visita medica": "e.g. holiday, tournament, medical appointment",
+  "es. ferie, visita medica": "e.g. holiday, medical appointment",
+  "È per un torneo (contata a parte)": "It's for a tournament (counted separately)",
+  "Quale torneo (facoltativo)": "Which tournament (optional)",
+  Torneo: "Tournament",
+  "+ 1 giorno per torneo": "+ 1 day for tournaments",
+  "+ {n} giorni per torneo": "+ {n} days for tournaments",
   "Lo vedono solo gli amministratori e la persona assente.": "Only administrators and the absent person can see it.",
   "Lo vedono solo gli amministratori.": "Only administrators can see it.",
   "Assenza segnata.": "Absence marked.",
@@ -814,8 +819,8 @@ export const en = {
   "Non riesco a caricare le assenze passate, riprova.": "Couldn't load past absences, try again.",
   "1 giorno": "1 day",
   "{n} giorni": "{n} days",
-  "Contano solo i giorni di allenamento. Una mattina o un pomeriggio valgono mezza giornata.":
-    "Only training days count. A morning or an afternoon counts as half a day.",
+  "Contano solo i giorni di allenamento. Una mattina o un pomeriggio valgono mezza giornata. I tornei sono contati a parte.":
+    "Only training days count. A morning or an afternoon counts as half a day. Tournaments are counted separately.",
   "Togliere questa assenza? {period}": "Remove this absence? {period}",
   "Non puoi esserci?": "Can't be there?",
 
