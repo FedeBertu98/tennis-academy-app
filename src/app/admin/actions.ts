@@ -6,6 +6,7 @@ import { getT } from "@/lib/i18n/server";
 import { isISODate, romeLocalToDate } from "@/lib/dates";
 import { SLOTS, type Slot, type TimePref } from "@/lib/types";
 import { parsePreferences } from "@/lib/preferences";
+import { parseSlots, SLOT_SET_NAME_MAX, SLOT_SETS_MAX, type SlotSet } from "@/lib/slot-sets";
 import { isPastDay } from "@/lib/training-days";
 
 /** Imposta (o rimuove, se vuoto) una scadenza personalizzata per un giorno. */
@@ -80,25 +81,40 @@ export async function saveSettings(formData: FormData) {
   revalidatePath("/admin", "layout");
 }
 
-export async function saveScheduleSettings(formData: FormData) {
-  const norm = (t: string) => {
-    const x = t.trim().replace(".", ":");
-    return /^\d:\d{2}$/.test(x) ? `0${x}` : x;
-  };
-  const valid = (t: string) => /^([01]\d|2[0-3]):[0-5]\d$/.test(t);
-  const slots = String(formData.get("standard_slots") ?? "")
-    .split(/[,;\n]+/)
-    .map((p) => p.trim())
-    .filter(Boolean)
-    .map((p) => {
-      const [a, b] = p.split(/\s*[-–]\s*/);
-      return { start: norm(a ?? ""), end: norm(b ?? "") };
-    });
-  if (!slots.length || slots.some((t) => !valid(t.start) || !valid(t.end) || t.start >= t.end)) return;
-  slots.sort((a, b) => a.start.localeCompare(b.start));
+export type SlotSetsState = { sets: SlotSet[] } | { error: string } | null;
+
+/** Salva i gruppi di fasce standard, con il principale per primo. */
+export async function saveSlotSets(
+  rows: { id: string; name: string; text: string }[],
+  mainId: string,
+): Promise<SlotSetsState> {
+  const t = await getT();
+  if (!Array.isArray(rows) || !rows.length || rows.length > SLOT_SETS_MAX) return { error: t("Dati non validi") };
+  const sets: SlotSet[] = [];
+  for (const r of rows) {
+    const id = String(r.id ?? "").slice(0, 40);
+    const name = String(r.name ?? "").trim().slice(0, SLOT_SET_NAME_MAX);
+    if (!id || sets.some((s) => s.id === id)) return { error: t("Dati non validi") };
+    if (!name) return { error: t("Dai un nome a ogni gruppo di fasce") };
+    if (sets.some((s) => s.name.toLowerCase() === name.toLowerCase()))
+      return { error: t("Ci sono due gruppi con il nome {name}", { name }) };
+    const slots = parseSlots(String(r.text ?? ""));
+    if (!slots) return { error: t("Controlla le fasce di {name}: scrivile come 09:00-11:00, 14:00-15:30", { name }) };
+    sets.push({ id, name, slots });
+  }
+  const main = sets.find((s) => s.id === mainId) ?? sets[0];
+  const ordered = [main, ...sets.filter((s) => s !== main)];
   const supabase = await createClient();
-  await supabase.from("settings").update({ standard_slots: slots }).eq("id", 1);
+  // standard_slots: gli orari del gruppo principale, usati dal database per i termini
+  const { data, error } = await supabase
+    .from("settings")
+    .update({ slot_sets: ordered, standard_slots: main.slots })
+    .eq("id", 1)
+    .select("id");
+  if (error) return { error: t("Non salvato: {error}", { error: error.message }) };
+  if (!data?.length) return { error: t("Non salvato: permesso negato.") };
   revalidatePath("/admin", "layout");
+  return { sets: ordered };
 }
 
 const ALL_SLOTS = ["mattina", "pomeriggio"];

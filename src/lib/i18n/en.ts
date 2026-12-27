@@ -434,7 +434,9 @@ export const en = {
   "Prima di comporre l'orario aggiungi i tuoi campi in": "Before building the schedule, add your courts in",
   'selezionato: tocca "＋ Aggiungi" su una sessione': 'selected: tap "＋ Add" on a session',
   "Fasce standard": "Standard slots",
-  "Fasce standard create": "Standard slots created",
+  "Fasce create: {name}": "Slots created: {name}",
+  "Fasce create: {name}. Saltate {n} perché il campo aveva già una sessione in quell'orario.":
+    "Slots created: {name}. Skipped {n} because the court already had a session at that time.",
   "Crea queste sessioni su tutti i campi attivi (le modifichi in Impostazioni)": "Creates these sessions on all active courts (edit them in Settings)",
   "Elimina sessioni vuote": "Delete empty sessions",
   "Eliminare tutte le sessioni senza atleti?": "Delete all sessions without athletes?",
@@ -466,7 +468,9 @@ export const en = {
   "Nota non salvata": "Note not saved",
   "Nessun campo attivo": "No active courts",
   "Imposta prima le fasce standard in Impostazioni": "Set the standard slots in Settings first",
-  "Le fasce standard ci sono già": "The standard slots are already there",
+  "Nessuna fascia creata: in quegli orari i campi hanno già una sessione":
+    "No slots created: the courts already have a session at those times",
+  "Questo gruppo di fasce non c'è più: ricarica la pagina": "This group of slots no longer exists: reload the page",
   "Creazione non riuscita: {error}": "Could not create: {error}",
   "Non ci sono sessioni vuote": "There are no empty sessions",
   "Lettura non riuscita": "Could not read the data",
@@ -609,8 +613,22 @@ export const en = {
   "Promemoria disattivato": "Reminder turned off",
   "Salvato: {time} prima della scadenza": "Saved: {time} before the deadline",
   "Fasce standard dell'orario": "Standard schedule slots",
-  'Ogni fascia ha il suo inizio e la sua fine, quindi puoi avere durate diverse (es. 2 ore al mattino e 1h30 al pomeriggio). Il pulsante "＋ Fasce standard" nella pagina Orario le crea su tutti i campi attivi.':
-    'Each slot has its own start and end, so durations can differ (e.g. 2 hours in the morning and 1h30 in the afternoon). The "＋ Standard slots" button on the Schedule page creates them on all active courts.',
+  "Puoi salvare più gruppi di fasce, per esempio uno per l'inverno e uno per l'estate, e chiamarli come vuoi. Nella pagina Orario ogni gruppo ha il suo pulsante, che crea le sue fasce su tutti i campi attivi.":
+    "You can save several groups of slots, for example one for winter and one for summer, and name them as you like. On the Schedule page each group has its own button, which creates its slots on all active courts.",
+  "Il gruppo principale serve anche a calcolare fino a quando gli atleti possono mandare richieste in ritardo e comunicare assenze.":
+    "The main group is also used to work out until when athletes can send late requests and report absences.",
+  "Nome del gruppo": "Group name",
+  "es. Inverno": "e.g. Winter",
+  "es. Estate": "e.g. Summer",
+  "Gruppo principale": "Main group",
+  "Aggiungi gruppo": "Add group",
+  "Elimina gruppo": "Delete group",
+  "Eliminare il gruppo {name}? Gli orari già creati non cambiano.": "Delete the group {name}? Schedules already created don't change.",
+  "Fasce salvate": "Slots saved",
+  "Dai un nome a ogni gruppo di fasce": "Give each group of slots a name",
+  "Ci sono due gruppi con il nome {name}": "There are two groups named {name}",
+  "Controlla le fasce di {name}: scrivile come 09:00-11:00, 14:00-15:30":
+    "Check the slots of {name}: write them as 09:00-11:00, 14:00-15:30",
   "Fasce (inizio-fine, separate da virgola)": "Slots (start-end, separated by commas)",
   "Esempio:": "Example:",
   "Salva fasce": "Save slots",

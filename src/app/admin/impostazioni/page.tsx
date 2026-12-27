@@ -5,9 +5,11 @@ import type { Key } from "@/lib/i18n";
 import { getT } from "@/lib/i18n/server";
 import { createClient } from "@/lib/supabase/server";
 import { slotStarts } from "@/lib/late-requests";
+import { readSlotSets } from "@/lib/slot-sets";
 import { LateForm } from "./late-form";
 import { ReminderForm } from "./reminder-form";
-import { saveScheduleSettings, saveSettings, saveWeeklySlots } from "../actions";
+import { SlotSetsForm } from "./slot-sets-form";
+import { saveSettings, saveWeeklySlots } from "../actions";
 
 export default function ImpostazioniPage() {
   return (
@@ -26,7 +28,7 @@ async function Content() {
   const supabase = await createClient();
   const { data } = await supabase
     .from("settings")
-    .select("deadline_time, days_before, standard_slots, weekly_slots, reminder_minutes, reminder_only_missing")
+    .select("deadline_time, days_before, standard_slots, slot_sets, weekly_slots, reminder_minutes, reminder_only_missing")
     .eq("id", 1)
     .single();
   const time = (data?.deadline_time ?? "20:00").slice(0, 5);
@@ -38,7 +40,7 @@ async function Content() {
     .select("late_request_minutes")
     .eq("id", 1)
     .single();
-  const standardSlots = (data?.standard_slots as { start: string; end: string }[] | undefined) ?? [];
+  const slotSets = readSlotSets(data, t("Fasce standard"));
 
   const weekly = (data?.weekly_slots as Record<string, string[]> | undefined) ?? {};
   const DAYS: Key[] = ["Lunedì", "Martedì", "Mercoledì", "Giovedì", "Venerdì", "Sabato", "Domenica"];
@@ -111,7 +113,7 @@ async function Content() {
     ) : (
       <LateForm
         minutes={(late?.late_request_minutes as number | null) ?? null}
-        starts={slotStarts(standardSlots)}
+        starts={slotStarts(slotSets[0]?.slots ?? [])}
         deadlineTime={time}
         daysBefore={before}
       />
@@ -119,27 +121,7 @@ async function Content() {
 
     <ReminderForm minutes={(data?.reminder_minutes as number | null) ?? null} onlyMissing={data?.reminder_only_missing ?? true} />
 
-    <form action={saveScheduleSettings} className="card space-y-4">
-      <div>
-        <h2 className="font-semibold">{t("Fasce standard dell'orario")}</h2>
-        <p className="text-sm text-stone-600">
-          {t('Ogni fascia ha il suo inizio e la sua fine, quindi puoi avere durate diverse (es. 2 ore al mattino e 1h30 al pomeriggio). Il pulsante "＋ Fasce standard" nella pagina Orario le crea su tutti i campi attivi.')}
-        </p>
-      </div>
-      <div className="text-sm">
-        <label className="label" htmlFor="standard_slots">{t("Fasce (inizio-fine, separate da virgola)")}</label>
-        <input
-          id="standard_slots"
-          name="standard_slots"
-          className="input font-mono"
-          defaultValue={standardSlots.map((s) => `${s.start}-${s.end}`).join(", ")}
-          placeholder="09:00-11:00, 11:00-13:00, 14:00-15:30, 15:30-17:00, 17:00-18:30, 18:30-20:00"
-          required
-        />
-        <p className="mt-1 text-xs text-stone-500">{t("Esempio:")} 09:00-11:00, 11:00-13:00, 14:00-15:30, 15:30-17:00</p>
-      </div>
-      <button className="btn">{t("Salva fasce")}</button>
-    </form>
+    <SlotSetsForm sets={slotSets} />
     </>
   );
 }
