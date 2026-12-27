@@ -10,6 +10,7 @@ import { addDays, formatDay, formatDeadline, isISODate, todayISO } from "@/lib/d
 import { slotOf, type PublishedSession, type PublishedSnapshot } from "@/lib/types";
 import { surfaceColor, surfaceName, type SurfaceInfo } from "@/lib/surfaces";
 import { loadSurfaces } from "@/lib/surfaces-server";
+import { CancelledTag } from "@/components/cancelled-tag";
 import { GuestTag } from "@/components/guest-tag";
 import { PrintButton } from "@/components/print-button";
 import { PushToggle } from "@/components/push-toggle";
@@ -133,13 +134,15 @@ async function Content({ searchParams }: Pick<PageProps<"/orario">, "searchParam
                     return (
                       <li key={s.id} className="rounded-lg bg-white p-2">
                         <div className="flex flex-wrap items-center gap-2">
-                          <strong className="tabular-nums">{s.start}–{s.end}</strong>
+                          <strong className={`tabular-nums ${s.cancelled ? "text-stone-500 line-through" : ""}`}>{s.start}–{s.end}</strong>
                           <span className="h-2.5 w-2.5 rounded-full" style={{ backgroundColor: surfaceColor(surfaces, s.court.surface) }} />
                           <span>{s.court.name}</span>
+                          {s.cancelled && <CancelledTag />}
                           {iAmAbsent && <AbsentTag t={t} />}
                           {myNote && <span className="rounded bg-amber-100 px-1 text-xs">{myNote}</span>}
                           {s.label && <span className="text-xs text-stone-500">{s.label}</span>}
                         </div>
+                        {s.cancelled && s.cancel_message && <p className="mt-1">{s.cancel_message}</p>}
                         {isCoach ? (
                           <div className="mt-1 text-stone-700">
                             <span className="text-stone-500">{t("Giocatori:")} </span>
@@ -253,16 +256,17 @@ function SessionBox({
       </div>
     );
   return (
-    <div className="rounded bg-stone-50 p-1.5 text-sm print:bg-transparent print:p-0 print:text-[10px]">
-      {showTime && (
-        <div className="font-semibold tabular-nums">
-          {s.start}–{s.end}
+    <div className={`rounded bg-stone-50 p-1.5 text-sm ${s.cancelled ? "text-stone-500" : ""} print:bg-transparent print:p-0 print:text-[10px]`}>
+      {(showTime || s.cancelled) && (
+        <div className="flex flex-wrap items-center justify-between gap-1">
+          {showTime && <span className={`font-semibold tabular-nums ${s.cancelled ? "line-through" : ""}`}>{s.start}–{s.end}</span>}
+          {s.cancelled && <CancelledTag />}
         </div>
       )}
       {s.label && <div className="text-xs text-stone-600">{s.label}</div>}
       <ul>
         {s.athletes.map((a) => (
-          <li key={a.id} className={a.id === meId ? "font-semibold text-brand-800" : ""}>
+          <li key={a.id} className={a.id === meId ? `font-semibold ${s.cancelled ? "" : "text-brand-800"}` : ""}>
             {a.name}
             {absent.has(`${a.id}|${slotOf(s.start)}`) && <AbsentTag t={t} />}
             {a.note && <span className="ml-1 text-xs text-stone-500">{a.note}</span>}
@@ -276,7 +280,7 @@ function SessionBox({
           </li>
         ))}
       </ul>
-      <div className="mt-1 text-xs font-semibold text-stone-700 print:text-[10px]">
+      <div className={`mt-1 text-xs font-semibold ${s.cancelled ? "" : "text-stone-700"} print:text-[10px]`}>
         {s.coaches.map((c, i) => (
           <span key={c.id}>
             {i > 0 && ", "}
@@ -360,7 +364,7 @@ function ScheduleTable({ sessions, surfaces, meId, absent, t }: { sessions: Publ
                     className={`z-10 m-0.5 overflow-hidden rounded-md border ${s.kind === "blocked" ? "border-fuchsia-400 bg-fuchsia-200" : "border-stone-300 bg-white"}`}
                     style={{ gridColumn: ci + 2, gridRow: `${r1} / span ${span}` }}
                   >
-                    <div className="border-b border-gold-400 bg-gold-100 px-1.5 py-0.5 text-xs font-bold tabular-nums">
+                    <div className={`border-b px-1.5 py-0.5 text-xs font-bold tabular-nums ${s.cancelled ? "border-red-200 bg-red-50 text-stone-500 line-through" : "border-gold-400 bg-gold-100"}`}>
                       {s.start}
                       {s.end && `–${s.end}`}
                     </div>

@@ -4,25 +4,37 @@ import { languagesOf } from "./i18n/server";
 import { configured, sendLocalized, type MessageFor, type Target } from "./push";
 
 /**
- * Notifica push a utenti precisi. Legge i dispositivi con la chiave segreta, perché ognuno
+ * Notifica push a utenti precisi, a ognuno la sua. Legge i dispositivi con la chiave segreta, perché ognuno
  * vede solo i propri. Un problema con le notifiche non deve far fallire l'operazione
- * già salvata, quindi restituisce solo quanti dispositivi sono stati raggiunti.
+ * già salvata, quindi restituisce solo quanti dispositivi ha raggiunto per ogni utente
+ * (chi non c'è non l'ha ricevuta).
  */
-export async function notifyUsers(userIds: string[], msg: MessageFor): Promise<number> {
+export async function notifyEach(userIds: string[], msgFor: (userId: string) => MessageFor): Promise<Map<string, number>> {
+  const reached = new Map<string, number>();
   try {
     const db = createAdminClient();
-    if (!db || !userIds.length || !configured()) return 0;
+    if (!db || !userIds.length || !configured()) return reached;
     const [{ data }, languages] = await Promise.all([
       db.from("push_subscriptions").select("id, endpoint, p256dh, auth, user_id").in("user_id", userIds),
       languagesOf(db, userIds),
     ]);
     const targets = ((data ?? []) as (Target & { user_id: string })[]).map((d) => ({ ...d, language: languages.get(d.user_id) }));
-    const { sent } = await sendLocalized(db, targets, msg);
-    return sent;
+    await Promise.all(
+      [...new Set(targets.map((d) => d.user_id))].map(async (id) => {
+        const { sent } = await sendLocalized(db, targets.filter((d) => d.user_id === id), msgFor(id));
+        if (sent) reached.set(id, sent);
+      }),
+    );
   } catch (e) {
     console.error("Notifica non inviata", e);
-    return 0;
   }
+  return reached;
+}
+
+/** La stessa notifica a più utenti; restituisce quanti dispositivi sono stati raggiunti. */
+export async function notifyUsers(userIds: string[], msg: MessageFor): Promise<number> {
+  const reached = await notifyEach(userIds, () => msg);
+  return [...reached.values()].reduce((a, n) => a + n, 0);
 }
 
 /** Notifica push a tutti gli amministratori. */

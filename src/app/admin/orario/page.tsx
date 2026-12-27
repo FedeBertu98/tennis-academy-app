@@ -36,7 +36,7 @@ async function Content({ searchParams }: Pick<PageProps<"/admin/orario">, "searc
     supabase.from("courts").select("id, name, surface, active, sort_order, min_athletes, max_athletes").order("sort_order").order("id").returns<Court[]>(),
     supabase
       .from("sessions")
-      .select("id, kind, court_id, start_time, end_time, label, session_athletes(athlete_id, note), session_coaches(coach_id), session_guests(guest_id, note)")
+      .select("id, kind, court_id, start_time, end_time, label, cancelled_at, cancel_message, session_athletes(athlete_id, note), session_coaches(coach_id), session_guests(guest_id, note)")
       .eq("day", day)
       .order("start_time"),
     supabase
@@ -75,6 +75,8 @@ async function Content({ searchParams }: Pick<PageProps<"/admin/orario">, "searc
       athletes: people.map((p) => p.id),
       notes: Object.fromEntries(people.filter((p) => p.note).map((p) => [p.id, p.note as string])),
       coaches: ((s.session_coaches as { coach_id: string }[]) ?? []).map((c) => c.coach_id),
+      cancelled: Boolean(s.cancelled_at),
+      cancelMessage: s.cancel_message,
     };
   });
 
@@ -159,6 +161,7 @@ async function Content({ searchParams }: Pick<PageProps<"/admin/orario">, "searc
       courts={courtsRes.data ?? []}
       surfaces={surfaces}
       sessions={sessions}
+      published={dayRes.data?.published_at ? (published?.sessions ?? []) : []}
       athletes={athletes}
       coaches={(coachesRes.data ?? []).filter((c) => !off.has(c.id)).map((c) => ({ id: c.id, name: `${c.last_name} ${c.first_name}`.trim() }))}
       coachAbsences={coachAbsRes.data ?? []}

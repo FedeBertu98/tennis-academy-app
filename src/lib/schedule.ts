@@ -21,6 +21,9 @@ export type DraftSession = {
   /** note per atleta: athleteId -> nota */
   notes: Record<string, string>;
   coaches: string[];
+  /** annullata per pioggia, con l'eventuale messaggio */
+  cancelled?: boolean;
+  cancelMessage?: string | null;
 };
 
 export type PoolAthlete = {
@@ -84,7 +87,10 @@ export function analyze(
   const prob = (id: number) => (sessionProblems[id] ??= { blocking: [], warnings: [] });
   const fmt = (s: DraftSession) => `${courts.get(s.court_id)?.name ?? t("Campo")} ${s.start}-${s.end}`;
 
-  for (const s of sessions) {
+  // Le sessioni annullate occupano ancora il campo, ma atleti e allenatori sono liberi
+  const active = sessions.filter((s) => !s.cancelled);
+
+  for (const s of active) {
     if (s.kind === "training" && s.coaches.length === 0) {
       prob(s.id).blocking.push(t("Manca l'allenatore"));
       collect(noCoach, s);
@@ -92,7 +98,7 @@ export function analyze(
   }
 
   // Atleti per campo: sotto il minimo avvisa, sopra il massimo blocca. Le sessioni ancora vuote non contano.
-  for (const s of sessions) {
+  for (const s of active) {
     const court = courts.get(s.court_id);
     const n = s.athletes.length;
     if (s.kind !== "training" || !court || n === 0) continue;
@@ -106,7 +112,7 @@ export function analyze(
   }
 
   // Allenatori assenti (solo avviso: l'admin può essersi accordato a voce)
-  for (const s of sessions)
+  for (const s of active)
     for (const c of s.coaches)
       if (absentCoaches.has(`${c}|${slotOf(s.start)}`))
         prob(s.id).warnings.push(t("{name} ha segnato l'assenza", { name: names.get(c) ?? t("Allenatore") }));
@@ -127,7 +133,7 @@ export function analyze(
   // Atleti in due sessioni sovrapposte (bloccante), allenatori (avviso)
   const byPerson = (key: "athletes" | "coaches") => {
     const m = new Map<string, DraftSession[]>();
-    for (const s of sessions) for (const p of s[key]) m.set(p, [...(m.get(p) ?? []), s]);
+    for (const s of active) for (const p of s[key]) m.set(p, [...(m.get(p) ?? []), s]);
     return m;
   };
   for (const [pid, list] of byPerson("athletes"))
@@ -149,7 +155,7 @@ export function analyze(
         }
 
   // Preferenze degli atleti (solo avvisi: l'admin può forzarle)
-  for (const s of sessions) {
+  for (const s of active) {
     const court = courts.get(s.court_id);
     const slot = slotOf(s.start);
     for (const aid of s.athletes) {

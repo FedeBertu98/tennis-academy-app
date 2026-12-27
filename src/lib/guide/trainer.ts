@@ -95,9 +95,11 @@ export const trainerGuide: GuideSection[] = [
       notifications({
         it: `Ricevi una notifica quando:
 - esce o cambia l'orario dei campi;
+- si annullano allenamenti per pioggia, o si confermano di nuovo;
 - c'è una nuova comunicazione per te, se l'amministratore sceglie di avvisare.`,
         en: `You get a notification when:
 - the court schedule comes out or changes;
+- sessions are cancelled for rain, or are back on;
 - there is a new announcement for you, if the administrator chooses to notify you.`,
       }),
     ],
@@ -113,11 +115,11 @@ export const trainerGuide: GuideSection[] = [
           it: (l) => `
 Nella pagina ${l("Orario")} trovi gli allenamenti di tennis pubblicati, per sapere quando gli atleti sono in campo. Con le frecce, o toccando una data, cambi giorno; con **📄 PDF** lo scarichi o lo condividi.
 
-L'orario può cambiare anche dopo la pubblicazione. Le assenze comunicate dagli atleti qui non le vedi.`,
+L'orario può cambiare anche dopo la pubblicazione. ${l("Annullato")} indica un allenamento che non si fa per pioggia. Le assenze comunicate dagli atleti qui non le vedi.`,
           en: (l) => `
 The ${l("Orario")} page shows the published tennis sessions, so you know when athletes are on court. Use the arrows, or tap a date, to change day; use **📄 PDF** to download or share it.
 
-The schedule can change even after it is published. Absences reported by athletes are not shown here.`,
+The schedule can change even after it is published. ${l("Annullato")} marks a session called off for rain. Absences reported by athletes are not shown here.`,
         },
       },
       staffAbsence(),

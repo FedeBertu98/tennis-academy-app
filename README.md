@@ -51,6 +51,12 @@ l'amministratore vede la lista dei disponibili e (dal passo 2) compone e pubblic
 - **Pubblica**: salva una "fotografia" dell'orario che atleti e allenatori vedono in **Orario**
   (con "I miei allenamenti" e pulsante Stampa/PDF). Le modifiche successive restano in bozza
   finché non premi "Pubblica aggiornamento".
+- **Annulla per pioggia** (Orario, solo a orario pubblicato): l'admin sceglie giornata, mattina o pomeriggio, una superficie o i
+  singoli allenamenti, con un messaggio facoltativo. Restano nell'orario e nel PDF come "Annullato", non contano "in orario" nelle
+  statistiche e si possono ripristinare. A ogni passo ricevono una notifica gli atleti e gli allenatori coinvolti, ognuno con i
+  propri allenamenti, e i preparatori; l'app elenca chi non è stato raggiunto. La funzione `set_sessions_cancelled` aggiorna
+  insieme bozza e fotografia pubblicata, senza pubblicare le altre modifiche in bozza. Serve la migration 31, da eseguire prima di
+  mettere online l'app.
 - **Admin che allena**: se è assegnato come allenatore ad almeno una sessione, nel menu ha anche **I miei allenamenti**, che apre
   la stessa pagina degli allenatori (`/orario`).
 

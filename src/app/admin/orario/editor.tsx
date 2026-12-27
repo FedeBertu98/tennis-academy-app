@@ -8,11 +8,13 @@ import { StageTag } from "@/components/stage-tag";
 import { addDays, formatDay, formatDeadline } from "@/lib/dates";
 import type { CoachAbsence } from "@/lib/coach-absences";
 import { analyze, overlaps, type DraftSession, type PoolAthlete } from "@/lib/schedule";
-import { SLOTS, slotOf, timePrefText, type Court, type Slot } from "@/lib/types";
+import { SLOTS, slotOf, timePrefText, type Court, type PublishedSession, type Slot } from "@/lib/types";
 import { limitsText } from "@/lib/court-limits";
 import { slotsText, type SlotSet } from "@/lib/slot-sets";
 import { surfaceColor, surfaceName, type SurfaceInfo } from "@/lib/surfaces";
+import { CancelledTag } from "@/components/cancelled-tag";
 import { GuestForm } from "../guest-form";
+import { RainPanel } from "./rain-panel";
 import {
   assignAthlete,
   assignCoach,
@@ -24,6 +26,7 @@ import {
   deleteSession,
   moveSession,
   publishDay,
+  restoreSessions,
   setAthleteNote,
   swapSessions,
   unpublishDay,
@@ -46,6 +49,7 @@ export function Editor({
   courts,
   surfaces,
   sessions,
+  published,
   athletes,
   coaches,
   coachAbsences,
@@ -62,6 +66,8 @@ export function Editor({
   courts: Court[];
   surfaces: SurfaceInfo[];
   sessions: DraftSession[];
+  /** sessioni dell'orario pubblicato, vuoto se non lo è: è quello che si annulla per pioggia */
+  published: PublishedSession[];
   athletes: PoolAthlete[];
   coaches: Person[];
   coachAbsences: CoachAbsence[];
@@ -78,6 +84,7 @@ export function Editor({
   const courtNames = useRef<HTMLDivElement>(null);
   const [message, setMessage] = useState<{ kind: "error" | "ok"; text: string } | null>(null);
   const [pending, startTransition] = useTransition();
+  const [rainOpen, setRainOpen] = useState(false);
 
   const run = (fn: () => Promise<Result>, ok?: string, onSuccess?: () => void) =>
     startTransition(async () => {
@@ -98,17 +105,19 @@ export function Editor({
     () => analyze(sessions, courtMap, athleteMap, names, absentCoaches, surfaces, t),
     [sessions, courtMap, athleteMap, names, absentCoaches, surfaces, t],
   );
+  /** allenamenti che si giocano: senza campi occupati e sessioni annullate */
+  const playing = useMemo(() => sessions.filter((s) => s.kind === "training" && !s.cancelled), [sessions]);
+  const cancelled = sessions.filter((s) => s.cancelled);
+  const cancellable = published.filter((s) => s.kind !== "blocked" && !s.cancelled);
   const coachesToReplace = [
     ...new Set(
-      sessions
-        .filter((s) => s.kind === "training")
+      playing
         .flatMap((s) => s.coaches.filter((c) => absentCoaches.has(`${c}|${slotOf(s.start)}`))),
     ),
   ].map((id) => names.get(id) ?? "?");
   const absentees = [
     ...new Set(
-      sessions
-        .filter((s) => s.kind === "training")
+      playing
         .flatMap((s) => s.athletes.filter((a) => athleteMap.get(a)?.absent?.includes(slotOf(s.start)))),
     ),
   ].map((id) => names.get(id) ?? "?");
@@ -128,15 +137,14 @@ export function Editor({
   // quante sessioni ha ogni atleta, per fascia
   const assigned = useMemo(() => {
     const m = new Map<string, Record<Slot, number>>();
-    for (const s of sessions)
+    for (const s of playing)
       for (const a of s.athletes) {
-        if (s.kind !== "training") continue;
         const r = m.get(a) ?? { mattina: 0, pomeriggio: 0 };
         r[slotOf(s.start)]++;
         m.set(a, r);
       }
     return m;
-  }, [sessions]);
+  }, [playing]);
 
   const visibleCourts = courts.filter((c) => c.active || sessions.some((s) => s.court_id === c.id));
   const selectedAthlete = selected ? athleteMap.get(selected) : null;
@@ -171,6 +179,7 @@ export function Editor({
       .filter((p) => !isCurrent(p) && !others.some((o) => overlaps(o, p)))
       .sort((a, b) => a.start.localeCompare(b.start));
   };
+  const restore = (ids: number[]) => run(() => restoreSessions(day, ids));
   const status = !publishedAt
     ? { text: t("Bozza, non pubblicato"), cls: "bg-stone-200 text-stone-800" }
     : upToDate
@@ -217,6 +226,11 @@ export function Editor({
         {publishedAt && (
           <Link href={`/orario?giorno=${day}`} className="btn-secondary">{t("Vedi / stampa")}</Link>
         )}
+        {!readOnly && cancellable.length > 0 && (
+          <button className="btn-secondary" aria-expanded={rainOpen} disabled={pending} onClick={() => setRainOpen((o) => !o)}>
+            🌧️ {t("Annulla per pioggia")}
+          </button>
+        )}
         {publishedAt && !readOnly && (
           <>
             <button
@@ -253,12 +267,42 @@ export function Editor({
 
       {message && (
         <div
-          className={`fixed inset-x-4 bottom-4 z-40 mx-auto flex max-w-xl items-start justify-between gap-2 rounded-lg p-3 text-sm shadow-lg ${
+          className={`fixed inset-x-4 bottom-4 z-40 mx-auto flex max-h-60 max-w-xl overflow-y-auto items-start justify-between gap-2 rounded-lg p-3 text-sm shadow-lg ${
             message.kind === "error" ? "bg-red-50 text-red-800" : "bg-brand-50 text-brand-900"
           }`}
         >
           <span>{message.text}</span>
           <button onClick={() => setMessage(null)} aria-label={t("Chiudi")}>×</button>
+        </div>
+      )}
+
+      {!readOnly && rainOpen && cancellable.length > 0 && (
+        <RainPanel
+          day={day}
+          sessions={cancellable}
+          surfaces={surfaces}
+          pending={pending}
+          onClose={() => setRainOpen(false)}
+          run={run}
+        />
+      )}
+
+      {cancelled.length > 0 && (
+        <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-red-200 bg-red-50 p-3 text-sm text-red-900">
+          <span className="font-medium">
+            🌧️ {t(cancelled.length === 1 ? "1 allenamento annullato per pioggia" : "{n} allenamenti annullati per pioggia", { n: cancelled.length })}
+          </span>
+          {!readOnly && (
+            <button
+              className="btn-secondary py-1"
+              disabled={pending}
+              onClick={() => {
+                if (confirm(t("Ripristinare tutti gli allenamenti annullati?"))) restore(cancelled.map((s) => s.id));
+              }}
+            >
+              ↩ {t(publishedAt ? "Ripristina tutti e avvisa" : "Ripristina tutti")}
+            </button>
+          )}
         </div>
       )}
 
@@ -351,7 +395,7 @@ export function Editor({
           )}
 
           <div className="min-w-0 space-y-3">
-            {coaches.length > 0 && <CoachesPanel coaches={coaches} absences={coachAbsences} sessions={sessions} />}
+            {coaches.length > 0 && <CoachesPanel coaches={coaches} absences={coachAbsences} sessions={playing} />}
             {!readOnly && (
             <div className="flex flex-wrap items-center gap-2 text-sm">
               {slotSets.map((set) => (
@@ -428,7 +472,16 @@ export function Editor({
                 const list = sessions.filter((s) => s.court_id === court.id).sort((a, b) => a.start.localeCompare(b.start));
                 return (
                   <div key={court.id} className="w-64 shrink-0 space-y-2">
-                    {list.map((s) => (
+                    {list.map((s) => s.cancelled ? (
+                      <CancelledCard
+                        key={s.id}
+                        session={s}
+                        names={names}
+                        pending={pending}
+                        restoreLabel={t(publishedAt ? "Ripristina e avvisa" : "Ripristina")}
+                        onRestore={readOnly ? undefined : () => restore([s.id])}
+                      />
+                    ) : (
                       <SessionCard
                         key={s.id}
                         session={s}
@@ -437,7 +490,7 @@ export function Editor({
                         coaches={coaches}
                         absentCoaches={absentCoaches}
                         busyCoaches={
-                          new Set(sessions.filter((o) => o.id !== s.id && overlaps(o, s)).flatMap((o) => o.coaches))
+                          new Set(playing.filter((o) => o.id !== s.id && overlaps(o, s)).flatMap((o) => o.coaches))
                         }
                         selected={selectedAthlete ?? null}
                         onAdd={(athlete) => addAthlete(s, athlete)}
@@ -627,7 +680,7 @@ function CoachesPanel({ coaches, absences, sessions }: { coaches: Person[]; abse
           const present = coaches.filter((c) => !reasons.has(c.id));
           const absent = coaches.filter((c) => reasons.has(c.id));
           const count = (id: string) =>
-            sessions.filter((s) => s.kind === "training" && slotOf(s.start) === slot && s.coaches.includes(id)).length;
+            sessions.filter((s) => slotOf(s.start) === slot && s.coaches.includes(id)).length;
           return (
             <div key={slot}>
               <div className="text-xs font-medium text-stone-500">
@@ -652,6 +705,39 @@ function CoachesPanel({ coaches, absences, sessions }: { coaches: Person[]; abse
       </div>
       <p className="mt-2 text-xs text-stone-500">{t("Il numero indica le sessioni già assegnate; in oro chi non ne ha ancora.")}</p>
     </section>
+  );
+}
+
+/** Sessione annullata per pioggia: si può solo ripristinare. */
+function CancelledCard({
+  session: s,
+  names,
+  pending,
+  restoreLabel,
+  onRestore,
+}: {
+  session: DraftSession;
+  names: Map<string, string>;
+  pending: boolean;
+  restoreLabel: string;
+  onRestore?: () => void;
+}) {
+  return (
+    <div className="card space-y-2 border-red-200 bg-stone-50 p-3 text-sm text-stone-500">
+      <div className="flex items-start justify-between gap-2">
+        <span className="font-semibold tabular-nums line-through">{s.start}–{s.end}</span>
+        <CancelledTag />
+      </div>
+      {s.label && <div className="text-xs">{s.label}</div>}
+      {s.cancelMessage && <div className="text-xs italic">“{s.cancelMessage}”</div>}
+      <ul>
+        {s.coaches.map((c) => <li key={c}>🧢 {names.get(c) ?? "?"}</li>)}
+        {s.athletes.map((a) => <li key={a}>{names.get(a) ?? "?"}</li>)}
+      </ul>
+      {onRestore && (
+        <button className="btn-secondary w-full py-1" disabled={pending} onClick={onRestore}>↩ {restoreLabel}</button>
+      )}
+    </div>
   );
 }
 

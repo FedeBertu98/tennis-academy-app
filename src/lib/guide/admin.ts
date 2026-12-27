@@ -407,6 +407,32 @@ At the top you see how many there are: tap the red line to read which ones. They
         },
       },
       {
+        id: "annullare-pioggia",
+        title: { it: "Annullare gli allenamenti per pioggia", en: "Cancel sessions for rain" },
+        body: {
+          it: (l) => `
+1. Apri quel giorno in ${l("Orario")} e tocca ${l("Annulla per pioggia")}. L'orario deve essere già pubblicato.
+1. Scegli ${l("Tutto il giorno")}, ${l("Mattina")} o ${l("Pomeriggio")}, ed eventualmente una sola superficie. Oppure tocca i singoli allenamenti. Quelli già finiti non vengono scelti da soli.
+1. Se vuoi scrivi un messaggio, per esempio quando si recupera, e conferma.
+
+Gli allenamenti restano nell'orario e nel PDF con la scritta ${l("Annullato")}, e non contano tra quelli in orario nelle statistiche. Ricevono la notifica gli atleti e gli allenatori coinvolti e tutti i preparatori. **Alla fine l'app ti elenca chi non l'ha ricevuta**, ospiti compresi: avvisali tu.
+
+- **Smette di piovere:** ${l("Ripristina e avvisa")} su un allenamento, o ${l("Ripristina tutti e avvisa")} in alto, manda una nuova notifica.
+- **Vuoi spostare qualcuno su un altro campo:** atleti e allenatori degli allenamenti annullati tornano liberi. Inseriscili in un'altra sessione e tocca ${l("Pubblica aggiornamento")}.
+- Le altre modifiche in bozza non vengono pubblicate insieme all'annullamento.`,
+          en: (l) => `
+1. Open that day in ${l("Orario")} and tap ${l("Annulla per pioggia")}. The schedule must already be published.
+1. Choose ${l("Tutto il giorno")}, ${l("Mattina")} or ${l("Pomeriggio")}, and a single surface if you want. Or tap single sessions. Those already over are not selected automatically.
+1. If you like, write a message, for example when you will make up for it, and confirm.
+
+The sessions stay in the schedule and in the PDF marked ${l("Annullato")}, and do not count as scheduled in the statistics. The athletes and coaches involved and all fitness trainers get a notification. **At the end the app lists who did not receive it**, guests included: tell them yourself.
+
+- **It stops raining:** ${l("Ripristina e avvisa")} on a session, or ${l("Ripristina tutti e avvisa")} at the top, sends a new notification.
+- **You want to move someone to another court:** athletes and coaches of cancelled sessions become free again. Add them to another session and tap ${l("Pubblica aggiornamento")}.
+- Other draft changes are not published along with the cancellation.`,
+        },
+      },
+      {
         id: "allenare-da-admin",
         title: { it: "Vedere i tuoi allenamenti, se alleni anche tu", en: "See your own sessions, if you coach too" },
         body: {
@@ -614,7 +640,7 @@ In ${l("Statistiche")} scegli un periodo e vedi atleti al giorno, frequenza medi
 **I numeri dicono chi si è segnato, non chi è venuto.**
 
 - ${l("Presenza")}: l'atleta era tra i disponibili.
-- ${l("In orario")}: era inserito in un orario pubblicato.
+- ${l("In orario")}: era inserito in un orario pubblicato. Gli allenamenti annullati per pioggia non contano.
 
 Per chi è in stage la frequenza conta solo i giorni dello stage.
 
@@ -625,7 +651,7 @@ In ${l("Statistiche")}, choose a period to see athletes per day, average attenda
 **The numbers show who signed up, not who came.**
 
 - ${l("Presenza")}: the athlete was on the availability list.
-- ${l("In orario")}: they were in a published schedule.
+- ${l("In orario")}: they were in a published schedule. Sessions cancelled for rain do not count.
 
 For camp athletes, the attendance rate counts only the days of the camp.
 

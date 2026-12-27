@@ -9,10 +9,12 @@ export const coachGuide: GuideSection[] = [
       notifications({
         it: `Ricevi una notifica quando:
 - esce o cambia un orario in cui sei assegnato;
+- un tuo allenamento viene annullato per pioggia, o confermato di nuovo;
 - un atleta di un tuo allenamento già pubblicato comunica un'assenza;
 - c'è una nuova comunicazione per te, se l'amministratore sceglie di avvisare.`,
         en: `You get a notification when:
 - a schedule you are assigned to comes out or changes;
+- one of your sessions is cancelled for rain, or is back on;
 - an athlete in one of your published sessions reports an absence;
 - there is a new announcement for you, if the administrator chooses to notify you.`,
       }),
@@ -32,6 +34,7 @@ La pagina ${l("Orario")} si apre sul prossimo giorno pubblicato. Con le frecce, 
 - La nota accanto a un nome indica una presenza parziale, per esempio «h.10» o «30min».
 - L'etichetta ${l("assente")} indica un atleta che ha comunicato di non venire.
 - L'etichetta ${l("ospite")} indica chi viene solo per quell'allenamento; accanto trovi il livello, se l'amministratore l'ha scritto.
+- La scritta ${l("Annullato")} indica un allenamento che non si fa per pioggia.
 - «Oggi non sei in programma» vuol dire che in quel giorno non hai allenamenti assegnati.
 - Sotto trovi l'orario completo di tutti i campi. Con **📄 PDF** lo scarichi o lo condividi.
 
@@ -43,6 +46,7 @@ The ${l("Orario")} page opens on the next published day. Use the arrows, or tap 
 - A note next to a name means partial attendance, for example “h.10” (from 10:00) or “30min”.
 - The label ${l("assente")} marks an athlete who said they are not coming.
 - The label ${l("ospite")} marks someone who comes only for that session; next to it is their level, if the administrator entered it.
+- ${l("Annullato")} marks a session called off for rain.
 - “You are not on the schedule for this day” means you have no sessions assigned that day.
 - Below it you find the full schedule for all courts. Use **📄 PDF** to download or share it.
 
