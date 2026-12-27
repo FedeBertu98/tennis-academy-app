@@ -2,7 +2,7 @@ import { NextResponse, type NextRequest } from "next/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { LOCALE } from "@/lib/i18n";
 import { languagesOf } from "@/lib/i18n/server";
-import { configured, sendLocalized, vapidInfo, type Target } from "@/lib/push";
+import { configured, sendLocalized, vapidInfo, withBadges, type Target } from "@/lib/push";
 import { closeExpiredStages } from "@/lib/account-active";
 import { inStage, loadStages } from "@/lib/stage";
 import { inactiveIds } from "@/lib/inactive";
@@ -78,7 +78,7 @@ export async function POST(request: NextRequest) {
       ]);
       const subs = ((data ?? []) as (Target & { user_id: string })[]).map((s) => ({ ...s, language: languages.get(s.user_id) }));
       devices = subs.length;
-      ({ sent, errors } = await sendLocalized(db, subs, (t, lang) => ({
+      ({ sent, errors } = await sendLocalized(db, await withBadges(subs), (t, lang) => ({
         title: `⏰ ${t("Presenze in scadenza")}`,
         body: t("Hai tempo fino alle {time} per segnare la presenza di {day}.", {
           time: new Date(d.deadline_at).toLocaleTimeString(LOCALE[lang], {

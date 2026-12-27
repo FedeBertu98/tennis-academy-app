@@ -8,14 +8,27 @@ self.addEventListener("push", (event) => {
   }
   const title = data.title || "Tennis Academy";
   event.waitUntil(
-    self.registration.showNotification(title, {
-      body: data.body || "",
-      icon: "/icon-192.png",
-      badge: "/icon-192.png",
-      data: { url: data.url || "/orario" },
-    }),
+    Promise.all([
+      self.registration.showNotification(title, {
+        body: data.body || "",
+        icon: "/icon-192.png",
+        badge: "/icon-192.png",
+        data: { url: data.url || "/orario" },
+      }),
+      showBadge(data.badge),
+    ]),
   );
 });
+
+// Numero rosso sull'icona dell'app. Se manca (o il telefono non lo prevede) resta com'era.
+async function showBadge(n) {
+  if (!Number.isInteger(n) || !("setAppBadge" in self.navigator)) return;
+  try {
+    await self.navigator.setAppBadge(n); // 0 lo toglie
+  } catch {
+    // la notifica è comunque arrivata
+  }
+}
 
 self.addEventListener("notificationclick", (event) => {
   event.notification.close();

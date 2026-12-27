@@ -1,3 +1,4 @@
+import { AppBadge } from "./app-badge";
 import { NavMenu } from "./nav-menu";
 import { createClient } from "@/lib/supabase/server";
 import { getLang } from "@/lib/i18n/server";
@@ -8,6 +9,9 @@ import { signOut } from "@/app/actions";
 import { fullProfiles } from "@/lib/full-profiles";
 import { can, type Permission } from "@/lib/permissions";
 import type { Profile } from "@/lib/types";
+
+/** Novità di chi ha fatto l'accesso (funzione my_badges, migration 35). */
+type Badges = { announcements: number; schedule: number; requests: number; registrations: number };
 
 const GRANTED: { permission: Permission; href: string; label: Key }[] = [
   { permission: "schedule", href: "/admin", label: "Disponibili" },
@@ -22,24 +26,20 @@ export async function Nav() {
   const {
     data: { user },
   } = await supabase.auth.getUser();
-  if (!user) return null;
+  if (!user) return <AppBadge count={0} />;
 
-  const [{ data }, { data: unread }] = await Promise.all([
+  const [{ data }, { data: counts }] = await Promise.all([
     fullProfiles(supabase, (profiles) =>
       profiles.select("role, permissions").eq("id", user.id).single<Pick<Profile, "role" | "permissions">>(),
     ),
-    supabase.rpc("unread_announcements"),
+    supabase.rpc("my_badges").maybeSingle<Badges>(),
   ]);
   const role = data?.role ?? "athlete";
 
-  // Per l'admin: registrazioni di allenatori e preparatori da approvare, e se allena anche lui
-  const [{ count: requests }, coaching] =
-    role === "admin"
-      ? await Promise.all([
-          supabase.from("profiles").select("id", { count: "exact", head: true }).eq("role", "pending"),
-          isCoaching(supabase, user.id),
-        ])
-      : [{ count: 0 }, false];
+  const news = counts ?? { announcements: 0, schedule: 0, requests: 0, registrations: 0 };
+
+  // L'admin trova i suoi allenamenti nel menu se allena anche lui, o se deve ancora vederne uno cambiato
+  const coaching = role === "admin" && (news.schedule > 0 || (await isCoaching(supabase, user.id)));
 
   // funzioni da admin date a chi è nello staff, prima del profilo; assenze e comunicazioni stanno nelle pagine che ha già
   const granted = role === "coach" || role === "trainer" ? GRANTED.filter((g) => data && can(data, g.permission)) : [];
@@ -90,7 +90,18 @@ export async function Nav() {
 
   return (
     <LangProvider lang={await getLang()}>
-      <NavMenu links={links} badges={{ "/comunicazioni": unread ?? 0, "/admin/utenti": requests ?? 0 }} signOut={signOut} />
+      <NavMenu
+        links={links}
+        badges={{
+          "/comunicazioni": news.announcements,
+          "/orario": news.schedule,
+          "/admin": news.requests,
+          "/admin/utenti": news.registrations,
+        }}
+        signOut={signOut}
+      />
+      {/* lo stesso totale che accompagna le notifiche (push_badges) */}
+      <AppBadge count={news.announcements + news.schedule + news.requests + news.registrations} />
     </LangProvider>
   );
 }

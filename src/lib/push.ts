@@ -2,10 +2,11 @@ import "server-only";
 import * as webpush from "web-push";
 import { createECDH } from "node:crypto";
 import type { SupabaseClient } from "@supabase/supabase-js";
+import { createAdminClient } from "./supabase/admin";
 import { LANGS, translator, type Lang, type Translate } from "./i18n";
 
 type Supa = SupabaseClient;
-export type Target = { id: number; endpoint: string; p256dh: string; auth: string };
+export type Target = { id: number; endpoint: string; p256dh: string; auth: string; /** numero sull'icona dell'app, vedi withBadges */ badge?: number };
 export type Message = { title: string; body: string; url: string; /** per quanti secondi riprovare se il telefono è spento */ ttl?: number };
 /** Compone la notifica nella lingua di chi la riceve. */
 export type MessageFor = (t: Translate, lang: Lang) => Message;
@@ -55,7 +56,20 @@ export async function notifyPublished(supabase: Supa, day: string, msg: MessageF
   const { data: targets, error } = await supabase.rpc("push_targets", { d: day });
   if (error || !targets) return { sent: 0 };
 
-  return sendLocalized(supabase, targets as (Target & { language?: Lang | null })[], msg);
+  return sendLocalized(supabase, await withBadges(targets as (Target & { language?: Lang | null })[]), msg);
+}
+
+/**
+ * Aggiunge a ogni dispositivo quante novità ha la persona, da scrivere sull'icona dell'app.
+ * Va chiamata dopo aver salvato ciò di cui si avvisa. Senza il numero la notifica parte lo stesso.
+ */
+export async function withBadges<T extends Target>(targets: T[]): Promise<T[]> {
+  const db = createAdminClient();
+  if (!db || !targets.length) return targets;
+  const { data, error } = await db.rpc("push_badges", { p_ids: targets.map((t) => t.id) });
+  if (error) console.error("Numero sull'icona non calcolato", error);
+  const badges = new Map(((data ?? []) as { id: number; badge: number }[]).map((r) => [r.id, r.badge]));
+  return targets.map((t) => ({ ...t, badge: badges.get(t.id) }));
 }
 
 /** Come sendTo, ma ogni dispositivo riceve il messaggio nella sua lingua (italiano se non scelta). */
@@ -70,13 +84,12 @@ export async function sendLocalized(supabase: Supa, targets: (Target & { languag
 
 /** Invia una notifica a un elenco di dispositivi; rimuove quelli non più validi. */
 export async function sendTo(supabase: Supa, targets: Target[], msg: Message) {
-  const payload = JSON.stringify(msg);
   let sent = 0;
   const errors: string[] = [];
   await Promise.all(
     targets.map(async (t) => {
       try {
-        await webpush.sendNotification({ endpoint: t.endpoint, keys: { p256dh: t.p256dh, auth: t.auth } }, payload, {
+        await webpush.sendNotification({ endpoint: t.endpoint, keys: { p256dh: t.p256dh, auth: t.auth } }, JSON.stringify({ ...msg, badge: t.badge }), {
           TTL: msg.ttl ?? 60 * 60 * 6,
         });
         sent++;

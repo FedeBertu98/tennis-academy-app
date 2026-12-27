@@ -43,6 +43,34 @@ From then on, open the app from its icon. The first time, it may ask you to log 
   },
 };
 
+/**
+ * Il numero sull'icona dell'app. `extra` sono i casi in più di chi gestisce richieste e registrazioni.
+ */
+export function iconBadge(extra?: Localized): Topic {
+  return {
+    id: "numero-sull-icona",
+    title: { it: "Il numero rosso sull'icona", en: "The red number on the icon" },
+    body: {
+      it: (l) => `
+Con le notifiche attive, l'icona dell'app nella schermata Home mostra quante novità ti aspettano:
+- comunicazioni ancora da leggere;
+- giorni con un orario che ti riguarda, uscito o cambiato, che non hai ancora aperto.${extra ? `\n${extra.it}` : ""}
+
+Il numero scende quando apri ${l("Comunicazioni")} o quel giorno in ${l("Orario")}, dove un pallino rosso indica i giorni ancora da vedere. Lo stesso numero è anche nel menu dell'app.
+
+**Su iPhone non lo vedi?** Apri le Impostazioni dell'iPhone, tocca **Notifiche**, scegli l'app dell'academy e attiva **Badge**. **Su Android** di solito compare un pallino al posto del numero. Se usi più dispositivi, sugli altri il numero si aggiorna quando apri l'app o arriva una nuova notifica.`,
+      en: (l) => `
+With notifications on, the app icon on your Home Screen shows how many new items are waiting for you:
+- announcements you have not read yet;
+- days with a schedule that concerns you, new or changed, that you have not opened yet.${extra ? `\n${extra.en}` : ""}
+
+The number goes down when you open ${l("Comunicazioni")} or that day in ${l("Orario")}, where a red dot marks the days you have not seen yet. The same number is also in the app menu.
+
+**Can't see it on iPhone?** Open iPhone Settings, tap **Notifications**, choose the academy's app and turn on **Badges**. **On Android** you usually see a dot instead of the number. If you use more than one device, the number on the others updates when you open the app or get a new notification.`,
+    },
+  };
+}
+
 /** Come attivare le notifiche, seguito dai casi in cui quel ruolo le riceve. */
 export function notifications(when: Localized): Topic {
   return {

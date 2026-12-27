@@ -1,4 +1,4 @@
-import { SECTION, absenceTooLate, forgotPassword, infoSection, installApp, noNotifications, notifications, staffAbsence, undoAbsence } from "./common";
+import { SECTION, absenceTooLate, forgotPassword, iconBadge, infoSection, installApp, noNotifications, notifications, staffAbsence, undoAbsence } from "./common";
 import type { GuideSection } from "./types";
 
 export const coachGuide: GuideSection[] = [
@@ -18,6 +18,7 @@ export const coachGuide: GuideSection[] = [
 - an athlete in one of your published sessions reports an absence;
 - there is a new announcement for you, if the administrator chooses to notify you.`,
       }),
+      iconBadge(),
     ],
   },
   {

@@ -1,4 +1,4 @@
-import { SECTION, absenceTooLate, forgotPassword, infoSection, installApp, noNotifications, notifications, staffAbsence, undoAbsence } from "./common";
+import { SECTION, absenceTooLate, forgotPassword, iconBadge, infoSection, installApp, noNotifications, notifications, staffAbsence, undoAbsence } from "./common";
 import type { GuideSection, Topic } from "./types";
 
 /** Registro della preparazione: vale per i preparatori e per gli admin. */
@@ -102,6 +102,7 @@ export const trainerGuide: GuideSection[] = [
 - sessions are cancelled for rain, or are back on;
 - there is a new announcement for you, if the administrator chooses to notify you.`,
       }),
+      iconBadge(),
     ],
   },
   { title: { it: "Preparazione", en: "Fitness" }, topics: fitnessTopics },

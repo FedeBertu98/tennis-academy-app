@@ -14,6 +14,7 @@ import { CancelledTag } from "@/components/cancelled-tag";
 import { GuestTag } from "@/components/guest-tag";
 import { PrintButton } from "@/components/print-button";
 import { PushToggle } from "@/components/push-toggle";
+import { MarkScheduleSeen } from "./mark-seen";
 
 export default function OrarioPage({ searchParams }: PageProps<"/orario">) {
   return (
@@ -30,6 +31,11 @@ async function Content({ searchParams }: Pick<PageProps<"/orario">, "searchParam
   const today = todayISO();
   const supabase = await createClient();
   const { surfaces } = await loadSurfaces(supabase);
+
+  // giorni con un orario uscito o cambiato che questa persona non ha ancora aperto. Si leggono prima
+  // dell'orario: se cambia nel frattempo, resta una novità
+  const { data: newsRows } = await supabase.from("schedule_news").select("day, updated_at").gte("day", today);
+  const news = new Map((newsRows ?? []).map((n) => [n.day as string, n.updated_at as string]));
 
   // giorni pubblicati da oggi in avanti, per la navigazione
   const { data: days } = await supabase
@@ -90,6 +96,7 @@ async function Content({ searchParams }: Pick<PageProps<"/orario">, "searchParam
       </div>
       <h1 className="hidden text-2xl font-bold capitalize print:block">{t("Orario allenamenti")} · {formatDay(day, lang)}</h1>
 
+      {snapshot && news.has(day) && <MarkScheduleSeen day={day} until={news.get(day)!} />}
       <PushToggle />
 
       {publishedDays.length > 0 && (
@@ -101,6 +108,9 @@ async function Content({ searchParams }: Pick<PageProps<"/orario">, "searchParam
               className={`rounded-full border px-3 py-1 capitalize ${d === day ? "border-brand-700 bg-brand-700 text-white" : "border-stone-300 bg-white"}`}
             >
               {formatDay(d, lang, { weekday: "short", month: "short" })}
+              {d !== day && news.has(d) && (
+                <span role="img" aria-label={t("da vedere")} className="ml-1.5 inline-block h-2.5 w-2.5 rounded-full bg-red-600" />
+              )}
             </Link>
           ))}
         </div>
