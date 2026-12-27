@@ -22,22 +22,6 @@ export function rankingLabel(p: Rankings) {
   return parts.filter(Boolean).join(" · ") || "NC";
 }
 
-/**
- * Chiave di ordinamento: numero più basso = giocatore più forte.
- * Conta la classifica FITP, che permette di confrontare tutti; a parità, prima chi ha anche
- * quella internazionale, poi chi ha l'UTR più alto. Chi ha solo l'internazionale sta in cima, chi non
- * ne ha in fondo. L'UTR non ha una conversione ufficiale in FITP: chi ha solo quello sta appena
- * prima di chi non ha niente.
- */
-export function rankingSortKey(p: Rankings) {
-  const n = parseInt((p.ranking_int ?? "").replace(/\D+/g, ""), 10);
-  const int = Number.isFinite(n) ? Math.min(n / 100000, 0.98) : 0.98;
-  const utr = p.utr ?? 0;
-  const i = p.ranking_fitp ? FITP_RANKINGS.indexOf(p.ranking_fitp) : -1;
-  if (i >= 0) return 1 + i + (p.ranking_int ? int : 0.99 - utr / 2000);
-  return p.ranking_int ? int : 1000 - utr;
-}
-
 /** Fascia di livello usata per i filtri. */
 export type RankingGroup = "int" | "1-2" | "3" | "4" | "nc";
 

@@ -170,7 +170,7 @@ Open that day in ${l("Disponibili")}.
         title: { it: "Gestire i disponibili", en: "Manage availability" },
         body: {
           it: (l) => `
-La pagina ${l("Disponibili")} si apre sul prossimo giorno di allenamento e mostra chi c'è la mattina e il pomeriggio, con superficie, orari e note.
+La pagina ${l("Disponibili")} si apre sul prossimo giorno di allenamento e mostra chi c'è la mattina e il pomeriggio, con superficie, orari e note. Gli atleti sono in ordine alfabetico per cognome, con gli ospiti in cima; anche in ${l("Orario")}.
 
 - **Filtrare:** usa i pulsanti per livello e sesso.
 - **Aggiungere un atleta:** sceglilo in fondo all'elenco della fascia e tocca ${l("Aggiungi")}. Funziona anche dopo la scadenza.
@@ -179,7 +179,7 @@ La pagina ${l("Disponibili")} si apre sul prossimo giorno di allenamento e mostr
 
 Le giornate passate si possono solo consultare.`,
           en: (l) => `
-The ${l("Disponibili")} page opens on the next training day and shows who is there in the morning and afternoon, with surface, times and notes.
+The ${l("Disponibili")} page opens on the next training day and shows who is there in the morning and afternoon, with surface, times and notes. Athletes are in alphabetical order by last name, with guests at the top; the same goes for ${l("Orario")}.
 
 - **Filter:** use the buttons for level and sex.
 - **Add an athlete:** choose them at the bottom of the session list and tap ${l("Aggiungi")}. This also works after the deadline.
@@ -228,28 +228,14 @@ If they stay for several days, a camp account from ${l("Utenti")} is a better ch
         },
       },
       {
-        id: "ordine-classifiche",
-        title: { it: "Ordine per classifica e «NC»", en: "Ranking order and “NC”" },
+        id: "classifiche-nc",
+        title: { it: "Cosa vuol dire «NC»", en: "What “NC” means" },
         body: {
           it: (l) => `
-Gli atleti sono elencati dal più forte al meno forte:
-
-1. chi ha solo la classifica internazionale;
-1. chi ha la classifica FITP, in ordine; a parità viene prima chi ha anche quella internazionale, poi chi ha l'UTR più alto;
-1. chi ha solo l'UTR;
-1. chi non ha nulla (NC).
-
 **«NC»** può voler dire non classificato, oppure che l'atleta si è dimenticato di inserire la classifica: l'app non lo avvisa. Nel dubbio chiedi, e inseriscila tu da ${l("Utenti")}.
 
 Il filtro NC mostra anche chi ha solo l'UTR e chi è 4.NC. Chi ha sia la FITP sia l'internazionale compare in entrambi i filtri.`,
           en: (l) => `
-Athletes are listed from strongest to weakest:
-
-1. those with only an international ranking;
-1. those with a FITP ranking, in order; if equal, first those who also have an international one, then those with the higher UTR;
-1. those with only a UTR;
-1. those with nothing (NC).
-
 **“NC”** can mean unranked, or that the athlete forgot to enter their ranking: the app does not warn them. If in doubt, ask, and enter it yourself from ${l("Utenti")}.
 
 The NC filter also shows those with only a UTR and those ranked 4.NC. Anyone with both FITP and international rankings appears under both filters.`,

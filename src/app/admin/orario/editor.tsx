@@ -576,7 +576,8 @@ function Pool({
     slot,
     list: athletes
       .filter((a) => a.slots[slot] && !a.inactive)
-      .sort((a, b) => a.sortKey - b.sortKey || a.name.localeCompare(b.name, "it")),
+      // in ordine alfabetico, con gli ospiti in cima così non si dimenticano
+      .sort((a, b) => Number(b.guest ?? false) - Number(a.guest ?? false) || a.name.localeCompare(b.name, "it")),
   }));
   const others = athletes.filter(
     (a) => !a.inactive && !a.slots.mattina && !a.slots.pomeriggio && query && a.name.toLowerCase().includes(query.toLowerCase()),

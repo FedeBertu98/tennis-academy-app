@@ -8,7 +8,7 @@ import { createClient } from "@/lib/supabase/server";
 import type { StaffAbsence } from "@/lib/coach-absences";
 import { isISODate } from "@/lib/dates";
 import { isPastDay, nextTrainingDay } from "@/lib/training-days";
-import { rankingLabel, rankingSortKey } from "@/lib/ranking";
+import { rankingLabel } from "@/lib/ranking";
 import { fingerprint, type DraftSession, type PoolAthlete } from "@/lib/schedule";
 import { guestKey } from "@/lib/guests";
 import type { Court, Guest, Preferences, Profile, PublishedSnapshot, Slot } from "@/lib/types";
@@ -87,7 +87,6 @@ async function Content({ searchParams }: Pick<PageProps<"/admin/orario">, "searc
     name: `${a.last_name} ${a.first_name}`.trim(),
     ranking: rankingLabel(a),
     sex: a.sex,
-    sortKey: rankingSortKey(a),
     slots: {},
     inactive: off.has(a.id),
     stage: stages.has(a.id),
@@ -116,14 +115,12 @@ async function Content({ searchParams }: Pick<PageProps<"/admin/orario">, "searc
     if (a) a.absent = [...(a.absent ?? []), r.slot];
   }
 
-  // in cima alla lista dei disponibili, così non si dimenticano
   for (const g of guestsRes.data ?? [])
     athletes.push({
       id: guestKey(g.id),
       name: g.name,
       ranking: g.level ?? "",
       sex: null,
-      sortKey: -1,
       slots: { [g.slot]: { surface: "indifferente", time_pref: "nessuna", time_from: null, time_to: null, note: null } },
       guest: true,
     });
