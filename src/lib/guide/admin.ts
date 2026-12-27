@@ -367,6 +367,24 @@ At the top you see how many there are: tap the red line to read which ones. They
         },
       },
       {
+        id: "allenare-da-admin",
+        title: { it: "Vedere i tuoi allenamenti, se alleni anche tu", en: "See your own sessions, if you coach too" },
+        body: {
+          it: (l) => `
+Quando ti assegni come allenatore a una sessione, nel menu compare ${l("I miei allenamenti")}. Si apre sul prossimo giorno pubblicato e mostra per ogni tua sessione ora, campo, giocatori ed eventuali altri allenatori. Sotto c'è l'orario completo.
+
+Vedi solo gli orari pubblicati: dopo una modifica tocca ${l("Pubblica aggiornamento")}. Quando pubblichi ricevi anche tu la notifica, se l'hai attivata.
+
+Se non puoi esserci, segna la tua assenza in ${l("Assenze")} e scegli un sostituto in ${l("Orario")}.`,
+          en: (l) => `
+When you assign yourself as a coach to a session, ${l("I miei allenamenti")} appears in the menu. It opens on the next published day and shows the time, court, players and any other coaches for each of your sessions. The full schedule is below.
+
+You only see published schedules: after a change, tap ${l("Pubblica aggiornamento")}. When you publish, you get the notification too, if you turned it on.
+
+If you can't be there, mark your absence in ${l("Assenze")} and choose a replacement in ${l("Orario")}.`,
+        },
+      },
+      {
         id: "eliminare-orario",
         title: { it: "Eliminare l'orario di un giorno passato", en: "Delete the schedule of a past day" },
         body: {

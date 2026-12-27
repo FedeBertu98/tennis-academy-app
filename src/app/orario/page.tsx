@@ -1,6 +1,7 @@
 import { Fragment, Suspense } from "react";
 import Link from "next/link";
 import { getCurrentProfile } from "@/lib/auth";
+import { isCoaching } from "@/lib/coaching";
 import { Loading } from "@/components/lang";
 import { translator, type Translate } from "@/lib/i18n";
 import { getLang } from "@/lib/i18n/server";
@@ -66,6 +67,11 @@ async function Content({ searchParams }: Pick<PageProps<"/orario">, "searchParam
       s.kind !== "blocked" &&
       (s.athletes.some((a) => a.id === me.id) || s.coaches.some((c) => c.id === me.id)),
   );
+  // un admin vede i propri allenamenti solo se allena anche lui
+  const showMine =
+    me.role === "athlete" ||
+    me.role === "coach" ||
+    (me.role === "admin" && (mine.length > 0 || (await isCoaching(supabase, me.id))));
   const byCourt = new Map<number, { court: PublishedSession["court"]; list: PublishedSession[] }>();
   for (const s of sessions) {
     const g = byCourt.get(s.court.id) ?? { court: s.court, list: [] };
@@ -109,7 +115,7 @@ async function Content({ searchParams }: Pick<PageProps<"/orario">, "searchParam
             <PrintButton day={day} />
           </div>
 
-          {(me.role === "athlete" || me.role === "coach") && (
+          {showMine && (
             <section className="card border-brand-300 bg-brand-50 print:hidden">
               <h2 className="mb-2 font-semibold">{t("I miei allenamenti")}</h2>
               {mine.length === 0 ? (
