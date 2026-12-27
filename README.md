@@ -45,8 +45,9 @@ l'amministratore vede la lista dei disponibili e (dal passo 2) compone e pubblic
   (sparisce per tutti e dalle statistiche, le presenze segnate restano).
 - **Campo occupato**: blocco viola su un campo in un orario (nessun allenatore richiesto).
 - **Nota per atleta** nella sessione (es. "h.10", "1H", "30min"), visibile nell'orario pubblicato.
-- **Fasce standard** (Impostazioni): orari di inizio e durata; il pulsante "＋ Fasce standard" le crea
-  su tutti i campi attivi, "Elimina sessioni vuote" toglie quelle rimaste senza atleti.
+- **Fasce standard** (Impostazioni): uno o più gruppi, ognuno con il nome scelto dall'admin; in Orario ogni gruppo ha un
+  pulsante che crea le sue fasce su tutti i campi attivi, saltando gli orari già occupati da una sessione.
+  "Elimina sessioni vuote" toglie quelle rimaste senza atleti.
 - **Stampa**: tabella campi × orari divisa in mattina/pomeriggio, A4 orizzontale.
 - **Notifiche push**: atleti e allenatori attivano le notifiche da Presenze/Orario; alla pubblicazione
   (o all'aggiornamento) ricevono un avviso. Su iPhone serve aggiungere l'app alla schermata Home.
@@ -66,6 +67,9 @@ l'amministratore vede la lista dei disponibili e (dal passo 2) compone e pubblic
   In Supabase → Authentication → URL Configuration aggiungi `https://TUO-INDIRIZZO/**` ai Redirect URLs.
 - **Profilo**: ogni utente può cambiare la propria password. Il sesso è obbligatorio per gli atleti.
 - **Fasce standard** (Impostazioni): formato `09:00-11:00, 11:00-13:00, 14:00-15:30, …` (durate libere).
+  I gruppi sono in `settings.slot_sets`, il principale per primo; i suoi orari sono copiati in `settings.standard_slots`,
+  da cui il database calcola i termini di richieste in ritardo e assenze. Serve la migration 26, da eseguire prima di
+  mettere online l'app.
 
 ## Email (conferma account e nuova password)
 

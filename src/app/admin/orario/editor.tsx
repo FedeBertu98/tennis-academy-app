@@ -8,6 +8,7 @@ import { addDays, formatDay, formatDeadline } from "@/lib/dates";
 import type { CoachAbsence } from "@/lib/coach-absences";
 import { analyze, overlaps, type DraftSession, type PoolAthlete } from "@/lib/schedule";
 import { SLOTS, slotOf, timePrefText, type Court, type Slot } from "@/lib/types";
+import { slotsText, type SlotSet } from "@/lib/slot-sets";
 import { surfaceColor, surfaceName, type SurfaceInfo } from "@/lib/surfaces";
 import {
   assignAthlete,
@@ -43,7 +44,7 @@ export function Editor({
   coachAbsences,
   publishedAt,
   upToDate,
-  standardSlots,
+  slotSets,
   pendingRequests = 0,
   readOnly = false,
 }: {
@@ -59,7 +60,8 @@ export function Editor({
   coachAbsences: CoachAbsence[];
   publishedAt: string | null;
   upToDate: boolean;
-  standardSlots: { start: string; end: string }[];
+  /** gruppi di fasce standard, il principale per primo */
+  slotSets: SlotSet[];
 }) {
   const t = useT();
   const lang = useLang();
@@ -279,14 +281,20 @@ export function Editor({
 
             {!readOnly && (
             <div className="flex flex-wrap items-center gap-2 text-sm">
-              <button
-                className="btn-secondary py-1"
-                disabled={pending}
-                onClick={() => run(() => createStandardGrid(day), t("Fasce standard create"))}
-                title={t("Crea queste sessioni su tutti i campi attivi (le modifichi in Impostazioni)")}
-              >
-                ＋ {t("Fasce standard")} ({standardSlots.map((s) => `${s.start}-${s.end}`).join(" · ")})
-              </button>
+              {slotSets.map((set) => (
+                <button
+                  key={set.id}
+                  className="btn-secondary py-1 text-left"
+                  disabled={pending}
+                  onClick={() => run(() => createStandardGrid(day, set.id))}
+                  title={t("Crea queste sessioni su tutti i campi attivi (le modifichi in Impostazioni)")}
+                >
+                  <span>
+                    ＋ {set.name}
+                    <span className="block text-xs font-normal text-stone-500">{slotsText(set.slots, " · ")}</span>
+                  </span>
+                </button>
+              ))}
               {sessions.some((s) => s.kind === "training" && s.athletes.length === 0) && (
                 <button
                   className="btn-secondary py-1"
@@ -334,8 +342,8 @@ export function Editor({
                       />
                     ))}
                     {!readOnly && <NewSession
-                      defaultStart={list.length ? list[list.length - 1].end : (standardSlots[0]?.start ?? "09:00")}
-                      slots={standardSlots}
+                      defaultStart={list.length ? list[list.length - 1].end : (slotSets[0]?.slots[0]?.start ?? "09:00")}
+                      slots={slotSets.flatMap((s) => s.slots)}
                       onCreate={(start, end, kind) => run(() => createSession(day, court.id, start, end, kind))}
                       pending={pending}
                     />}

@@ -101,7 +101,7 @@ Si fanno una volta e si ritoccano solo quando serve. Ogni riquadro ha il suo pul
 - ${l("Scadenza per comunicare la presenza")}: l'ora e il giorno entro cui segnarsi, validi per tutti i giorni.
 - ${l("Richieste in ritardo")}: se accettarle e fino a quanto tempo prima dell'allenamento. Vale anche per le richieste di cambio, non per le assenze.
 - ${l("Promemoria automatico")}: una notifica agli atleti prima della scadenza, a tutti o solo a chi non si è ancora segnato.
-- ${l("Fasce standard dell'orario")}: gli orari abituali, scritti come inizio-fine e separati da virgola, per esempio 09:00-11:00, 14:00-15:30.
+- ${l("Fasce standard dell'orario")}: gli orari abituali, scritti come inizio-fine e separati da virgola, per esempio 09:00-11:00, 14:00-15:30. Con ${l("Aggiungi gruppo")} ne salvi altri, per esempio uno per l'estate, e a ognuno dai il nome che vuoi. Il ${l("Gruppo principale")} conta anche per i termini di richieste in ritardo e assenze.
 
 Le sessioni che iniziano prima delle 14:00 contano come mattina, le altre come pomeriggio.`,
           en: (l) => `
@@ -111,7 +111,7 @@ You set these once and change them only when needed. Each box has its own save b
 - ${l("Scadenza per comunicare la presenza")}: the time and day by which athletes must sign up, the same for every day.
 - ${l("Richieste in ritardo")}: whether to accept them and how long before training. This also applies to change requests, but not to absences.
 - ${l("Promemoria automatico")}: a notification to athletes before the deadline, to all of them or only to those who have not signed up yet.
-- ${l("Fasce standard dell'orario")}: your usual times, written as start-end and separated by commas, for example 09:00-11:00, 14:00-15:30.
+- ${l("Fasce standard dell'orario")}: your usual times, written as start-end and separated by commas, for example 09:00-11:00, 14:00-15:30. Use ${l("Aggiungi gruppo")} to save more of them, for example one for summer, and give each the name you like. The ${l("Gruppo principale")} also counts for the late request and absence deadlines.
 
 Sessions that start before 14:00 count as morning, the others as afternoon.`,
         },
@@ -265,7 +265,7 @@ If a coach was in sessions already published, the notification tells you which: 
 
 **Tre modi per creare le sessioni**
 
-- ${l("Fasce standard")} le crea su tutti i campi attivi.
+- Il pulsante con il nome di un gruppo di fasce, per esempio **＋ Estate**, crea le sue fasce su tutti i campi attivi. Dove un campo ha già una sessione in quell'orario, la fascia viene saltata. I gruppi si preparano in ${l("Impostazioni")}.
 - ${l("Copia campi e orari da")} riprende un altro giorno, con o senza allenatori. Gli atleti non vengono copiati.
 - ${l("Sessione / occupato")}, sotto un campo, ne crea una sola. Se il campo non è utilizzabile scegli ${l("Campo occupato")}.
 
@@ -283,7 +283,7 @@ If a coach was in sessions already published, the notification tells you which: 
 
 **Three ways to create sessions**
 
-- ${l("Fasce standard")} creates them on all active courts.
+- The button with the name of a group of slots, for example **＋ Summer**, creates its slots on all active courts. If a court already has a session at that time, the slot is skipped. You set up the groups in ${l("Impostazioni")}.
 - ${l("Copia campi e orari da")} reuses another day, with or without coaches. Athletes are not copied.
 - ${l("Sessione / occupato")}, under a court, creates just one. If the court can't be used, choose ${l("Campo occupato")}.
 

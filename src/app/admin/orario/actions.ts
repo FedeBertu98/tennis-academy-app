@@ -6,6 +6,7 @@ import { translateKnown } from "@/lib/i18n";
 import { getT } from "@/lib/i18n/server";
 import { formatDay, isISODate } from "@/lib/dates";
 import { notifyPublished } from "@/lib/push";
+import { readSlotSets, type TimeSlot } from "@/lib/slot-sets";
 import { isPastDay } from "@/lib/training-days";
 
 type Result = { ok: true; info?: string } | { error: string };
@@ -97,29 +98,43 @@ export async function setAthleteNote(sessionId: number, athleteId: string, note:
   return error ? { error: t("Nota non salvata") } : done();
 }
 
-/** Crea le fasce standard su tutti i campi attivi (salta quelle già presenti). */
-export async function createStandardGrid(day: string): Promise<Result> {
+/** Crea un gruppo di fasce standard su tutti i campi attivi (salta gli orari in cui il campo ha già una sessione). */
+export async function createStandardGrid(day: string, setId: string): Promise<Result> {
   const t = await getT();
   if (!isISODate(day)) return { error: t("Data non valida") };
   if (isPastDay(day)) return { error: t(PAST) };
   const supabase = await createClient();
   const [{ data: settings }, { data: courts }, { data: existing }] = await Promise.all([
-    supabase.from("settings").select("standard_slots").eq("id", 1).single(),
+    supabase.from("settings").select("standard_slots, slot_sets").eq("id", 1).single(),
     supabase.from("courts").select("id").eq("active", true),
-    supabase.from("sessions").select("court_id, start_time").eq("day", day),
+    supabase.from("sessions").select("court_id, start_time, end_time").eq("day", day),
   ]);
   if (!courts?.length) return { error: t("Nessun campo attivo") };
-  const slots = (settings?.standard_slots as { start: string; end: string }[] | undefined) ?? [];
-  if (!slots.length) return { error: t("Imposta prima le fasce standard in Impostazioni") };
-  const have = new Set((existing ?? []).map((s) => `${s.court_id}|${String(s.start_time).slice(0, 5)}`));
+  const sets = readSlotSets(settings, t("Fasce standard"));
+  if (!sets.length) return { error: t("Imposta prima le fasce standard in Impostazioni") };
+  const set = sets.find((s) => s.id === setId);
+  if (!set) return { error: t("Questo gruppo di fasce non c'è più: ricarica la pagina") };
+  const taken = (courtId: number, f: TimeSlot) =>
+    (existing ?? []).some(
+      (s) =>
+        s.court_id === courtId && String(s.start_time).slice(0, 5) < f.end && f.start < String(s.end_time).slice(0, 5),
+    );
   const rows = courts.flatMap((c) =>
-    slots
-      .filter((f) => !have.has(`${c.id}|${f.start}`))
+    set.slots
+      .filter((f) => !taken(c.id, f))
       .map((f) => ({ day, court_id: c.id, start_time: f.start, end_time: f.end, kind: "training" })),
   );
-  if (!rows.length) return { error: t("Le fasce standard ci sono già") };
+  if (!rows.length) return { error: t("Nessuna fascia creata: in quegli orari i campi hanno già una sessione") };
   const { error } = await supabase.from("sessions").insert(rows);
-  return error ? { error: t("Creazione non riuscita: {error}", { error: error.message }) } : done();
+  if (error) return { error: t("Creazione non riuscita: {error}", { error: error.message }) };
+  done();
+  const skipped = courts.length * set.slots.length - rows.length;
+  return {
+    ok: true,
+    info: skipped
+      ? t("Fasce create: {name}. Saltate {n} perché il campo aveva già una sessione in quell'orario.", { name: set.name, n: skipped })
+      : t("Fasce create: {name}", { name: set.name }),
+  };
 }
 
 /** Elimina le sessioni vuote (senza atleti) di un giorno, dopo aver composto l'orario. */

@@ -10,6 +10,8 @@ import { isPastDay, nextTrainingDay } from "@/lib/training-days";
 import { rankingLabel, rankingSortKey } from "@/lib/ranking";
 import { fingerprint, type DraftSession, type PoolAthlete } from "@/lib/schedule";
 import type { Court, Preferences, Profile, PublishedSnapshot, Slot } from "@/lib/types";
+import { getT } from "@/lib/i18n/server";
+import { readSlotSets } from "@/lib/slot-sets";
 import { loadSurfaces } from "@/lib/surfaces-server";
 import { Editor } from "./editor";
 
@@ -48,7 +50,7 @@ async function Content({ searchParams }: Pick<PageProps<"/admin/orario">, "searc
       .returns<AthleteRow[]>(),
     supabase.from("profiles").select("id, first_name, last_name").in("role", ["coach", "admin"]).order("last_name"),
     supabase.from("training_days").select("published_at, published_snapshot").eq("day", day).maybeSingle(),
-    supabase.from("settings").select("standard_slots").eq("id", 1).maybeSingle(),
+    supabase.from("settings").select("standard_slots, slot_sets").eq("id", 1).maybeSingle(),
     supabase.from("late_requests").select("athlete_id, slot, status").eq("day", day).neq("status", "rejected"),
     supabase.from("absences").select("athlete_id, slot").eq("day", day),
     supabase.from("change_requests").select("id").eq("day", day).eq("status", "pending"),
@@ -146,7 +148,7 @@ async function Content({ searchParams }: Pick<PageProps<"/admin/orario">, "searc
       upToDate={publishedFp !== null && publishedFp === draftFp}
       pendingRequests={lateRows.filter((r) => r.status === "pending").length + (changesRes.data?.length ?? 0)}
       readOnly={isPastDay(day)}
-      standardSlots={(settingsRes.data?.standard_slots as { start: string; end: string }[] | undefined) ?? []}
+      slotSets={readSlotSets(settingsRes.data, (await getT())("Fasce standard"))}
     />
   );
 }
