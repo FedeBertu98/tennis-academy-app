@@ -71,7 +71,7 @@ At the top of this page you can choose which guide to read, including the ones a
           it: (l) => `
 Nella pagina ${l("Campi")} aggiungi ogni campo con nome e superficie. Il numero a sinistra decide l'ordine nella griglia. Se un campo non si usa per un periodo, togli la spunta ${l("attivo")} e tocca ${l("Salva")}.
 
-In ${l("Atleti per campo")} imposti il minimo e il massimo di atleti per sessione, campo per campo. Per usare gli stessi numeri ovunque scrivili in ${l("Tutti i campi")} e tocca ${l("Copia su tutti")}. Alla fine tocca ${l("Salva limiti")}. Una casella vuota vuol dire nessun limite. I limiti servono solo ad avvisarti mentre componi l'orario.
+In ${l("Atleti per campo")} imposti il minimo e il massimo di atleti per sessione, campo per campo. Per usare gli stessi numeri ovunque scrivili in ${l("Tutti i campi")} e tocca ${l("Copia su tutti")}. Alla fine tocca ${l("Salva limiti")}. Una casella vuota vuol dire nessun limite. Sotto il minimo l'orario ti avvisa soltanto; sopra il massimo non si può pubblicare.
 
 In fondo, ${l("Superfici utilizzabili")} decide quali superfici puoi scegliere per un campo nuovo:
 
@@ -83,7 +83,7 @@ Gli atleti possono preferire solo le superfici dei campi attivi.`,
           en: (l) => `
 On the ${l("Campi")} page, add each court with its name and surface. The number on the left sets the order in the grid. If a court is not in use for a while, untick ${l("attivo")} and tap ${l("Salva")}.
 
-Under ${l("Atleti per campo")} you set the minimum and maximum number of athletes per session, court by court. To use the same numbers everywhere, enter them under ${l("Tutti i campi")} and tap ${l("Copia su tutti")}. When you are done, tap ${l("Salva limiti")}. An empty box means no limit. The limits only warn you while you build the schedule.
+Under ${l("Atleti per campo")} you set the minimum and maximum number of athletes per session, court by court. To use the same numbers everywhere, enter them under ${l("Tutti i campi")} and tap ${l("Copia su tutti")}. When you are done, tap ${l("Salva limiti")}. An empty box means no limit. Below the minimum the schedule only warns you; above the maximum it can't be published.
 
 At the bottom, ${l("Superfici utilizzabili")} sets which surfaces you can choose for a new court:
 
@@ -308,13 +308,14 @@ If a coach was in sessions already published, the notification tells you which: 
 - Manca l'allenatore.
 - Due sessioni si sovrappongono sullo stesso campo, o il campo è occupato.
 - Un atleta è in due sessioni alla stessa ora.
+- Una sessione ha più atleti del massimo del campo.
 
 In alto vedi quanti sono: tocca la riga rossa per leggere quali. Sono segnati in rosso anche sulle sessioni.
 
 **Non la bloccano**
 
 - Un allenatore è su due campi alla stessa ora.
-- Una sessione ha meno atleti del minimo del campo, o più del massimo. In alto una riga gialla dice quante sono: toccala per leggere quali. Le sessioni ancora vuote non contano.
+- Una sessione ha meno atleti del minimo del campo. In alto una riga gialla dice quante sono: toccala per leggere quali. Le sessioni ancora vuote non contano.
 - Superficie, orario o disponibilità dell'atleta non sono rispettati.
 - Un atleta o un allenatore inserito ha comunicato l'assenza.`,
           en: () => `
@@ -323,13 +324,14 @@ In alto vedi quanti sono: tocca la riga rossa per leggere quali. Sono segnati in
 - A coach is missing.
 - Two sessions overlap on the same court, or the court is not available.
 - An athlete is in two sessions at the same time.
+- A session has more athletes than the court's maximum.
 
 At the top you see how many there are: tap the red line to read which ones. They are also marked in red on the sessions.
 
 **These do not**
 
 - A coach is on two courts at the same time.
-- A session has fewer athletes than the court's minimum, or more than its maximum. A yellow line at the top says how many: tap it to read which ones. Sessions that are still empty do not count.
+- A session has fewer athletes than the court's minimum. A yellow line at the top says how many: tap it to read which ones. Sessions that are still empty do not count.
 - An athlete's surface, time or availability is not respected.
 - An athlete or coach in the schedule has reported an absence.`,
         },

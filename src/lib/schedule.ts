@@ -47,8 +47,9 @@ export type Issues = {
   noCoach: CourtTimes[];
   /** sovrapposizioni di campi o atleti (impediscono la pubblicazione) */
   conflicts: string[];
-  /** sessioni fuori dai limiti di atleti del campo, raccolte per campo (solo avviso) */
+  /** sessioni sotto il minimo di atleti del campo (solo avviso) */
   tooFew: CourtTimes[];
+  /** sessioni sopra il massimo (impediscono la pubblicazione) */
   tooMany: CourtTimes[];
   /** avvisi per coppia sessione/atleta: chiave `${sessionId}|${athleteId}` */
   athleteWarnings: Record<string, string[]>;
@@ -87,7 +88,7 @@ export function analyze(
     }
   }
 
-  // Atleti per campo (solo avvisi). Le sessioni ancora vuote non contano come sotto il minimo.
+  // Atleti per campo: sotto il minimo avvisa, sopra il massimo blocca. Le sessioni ancora vuote non contano.
   for (const s of sessions) {
     const court = courts.get(s.court_id);
     const n = s.athletes.length;
@@ -96,7 +97,7 @@ export function analyze(
       prob(s.id).warnings.push(t("Pochi atleti: {n}, minimo {min}", { n, min: court.min_athletes }));
       collect(tooFew, s, ` (${n})`);
     } else if (court.max_athletes !== null && n > court.max_athletes) {
-      prob(s.id).warnings.push(t("Troppi atleti: {n}, massimo {max}", { n, max: court.max_athletes }));
+      prob(s.id).blocking.push(t("Troppi atleti: {n}, massimo {max}", { n, max: court.max_athletes }));
       collect(tooMany, s, ` (${n})`);
     }
   }

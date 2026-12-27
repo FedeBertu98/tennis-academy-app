@@ -82,7 +82,7 @@ export type Court = {
   surface: string;
   active: boolean;
   sort_order: number;
-  /** atleti per sessione, indicativi; null = nessun limite */
+  /** atleti per sessione: il minimo avvisa, il massimo blocca la pubblicazione; null = nessun limite */
   min_athletes: number | null;
   max_athletes: number | null;
 };

@@ -38,7 +38,7 @@ export function LimitsForm({ courts }: { courts: Court[] }) {
       <div>
         <h2 className="font-semibold">{t("Atleti per campo")}</h2>
         <p className="text-xs text-stone-600">
-          {t("Quanti atleti vuoi, al minimo e al massimo, in ogni sessione. Fuori dai limiti l'orario ti avvisa, ma puoi pubblicare lo stesso. Vuoto = nessun limite.")}
+          {t("Quanti atleti vuoi, al minimo e al massimo, in ogni sessione. Sotto il minimo l'orario ti avvisa; sopra il massimo non si può pubblicare. Vuoto = nessun limite.")}
         </p>
       </div>
       <div className="flex flex-wrap items-center gap-2 rounded-lg bg-stone-50 p-2">
