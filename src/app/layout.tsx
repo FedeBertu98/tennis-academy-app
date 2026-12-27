@@ -1,5 +1,6 @@
 import type { Metadata, Viewport } from "next";
 import { Suspense } from "react";
+import Image from "next/image";
 import Link from "next/link";
 import { LangProvider } from "@/components/lang";
 import { getLang, getT } from "@/lib/i18n/server";
@@ -34,9 +35,16 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
       </head>
       <body className="min-h-full flex flex-col bg-paper font-sans text-stone-900">
         <header className="relative z-30 border-b-4 border-gold-500 bg-brand-700 text-white print:hidden">
-          <div className="mx-auto flex max-w-6xl items-center justify-between gap-4 px-4 py-3">
-            <Link href="/" className="font-display text-base leading-tight font-bold uppercase tracking-wide sm:text-lg">
-              Galimberti <span className="text-gold-500">Tennis Academy</span>
+          <div className="mx-auto flex max-w-6xl items-center justify-between gap-4 px-4 py-2">
+            <Link href="/" className="shrink-0">
+              <Image
+                src="/logo-academy.svg"
+                alt="Galimberti Tennis Academy"
+                width={155}
+                height={80}
+                loading="eager"
+                className="h-12 w-auto sm:h-14"
+              />
             </Link>
             <Suspense fallback={null}>
               <Nav />
