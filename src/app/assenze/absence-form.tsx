@@ -19,11 +19,14 @@ export function CoachAbsenceForm({
   people,
   today,
   initialDay,
+  scheduleLinks,
 }: {
-  /** solo per l'admin: di chi è l'assenza. Senza, è quella di chi compila. */
+  /** solo per chi gestisce le assenze: di chi è l'assenza. Senza, è quella di chi compila. */
   people?: { id: string; name: string; role: Role }[];
   today: string;
   initialDay: string;
+  /** se può aprire l'orario da comporre */
+  scheduleLinks: boolean;
 }) {
   const t = useT();
   const lang = useLang();
@@ -119,7 +122,7 @@ export function CoachAbsenceForm({
           onChange={(e) => setReason(e.target.value)}
         />
         <p className="mt-1 text-xs text-stone-600">
-          {t(people ? "Lo vedono solo gli amministratori e la persona assente." : "Lo vedono solo gli amministratori.")}
+          {t(people ? "Lo vedono solo la persona assente e chi gestisce le assenze." : "Lo vedono solo gli amministratori e chi gestisce le assenze dello staff.")}
         </p>
       </div>
       {error && <p className="text-sm text-red-700">{error}</p>}
@@ -134,7 +137,7 @@ export function CoachAbsenceForm({
                   const text = `${formatDay(s.day, lang)}, ${s.court} ${s.start}`;
                   return (
                     <li key={`${s.day}${s.court}${s.start}`}>
-                      {people ? <Link className="underline" href={`/admin/orario?giorno=${s.day}`}>{text}</Link> : text}
+                      {scheduleLinks ? <Link className="underline" href={`/admin/orario?giorno=${s.day}`}>{text}</Link> : text}
                     </li>
                   );
                 })}

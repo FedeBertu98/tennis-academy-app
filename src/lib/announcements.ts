@@ -27,6 +27,8 @@ export type Announcement = {
   audience: Audience;
   /** id delle persone scelte, se audience è "users" */
   recipients: string[];
+  /** chi l'ha scritta; null se il suo account è stato eliminato */
+  created_by: string | null;
 };
 
 export function fileSize(bytes: number) {

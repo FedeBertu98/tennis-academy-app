@@ -1,7 +1,7 @@
 import { Suspense } from "react";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { requireRole } from "@/lib/auth";
+import { requirePermission } from "@/lib/auth";
 import { Loading, T } from "@/components/lang";
 import { translator } from "@/lib/i18n";
 import { getLang } from "@/lib/i18n/server";
@@ -23,7 +23,7 @@ export default function StatisticheAtletaPage({ params, searchParams }: PageProp
 }
 
 async function Content({ params, searchParams }: PageProps<"/admin/statistiche/[id]">) {
-  await requireRole("admin");
+  const me = await requirePermission("stats");
   const lang = await getLang();
   const t = translator(lang);
   const { id } = await params;
@@ -56,8 +56,13 @@ async function Content({ params, searchParams }: PageProps<"/admin/statistiche/[
       <div>
         <h1 className="text-xl font-semibold">{athlete.last_name} {athlete.first_name}</h1>
         <p className="text-sm text-stone-600">
-          {rankingLabel(athlete)} ·{" "}
-          <Link href={`/admin/utenti/${id}`} className="underline">{t("Vai alla scheda utente")}</Link>
+          {rankingLabel(athlete)}
+          {me.role === "admin" && (
+            <>
+              {" · "}
+              <Link href={`/admin/utenti/${id}`} className="underline">{t("Vai alla scheda utente")}</Link>
+            </>
+          )}
         </p>
       </div>
       <PeriodPicker period={period} path={`/admin/statistiche/${id}`} today={todayISO()} t={t} />

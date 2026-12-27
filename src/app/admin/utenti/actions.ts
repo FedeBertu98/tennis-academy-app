@@ -2,6 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
+import { translateKnown } from "@/lib/i18n";
 import { getT } from "@/lib/i18n/server";
 import { createClient } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
@@ -11,6 +12,7 @@ import { todayISO } from "@/lib/dates";
 import { isEmail } from "@/lib/email";
 import { parseProfileForm } from "@/lib/profile-form";
 import { notifyUsers } from "@/lib/notify-users";
+import { isPermission } from "@/lib/permissions";
 import { setAccountActive } from "@/lib/account-active";
 import { parseStage } from "@/lib/stage";
 import { ROLE_LABEL, isAssignableRole, isRequestableRole, type Role, type Slot } from "@/lib/types";
@@ -77,6 +79,20 @@ export async function decideStaffRequest(_: AdminState, formData: FormData): Pro
       ? t("{name} approvato. Ruolo: {role}", { name, role: t(ROLE_LABEL[role]) })
       : t("Richiesta di {name} rifiutata", { name }),
   };
+}
+
+/** Accende o spegne le funzioni da admin di un allenatore o di un preparatore. */
+export async function savePermissions(_: AdminState, formData: FormData): Promise<AdminState> {
+  const t = await getT();
+  await requireRole("admin");
+  const supabase = await createClient();
+  const { error } = await supabase.rpc("set_staff_permissions", {
+    p_user: String(formData.get("id") ?? ""),
+    p_permissions: formData.getAll("permissions").filter(isPermission),
+  });
+  if (error) return { error: t("Non riuscito: {error}", { error: translateKnown(t, error.message) }) };
+  revalidatePath("/admin", "layout");
+  return { ok: t("Permessi salvati ✓ Valgono da subito.") };
 }
 
 /** L'admin modifica dati anagrafici e classifica di un utente. */

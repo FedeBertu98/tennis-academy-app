@@ -6,7 +6,7 @@ import { useLang, useT } from "@/components/lang";
 import { GuestTag } from "@/components/guest-tag";
 import { StageTag } from "@/components/stage-tag";
 import { addDays, formatDay, formatDeadline } from "@/lib/dates";
-import type { CoachAbsence } from "@/lib/coach-absences";
+import type { StaffAbsence } from "@/lib/coach-absences";
 import { analyze, overlaps, type DraftSession, type PoolAthlete } from "@/lib/schedule";
 import { SLOTS, slotOf, timePrefText, type Court, type PublishedSession, type Slot } from "@/lib/types";
 import { limitsText } from "@/lib/court-limits";
@@ -58,8 +58,16 @@ export function Editor({
   slotSets,
   pendingRequests = 0,
   readOnly = false,
+  canDelete,
+  canEditCourts,
+  canSeeAbsences,
 }: {
   readOnly?: boolean;
+  /** eliminare l'orario di un giorno passato: solo gli admin */
+  canDelete: boolean;
+  canEditCourts: boolean;
+  /** se può aprire le assenze di tutto lo staff */
+  canSeeAbsences: boolean;
   /** richieste in ritardo e di cambio ancora senza risposta per questo giorno */
   pendingRequests?: number;
   day: string;
@@ -70,7 +78,7 @@ export function Editor({
   published: PublishedSession[];
   athletes: PoolAthlete[];
   coaches: Person[];
-  coachAbsences: CoachAbsence[];
+  coachAbsences: StaffAbsence[];
   publishedAt: string | null;
   upToDate: boolean;
   /** gruppi di fasce standard, il principale per primo */
@@ -244,7 +252,7 @@ export function Editor({
             </button>
           </>
         )}
-        {readOnly && (publishedAt || sessions.length > 0) && (
+        {readOnly && canDelete && (publishedAt || sessions.length > 0) && (
           <button
             className="text-xs text-red-700 underline"
             disabled={pending}
@@ -378,7 +386,12 @@ export function Editor({
       {courts.length === 0 ? (
         <div className="card text-sm">
           {t("Prima di comporre l'orario aggiungi i tuoi campi in")}{" "}
-          <Link href="/admin/campi" className="font-medium text-brand-800 underline">{t("Campi")}</Link>.
+          {canEditCourts ? (
+            <Link href="/admin/campi" className="font-medium text-brand-800 underline">{t("Campi")}</Link>
+          ) : (
+            t("Campi")
+          )}
+          .
         </div>
       ) : (
         <div className={`grid gap-4 ${readOnly ? "" : "lg:grid-cols-[280px_1fr]"}`}>
@@ -395,7 +408,7 @@ export function Editor({
           )}
 
           <div className="min-w-0 space-y-3">
-            {coaches.length > 0 && <CoachesPanel coaches={coaches} absences={coachAbsences} sessions={playing} />}
+            {coaches.length > 0 && <CoachesPanel coaches={coaches} absences={coachAbsences} sessions={playing} link={canSeeAbsences} />}
             {!readOnly && (
             <div className="flex flex-wrap items-center gap-2 text-sm">
               {slotSets.map((set) => (
@@ -666,13 +679,13 @@ function Pool({
 }
 
 /** Chi c'è e chi manca, mattina e pomeriggio, con quante sessioni ha già ciascuno. */
-function CoachesPanel({ coaches, absences, sessions }: { coaches: Person[]; absences: CoachAbsence[]; sessions: DraftSession[] }) {
+function CoachesPanel({ coaches, absences, sessions, link }: { coaches: Person[]; absences: StaffAbsence[]; sessions: DraftSession[]; link: boolean }) {
   const t = useT();
   return (
     <section className="card p-3 text-sm">
       <div className="mb-2 flex items-center justify-between">
         <h2 className="font-semibold">{t("Allenatori")}</h2>
-        <Link href="/assenze" className="text-xs text-stone-600 underline">{t("Assenze")}</Link>
+        {link && <Link href="/assenze" className="text-xs text-stone-600 underline">{t("Assenze")}</Link>}
       </div>
       <div className="grid gap-3 sm:grid-cols-2">
         {SLOTS.map((slot) => {
@@ -697,7 +710,7 @@ function CoachesPanel({ coaches, absences, sessions }: { coaches: Person[]; abse
                 })}
               </div>
               {absent.map((c) => (
-                <div key={c.id} className="mt-1 text-xs text-red-800">🚫 {c.name}: {reasons.get(c.id)}</div>
+                <div key={c.id} className="mt-1 text-xs text-red-800">🚫 {c.name}: {reasons.get(c.id) ?? t("assente")}</div>
               ))}
             </div>
           );

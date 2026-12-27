@@ -1,6 +1,7 @@
 import "server-only";
 import { redirect } from "next/navigation";
 import { fullProfiles } from "./full-profiles";
+import { can, type Permission } from "./permissions";
 import { createClient } from "./supabase/server";
 import type { Profile, Role } from "./types";
 
@@ -13,7 +14,7 @@ export async function getSignedInProfile(): Promise<Profile> {
   if (!user) redirect("/login");
 
   const { data: profile } = await fullProfiles(supabase, (profiles) =>
-    profiles.select("id, role, first_name, last_name, email, phone, birth_date, ranking_fitp, ranking_int, utr, sex").eq("id", user.id).single<Profile>(),
+    profiles.select("id, role, first_name, last_name, email, phone, birth_date, ranking_fitp, ranking_int, utr, sex, permissions").eq("id", user.id).single<Profile>(),
   );
   if (!profile) redirect("/login");
   return profile;
@@ -30,6 +31,13 @@ export async function getCurrentProfile(): Promise<Profile> {
 export async function requireRole(...roles: Role[]): Promise<Profile> {
   const profile = await getCurrentProfile();
   if (!roles.includes(profile.role)) redirect("/");
+  return profile;
+}
+
+/** Ammette gli admin e chi dello staff ha il permesso indicato; gli altri tornano alla home. */
+export async function requirePermission(permission: Permission): Promise<Profile> {
+  const profile = await getCurrentProfile();
+  if (!can(profile, permission)) redirect("/");
   return profile;
 }
 

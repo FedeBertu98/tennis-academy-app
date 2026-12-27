@@ -6,7 +6,7 @@ import { pastTrainingDays } from "@/lib/training-days";
 import { ROLE_LABEL, type Role } from "@/lib/types";
 import { TournamentTag } from "./tournament-tag";
 
-/** Per l'admin: le assenze passate di ogni persona dello staff, anche se ora è disattivata. */
+/** Per chi gestisce le assenze: le assenze passate di ogni persona dello staff, anche se ora è disattivata. */
 export async function PastAbsences({ people, today }: { people: { id: string; name: string; role: Role }[]; today: string }) {
   const [lang, supabase] = await Promise.all([getLang(), createClient()]);
   const t = translator(lang);

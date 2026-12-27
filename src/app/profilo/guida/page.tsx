@@ -2,8 +2,8 @@ import { Suspense } from "react";
 import Link from "next/link";
 import { Loading, T } from "@/components/lang";
 import { getCurrentProfile } from "@/lib/auth";
-import { GUIDES, isGuideRole, type GuideRole } from "@/lib/guide";
-import type { Label } from "@/lib/guide/types";
+import { GUIDES, isGuideRole, permissionTopics, type GuideRole } from "@/lib/guide";
+import type { GuideSection, Label } from "@/lib/guide/types";
 import { translator, type Key } from "@/lib/i18n";
 import { getLang } from "@/lib/i18n/server";
 import { GuideText } from "./guide-text";
@@ -14,6 +14,8 @@ const TABS: { role: GuideRole; label: Key }[] = [
   { role: "coach", label: "Allenatori" },
   { role: "trainer", label: "Preparatori fisici" },
 ];
+
+const PERMISSIONS_TITLE = { it: "Le tue funzioni da amministratore", en: "Your administrator features" };
 
 export default function GuidaPage({ searchParams }: PageProps<"/profilo/guida">) {
   return (
@@ -39,6 +41,9 @@ async function Content({ searchParams }: Pick<PageProps<"/profilo/guida">, "sear
   const own: GuideRole = isGuideRole(me.role) ? me.role : "athlete";
   const role = isAdmin && isGuideRole(sp.ruolo) ? sp.ruolo : own;
 
+  const extra = isAdmin ? [] : permissionTopics(me.permissions);
+  const sections: GuideSection[] = extra.length ? [...GUIDES[role], { title: PERMISSIONS_TITLE, topics: extra }] : GUIDES[role];
+
   return (
     <>
       {isAdmin && (
@@ -57,9 +62,14 @@ async function Content({ searchParams }: Pick<PageProps<"/profilo/guida">, "sear
         </nav>
       )}
 
-      {GUIDES[role].map((section) => (
+      {sections.map((section) => (
         <section key={section.title.it} className="space-y-2">
           <h2 className="pt-2 font-semibold">{section.title[lang]}</h2>
+          {section.title === PERMISSIONS_TITLE && (
+            <p className="text-sm text-stone-600">
+              {t("Sono le istruzioni degli amministratori per le funzioni che ti hanno dato. Se citano una pagina che non vedi, chiedi a loro.")}
+            </p>
+          )}
           <div className="divide-y divide-stone-200 rounded-xl border border-[#e5e5e5] bg-white shadow-sm">
             {section.topics.map((topic) => (
               <details key={`${role}-${topic.id}`} id={topic.id} className="group">

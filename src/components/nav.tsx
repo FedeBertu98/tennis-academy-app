@@ -5,7 +5,17 @@ import type { Key } from "@/lib/i18n";
 import { isCoaching } from "@/lib/coaching";
 import { LangProvider } from "./lang";
 import { signOut } from "@/app/actions";
-import type { Role } from "@/lib/types";
+import { fullProfiles } from "@/lib/full-profiles";
+import { can, type Permission } from "@/lib/permissions";
+import type { Profile } from "@/lib/types";
+
+const GRANTED: { permission: Permission; href: string; label: Key }[] = [
+  { permission: "schedule", href: "/admin", label: "Disponibili" },
+  { permission: "schedule", href: "/admin/orario", label: "Componi orario" },
+  { permission: "courts", href: "/admin/campi", label: "Campi" },
+  { permission: "courts", href: "/admin/impostazioni", label: "Fasce standard" },
+  { permission: "stats", href: "/admin/statistiche", label: "Statistiche" },
+];
 
 export async function Nav() {
   const supabase = await createClient();
@@ -15,7 +25,9 @@ export async function Nav() {
   if (!user) return null;
 
   const [{ data }, { data: unread }] = await Promise.all([
-    supabase.from("profiles").select("role").eq("id", user.id).single<{ role: Role }>(),
+    fullProfiles(supabase, (profiles) =>
+      profiles.select("role, permissions").eq("id", user.id).single<Pick<Profile, "role" | "permissions">>(),
+    ),
     supabase.rpc("unread_announcements"),
   ]);
   const role = data?.role ?? "athlete";
@@ -28,6 +40,9 @@ export async function Nav() {
           isCoaching(supabase, user.id),
         ])
       : [{ count: 0 }, false];
+
+  // funzioni da admin date a chi è nello staff, prima del profilo; assenze e comunicazioni stanno nelle pagine che ha già
+  const granted = role === "coach" || role === "trainer" ? GRANTED.filter((g) => data && can(data, g.permission)) : [];
 
   const links: { href: string; label: Key }[] =
     role === "admin"
@@ -49,6 +64,7 @@ export async function Nav() {
             { href: "/orario", label: "Orario" },
             { href: "/assenze", label: "Assenze" },
             { href: "/comunicazioni", label: "Comunicazioni" },
+            ...granted,
             { href: "/profilo", label: "Profilo" },
           ]
         : role === "trainer"
@@ -57,6 +73,7 @@ export async function Nav() {
             { href: "/orario", label: "Orario" },
             { href: "/assenze", label: "Assenze" },
             { href: "/comunicazioni", label: "Comunicazioni" },
+            ...granted,
             { href: "/profilo", label: "Profilo" },
           ]
         : role === "pending"

@@ -138,13 +138,8 @@ export async function saveSlotSets(
   const ordered = [main, ...sets.filter((s) => s !== main)];
   const supabase = await createClient();
   // standard_slots: gli orari del gruppo principale, usati dal database per i termini
-  const { data, error } = await supabase
-    .from("settings")
-    .update({ slot_sets: ordered, standard_slots: main.slots })
-    .eq("id", 1)
-    .select("id");
+  const { error } = await supabase.rpc("save_slot_sets", { p_sets: ordered, p_main: main.slots });
   if (error) return { error: t("Non salvato: {error}", { error: error.message }) };
-  if (!data?.length) return { error: t("Non salvato: permesso negato.") };
   revalidatePath("/admin", "layout");
   return { sets: ordered };
 }

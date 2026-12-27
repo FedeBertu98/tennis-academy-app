@@ -4,7 +4,9 @@ import { StageTag } from "@/components/stage-tag";
 import { loadStages } from "@/lib/stage";
 import { Suspense } from "react";
 import Link from "next/link";
-import { requireRole } from "@/lib/auth";
+import { getCurrentProfile } from "@/lib/auth";
+import { can } from "@/lib/permissions";
+import { redirect } from "next/navigation";
 import { Loading } from "@/components/lang";
 import { translator } from "@/lib/i18n";
 import { getLang } from "@/lib/i18n/server";
@@ -53,7 +55,10 @@ export default function AdminPage({ searchParams }: PageProps<"/admin">) {
 }
 
 async function Content({ searchParams }: Pick<PageProps<"/admin">, "searchParams">) {
-  const me = await requireRole("admin", "coach");
+  const me = await getCurrentProfile();
+  const canManage = can(me, "schedule");
+  // un allenatore senza permesso può solo consultare
+  if (!canManage && me.role !== "coach") redirect("/");
   const lang = await getLang();
   const t = translator(lang);
   const sp = await searchParams;
@@ -61,7 +66,7 @@ async function Content({ searchParams }: Pick<PageProps<"/admin">, "searchParams
   const day = isISODate(sp.giorno) ? sp.giorno : await nextTrainingDay(supabase);
   const past = isPastDay(day);
   // nei giorni passati si può solo consultare
-  const isAdmin = me.role === "admin" && !past;
+  const editable = canManage && !past;
   const level = RANKING_GROUPS.some((g) => g.id === sp.livello) ? (sp.livello as RankingGroup) : null;
   const sex = sp.sesso === "M" || sp.sesso === "F" ? sp.sesso : null;
 
@@ -74,7 +79,7 @@ async function Content({ searchParams }: Pick<PageProps<"/admin">, "searchParams
       .eq("day", day)
       .returns<Row[]>(),
     supabase.rpc("deadlines", { d_from: day, d_to: day }),
-    isAdmin
+    editable
       ? supabase
           .from("profiles")
           .select("id, first_name, last_name, ranking_fitp, ranking_int, utr, sex")
@@ -199,11 +204,11 @@ async function Content({ searchParams }: Pick<PageProps<"/admin">, "searchParams
           <button className="btn-secondary py-1">{t("Vai")}</button>
         </form>
 
-        {me.role === "admin" && (
+        {canManage && (
           <PushToggle hideWhenOn prompt="Ricevi una notifica quando arriva una richiesta in ritardo" />
         )}
-        {me.role === "admin" && <LateRequests items={lateItems} day={day} />}
-        {me.role === "admin" && <ChangeRequests items={changeItems} day={day} />}
+        {canManage && <LateRequests items={lateItems} day={day} />}
+        {canManage && <ChangeRequests items={changeItems} day={day} />}
         <Absences items={(absent ?? []).map(withName)} day={day} t={t} lang={lang} />
 
         <div className="card flex flex-wrap items-center justify-between gap-3 text-sm">
@@ -218,7 +223,7 @@ async function Content({ searchParams }: Pick<PageProps<"/admin">, "searchParams
             </strong>{" "}
             <span className="text-xs text-stone-500">{t(customSlots ? "(eccezione per questo giorno)" : "(regola settimanale)")}</span>
           </div>
-          {isAdmin && (
+          {editable && (
             <form action={setDaySlots} className="flex flex-wrap items-center gap-3">
               <input type="hidden" name="day" value={day} />
               <label className="flex items-center gap-1">
@@ -244,7 +249,7 @@ async function Content({ searchParams }: Pick<PageProps<"/admin">, "searchParams
               </div>
               <Countdown deadline={deadline.deadline_at} />
             </div>
-            {isAdmin && (
+            {editable && (
               <form action={setDayDeadline} className="flex flex-wrap items-center gap-2">
                 <input type="hidden" name="day" value={day} />
                 <input
@@ -308,7 +313,7 @@ async function Content({ searchParams }: Pick<PageProps<"/admin">, "searchParams
                         </span>
                         <span className="flex max-w-[55%] shrink-0 items-center gap-2">
                           {g.level && <span className="rounded bg-stone-100 px-2 py-0.5 text-xs text-stone-700">{g.level}</span>}
-                          {isAdmin && (
+                          {editable && (
                             <form action={removeGuest}>
                               <input type="hidden" name="day" value={day} />
                               <input type="hidden" name="guest_id" value={g.id} />
@@ -350,7 +355,7 @@ async function Content({ searchParams }: Pick<PageProps<"/admin">, "searchParams
                                 {p.sex ? `${p.sex} · ` : ""}
                                 {rankingLabel(p)}
                               </span>
-                              {isAdmin && (
+                              {editable && (
                                 <form action={adminRemoveAvailability}>
                                   <input type="hidden" name="day" value={day} />
                                   <input type="hidden" name="slot" value={slot} />
@@ -375,7 +380,7 @@ async function Content({ searchParams }: Pick<PageProps<"/admin">, "searchParams
                               {r.note && <span className="text-stone-500">“{r.note}”</span>}
                             </div>
                           )}
-                          {isAdmin && (
+                          {editable && (
                             <EditAvailability
                               day={day}
                               slot={slot}
@@ -389,7 +394,7 @@ async function Content({ searchParams }: Pick<PageProps<"/admin">, "searchParams
                   </ol>
                 )}
 
-                {isAdmin && addable.length > 0 && (
+                {editable && addable.length > 0 && (
                   <div className="mt-3 border-t border-stone-100 pt-3">
                     <AdminAvailabilityForm
                       day={day}
@@ -401,7 +406,7 @@ async function Content({ searchParams }: Pick<PageProps<"/admin">, "searchParams
                     />
                   </div>
                 )}
-                {isAdmin && <GuestForm day={day} slot={slot} />}
+                {editable && <GuestForm day={day} slot={slot} />}
               </section>
             );
           })}

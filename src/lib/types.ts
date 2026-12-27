@@ -1,4 +1,5 @@
 import type { Key, Translate } from "./i18n";
+import type { Permission } from "./permissions";
 
 export type Role = "athlete" | "coach" | "trainer" | "admin" | "pending";
 export type Slot = "mattina" | "pomeriggio";
@@ -17,6 +18,8 @@ export type Profile = {
   ranking_int: string | null; // es. "ATP 350"
   utr: number | null; // Universal Tennis Rating, es. 8.25
   sex: Sex | null;
+  /** funzioni da admin date a chi è nello staff: si controllano con can() */
+  permissions: Permission[];
 };
 
 export type Sex = "M" | "F";

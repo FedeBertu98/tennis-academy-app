@@ -1,6 +1,6 @@
 import { Suspense } from "react";
-import { requireRole } from "@/lib/auth";
-import { Loading, T } from "@/components/lang";
+import { requirePermission } from "@/lib/auth";
+import { Loading } from "@/components/lang";
 import type { Key } from "@/lib/i18n";
 import { getT } from "@/lib/i18n/server";
 import { createClient } from "@/lib/supabase/server";
@@ -14,7 +14,6 @@ import { saveSettings, saveWeeklySlots } from "../actions";
 export default function ImpostazioniPage() {
   return (
     <div className="space-y-4">
-      <h1 className="text-xl font-semibold"><T k="Impostazioni" /></h1>
       <Suspense fallback={<Loading />}>
         <Content />
       </Suspense>
@@ -23,7 +22,7 @@ export default function ImpostazioniPage() {
 }
 
 async function Content() {
-  await requireRole("admin");
+  const me = await requirePermission("courts");
   const t = await getT();
   const supabase = await createClient();
   const { data } = await supabase
@@ -42,11 +41,21 @@ async function Content() {
     .single();
   const slotSets = readSlotSets(data, t("Fasce standard"));
 
+  // chi ha il permesso sui campi cambia solo le fasce: le altre impostazioni sono degli admin
+  if (me.role !== "admin")
+    return (
+      <>
+        <h1 className="text-xl font-semibold">{t("Fasce standard")}</h1>
+        <SlotSetsForm sets={slotSets} />
+      </>
+    );
+
   const weekly = (data?.weekly_slots as Record<string, string[]> | undefined) ?? {};
   const DAYS: Key[] = ["Lunedì", "Martedì", "Mercoledì", "Giovedì", "Venerdì", "Sabato", "Domenica"];
 
   return (
     <>
+    <h1 className="text-xl font-semibold">{t("Impostazioni")}</h1>
     <form action={saveWeeklySlots} className="card space-y-4">
       <div>
         <h2 className="font-semibold">{t("Giorni di allenamento")}</h2>
