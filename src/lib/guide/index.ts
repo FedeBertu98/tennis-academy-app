@@ -19,7 +19,7 @@ export const GUIDES: Record<GuideRole, GuideSection[]> = {
 /** Argomenti della guida degli admin utili a chi ha ricevuto un permesso. */
 const PERMISSION_TOPICS: Record<Permission, string[]> = {
   schedule: [
-    "disponibili", "richieste", "assenze-atleti", "ospiti", "ordine-classifiche", "eccezioni",
+    "disponibili", "richieste", "assenze-atleti", "ospiti", "classifiche-nc", "eccezioni",
     "comporre-orario", "avvisi-orario", "pubblicare", "annullare-pioggia", "non-riesco-a-pubblicare",
   ],
   announcements: ["inviare-comunicazione"],

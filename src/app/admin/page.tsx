@@ -16,7 +16,6 @@ import {
   RANKING_GROUPS,
   inRankingGroup,
   rankingLabel,
-  rankingSortKey,
   type RankingGroup,
 } from "@/lib/ranking";
 import {
@@ -156,8 +155,8 @@ async function Content({ searchParams }: Pick<PageProps<"/admin">, "searchParams
         .filter((r) => r.slot === s)
         .sort(
           (a, b) =>
-            rankingSortKey(a.profiles) - rankingSortKey(b.profiles) ||
-            a.profiles.last_name.localeCompare(b.profiles.last_name, "it"),
+            a.profiles.last_name.localeCompare(b.profiles.last_name, "it") ||
+            a.profiles.first_name.localeCompare(b.profiles.first_name, "it"),
         ),
     ]),
   ) as Record<Slot, Row[]>;

@@ -31,7 +31,6 @@ export type PoolAthlete = {
   name: string;
   ranking: string;
   sex: "M" | "F" | null;
-  sortKey: number;
   slots: Partial<Record<Slot, Preferences>>;
   /** fasce ottenute con una richiesta in ritardo accettata */
   late?: Slot[];

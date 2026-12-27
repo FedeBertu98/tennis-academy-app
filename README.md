@@ -15,8 +15,8 @@ l'amministratore vede la lista dei disponibili e (dal passo 2) compone e pubblic
 - **Preferenze** per ogni presenza: superficie del giorno (quelle dei campi attivi o indifferente),
   esigenze di orario (dopo le / prima delle / dalle-alle) e una nota. Sono indicative:
   l'admin le vede e decide.
-- **Disponibili** (admin e allenatori): per ogni giorno, lista mattina e pomeriggio ordinata
-  per classifica (FITP; a parità, prima chi ha anche quella internazionale), filtro per livello, evidenza di chi fa entrambe le sessioni,
+- **Disponibili** (admin e allenatori): per ogni giorno, lista mattina e pomeriggio in
+  ordine alfabetico per cognome (ospiti in cima, come in Orario), filtro per livello, evidenza di chi fa entrambe le sessioni,
   pulsante "Copia nomi" per incollare nel foglio Google finché l'orario in app non è pronto.
 - **Admin**: scadenza modificabile per singolo giorno, aggiunta o rimozione di un atleta
   da una sessione anche dopo la scadenza.

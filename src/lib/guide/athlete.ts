@@ -213,7 +213,7 @@ Lo staff usa la classifica per comporre i gruppi: **aggiornala quando cambia**, 
 - **Internazionale:** scrivi circuito e posizione, per esempio «ATP 450», «WTA 300» o «ITF Junior 120».
 - **UTR:** scrivi il tuo valore, da 1.00 a 16.50, per esempio 8.25.
 
-Se non ne inserisci nessuna, lo staff ti vede come «NC» (non classificato), in fondo all'elenco. L'app non ti avvisa se te ne dimentichi.`,
+Se non ne inserisci nessuna, lo staff ti vede come «NC» (non classificato). L'app non ti avvisa se te ne dimentichi.`,
           en: (l) => `
 The staff uses rankings to put groups together: **update yours when it changes**, on the ${l("Profilo")} page. There are three rankings, all optional:
 
@@ -221,7 +221,7 @@ The staff uses rankings to put groups together: **update yours when it changes**
 - **International:** write the tour and position, for example “ATP 450”, “WTA 300” or “ITF Junior 120”.
 - **UTR:** write your rating, from 1.00 to 16.50, for example 8.25.
 
-If you enter none, the staff sees you as “NC” (unranked), at the bottom of the list. The app does not warn you if you forget.`,
+If you enter none, the staff sees you as “NC” (unranked). The app does not warn you if you forget.`,
         },
       },
       account,
