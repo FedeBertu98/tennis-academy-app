@@ -1,4 +1,4 @@
-import { SECTION, account, forgotPassword, installApp, noNotifications, notifications } from "./common";
+import { SECTION, account, forgotPassword, iconBadge, installApp, noNotifications, notifications } from "./common";
 import { fitnessTopics } from "./trainer";
 import type { GuideSection } from "./types";
 
@@ -38,6 +38,10 @@ Building the schedule is easier on a computer; everything else works well on a p
 - a late request or a change request;
 - an absence of an athlete, a coach or a fitness trainer;
 - a registration to approve.`,
+      }),
+      iconBadge({
+        it: `- richieste in ritardo e di cambio a cui rispondere, e registrazioni da approvare: queste spariscono quando le hai gestite.`,
+        en: `- late and change requests to answer, and registrations to approve: these go away once you have dealt with them.`,
       }),
       {
         id: "pagine-per-ruolo",
@@ -655,7 +659,7 @@ Così una persona dello staff può aiutarti senza diventare amministratore. Le s
 1. In ${l("Permessi")} spunta le funzioni che vuoi darle.
 1. Tocca ${l("Salva permessi")}. Vale da subito: se ha già l'app aperta, deve ricaricarla per vedere le nuove voci nel menu.
 
-- ${l("Disponibili e orario")}: gestisce i disponibili, risponde alle richieste, compone e pubblica l'orario, annulla per pioggia. Riceve le notifiche di richieste e assenze degli atleti. Non può modificare i giorni passati.
+- ${l("Disponibili e orario")}: gestisce i disponibili, risponde alle richieste, compone e pubblica l'orario, annulla per pioggia. Riceve le notifiche di richieste e assenze degli atleti, e le richieste in attesa contano nel numero sull'icona. Non può modificare i giorni passati.
 - ${l("Inviare comunicazioni")}: scrive avvisi, e può modificare o eliminare solo i propri. Tu vedi chi li ha inviati.
 - ${l("Assenze di tutto lo staff")}: vede le assenze di tutti con il motivo, le segna e le toglie. Riceve le notifiche.
 - ${l("Statistiche")}: consulta le presenze di tutti gli atleti.
@@ -671,7 +675,7 @@ This lets a member of staff help you without becoming an administrator. They kee
 1. Under ${l("Permessi")}, tick the features you want to give them.
 1. Tap ${l("Salva permessi")}. It takes effect right away: if they already have the app open, they need to reload it to see the new menu items.
 
-- ${l("Disponibili e orario")}: manages availability, answers requests, builds and publishes the schedule, cancels for rain. They get notifications of athletes' requests and absences. They can't change past days.
+- ${l("Disponibili e orario")}: manages availability, answers requests, builds and publishes the schedule, cancels for rain. They get notifications of athletes' requests and absences, and waiting requests count in the number on the icon. They can't change past days.
 - ${l("Inviare comunicazioni")}: writes announcements, and can edit or delete only their own. You can see who sent them.
 - ${l("Assenze di tutto lo staff")}: sees everyone's absences with the reason, marks and removes them. They get the notifications.
 - ${l("Statistiche")}: views the attendance of all athletes.

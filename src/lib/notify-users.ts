@@ -2,7 +2,7 @@ import "server-only";
 import { createAdminClient } from "./supabase/admin";
 import { languagesOf } from "./i18n/server";
 import { can, type Permission } from "./permissions";
-import { configured, sendLocalized, type MessageFor, type Target } from "./push";
+import { configured, sendLocalized, withBadges, type MessageFor, type Target } from "./push";
 import type { Profile } from "./types";
 
 /**
@@ -20,7 +20,8 @@ export async function notifyEach(userIds: string[], msgFor: (userId: string) => 
       db.from("push_subscriptions").select("id, endpoint, p256dh, auth, user_id").in("user_id", userIds),
       languagesOf(db, userIds),
     ]);
-    const targets = ((data ?? []) as (Target & { user_id: string })[]).map((d) => ({ ...d, language: languages.get(d.user_id) }));
+    const devices = ((data ?? []) as (Target & { user_id: string })[]).map((d) => ({ ...d, language: languages.get(d.user_id) }));
+    const targets = await withBadges(devices);
     await Promise.all(
       [...new Set(targets.map((d) => d.user_id))].map(async (id) => {
         const { sent } = await sendLocalized(db, targets.filter((d) => d.user_id === id), msgFor(id));

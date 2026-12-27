@@ -729,6 +729,8 @@ export const en = {
   // Comunicazioni
   Comunicazioni: "Announcements",
   "{n} da leggere": "{n} unread",
+  "Novità: {n}": "New items: {n}",
+  "da vedere": "new",
   "Nuova comunicazione": "New announcement",
   "Nuova comunicazione dall'academy": "New announcement from the academy",
   "Nessuna comunicazione.": "No announcements.",

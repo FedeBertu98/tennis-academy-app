@@ -1,4 +1,4 @@
-import { SECTION, account, forgotPassword, installApp, noNotifications, notifications, readAnnouncements } from "./common";
+import { SECTION, account, forgotPassword, iconBadge, installApp, noNotifications, notifications, readAnnouncements } from "./common";
 import type { GuideSection } from "./types";
 
 export const athleteGuide: GuideSection[] = [
@@ -38,6 +38,7 @@ Before marking your attendance, complete your ${l("Profilo")}: date of birth and
 - the staff answers one of your requests;
 - there is a new announcement for you, if the staff chooses to notify you.`,
       }),
+      iconBadge(),
     ],
   },
   {

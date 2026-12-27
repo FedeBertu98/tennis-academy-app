@@ -73,6 +73,19 @@ l'amministratore vede la lista dei disponibili e (dal passo 2) compone e pubblic
   Variabili d'ambiente su Vercel: `NEXT_PUBLIC_VAPID_PUBLIC_KEY` (Config), `VAPID_PRIVATE_KEY`
   (Sensitive), `VAPID_SUBJECT` (es. `mailto:tua-email`). Chiavi: `npx web-push generate-vapid-keys`.
 
+## Numero sull'icona (badge)
+
+- L'icona dell'app nella schermata Home mostra quante novità ha la persona: comunicazioni non lette, giorni con un orario uscito o
+  cambiato non ancora aperto, richieste in attesa (admin e chi ha il permesso *Disponibili e orario*), registrazioni da approvare
+  (admin). È la somma dei numeri nel menu: i conti sono nella funzione `badge_counts`, usata sia dal menu (`my_badges`) sia dalle
+  notifiche (`push_badges`).
+- Ad app chiusa il numero arriva con ogni notifica e lo scrive `public/sw.js`; ad app aperta lo aggiorna `AppBadge`. Chi invia
+  notifiche deve passare i dispositivi da `withBadges`.
+- Un orario è "da vedere" finché c'è la riga in `schedule_news`: la crea un trigger su `training_days` per chi riceve la notifica e la
+  toglie l'app aprendo quel giorno in **Orario**.
+- iPhone: da iOS 16.4, app nella schermata Home, notifiche attive e *Badge* acceso nelle Impostazioni. Android mostra di solito un pallino.
+- Serve la migration 35, da eseguire prima di mettere online l'app.
+
 ## Utenti e password
 
 - **Admin → Utenti**: "＋ Nuovo utente" crea atleti, allenatori o admin con password temporanea
