@@ -55,6 +55,13 @@ export function groupAbsences(rows: CoachAbsence[]): AbsencePeriod[] {
   return periods;
 }
 
+/** Giorni di allenamento persi: una sola mattina o un solo pomeriggio vale mezza giornata. */
+export function absenceDays(p: AbsencePeriod, isTraining: (day: string) => boolean) {
+  let days = 0;
+  for (let day = p.from; day <= p.to; day = addDays(day, 1)) if (isTraining(day)) days += p.slots.length / SLOTS.length;
+  return days;
+}
+
 /** Es. "lun 4 gen – ven 8 gen, mattina"; con `year` anche l'anno, per le assenze passate. */
 export function periodText(p: Pick<AbsencePeriod, "from" | "to" | "slots">, t: Translate, lang: Lang, year = false) {
   const day = (d: string) => formatDay(d, lang, { weekday: "short", month: "short", ...(year && { year: "numeric" }) });
