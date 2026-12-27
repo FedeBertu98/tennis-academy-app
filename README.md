@@ -46,6 +46,8 @@ l'amministratore vede la lista dei disponibili e (dal passo 2) compone e pubblic
 - **Pubblica**: salva una "fotografia" dell'orario che atleti e allenatori vedono in **Orario**
   (con "I miei allenamenti" e pulsante Stampa/PDF). Le modifiche successive restano in bozza
   finché non premi "Pubblica aggiornamento".
+- **Admin che allena**: se è assegnato come allenatore ad almeno una sessione, nel menu ha anche **I miei allenamenti**, che apre
+  la stessa pagina degli allenatori (`/orario`).
 
 - **Giornate passate**: sola lettura; l'admin può però eliminarne l'orario con "Elimina orario"
   (sparisce per tutti e dalle statistiche, le presenze segnate restano).

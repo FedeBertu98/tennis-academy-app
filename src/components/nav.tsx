@@ -2,6 +2,7 @@ import { NavMenu } from "./nav-menu";
 import { createClient } from "@/lib/supabase/server";
 import { getLang } from "@/lib/i18n/server";
 import type { Key } from "@/lib/i18n";
+import { isCoaching } from "@/lib/coaching";
 import { LangProvider } from "./lang";
 import { signOut } from "@/app/actions";
 import type { Role } from "@/lib/types";
@@ -19,17 +20,21 @@ export async function Nav() {
   ]);
   const role = data?.role ?? "athlete";
 
-  // Registrazioni di allenatori e preparatori da approvare
-  const { count: requests } =
+  // Per l'admin: registrazioni di allenatori e preparatori da approvare, e se allena anche lui
+  const [{ count: requests }, coaching] =
     role === "admin"
-      ? await supabase.from("profiles").select("id", { count: "exact", head: true }).eq("role", "pending")
-      : { count: 0 };
+      ? await Promise.all([
+          supabase.from("profiles").select("id", { count: "exact", head: true }).eq("role", "pending"),
+          isCoaching(supabase, user.id),
+        ])
+      : [{ count: 0 }, false];
 
   const links: { href: string; label: Key }[] =
     role === "admin"
       ? [
           { href: "/admin", label: "Disponibili" },
           { href: "/admin/orario", label: "Orario" },
+          ...(coaching ? [{ href: "/orario", label: "I miei allenamenti" } as const] : []),
           { href: "/assenze", label: "Assenze" },
           { href: "/preparazione", label: "Preparazione" },
           { href: "/comunicazioni", label: "Comunicazioni" },

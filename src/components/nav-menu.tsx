@@ -30,10 +30,13 @@ export function NavMenu({
   const [open, setOpen] = useState(false);
   const current = links.find((l) => isActive(pathname, l.href, links));
 
+  // con tante voci la riga non sta sotto i 1280px: lì resta il menu a comparsa
+  const many = links.length > 10;
+
   return (
     <>
       {/* Schermi larghi: menu in riga */}
-      <nav className="hidden items-center gap-4 text-sm lg:flex">
+      <nav className={`hidden items-center gap-4 text-sm ${many ? "xl:flex" : "lg:flex"}`}>
         {links.map((l) => (
           <Link
             key={l.href}
@@ -56,7 +59,7 @@ export function NavMenu({
       </nav>
 
       {/* Cellulare: bottone che apre/chiude il menu */}
-      <div className="lg:hidden">
+      <div className={many ? "xl:hidden" : "lg:hidden"}>
         <button
           type="button"
           onClick={() => setOpen((o) => !o)}
