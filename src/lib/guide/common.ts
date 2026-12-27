@@ -23,7 +23,9 @@ Da quel momento apri l'app dalla sua icona. La prima volta può chiederti di acc
 **Android**
 1. Apri l'app con Chrome.
 1. Tocca il menu con i tre puntini.
-1. Scegli **Aggiungi a schermata Home** o **Installa app**.`,
+1. Scegli **Aggiungi a schermata Home** o **Installa app**.
+
+**Se vedi ancora la vecchia icona con la pallina:** su iPhone togli l'app dalla schermata Home e aggiungila di nuovo, poi accedi e riattiva le notifiche dal ${l("Profilo")}. Su Android di solito si aggiorna da sola dopo qualche giorno.`,
     en: (l) => `
 **iPhone**
 1. Open the app in Safari.
@@ -35,7 +37,9 @@ From then on, open the app from its icon. The first time, it may ask you to log 
 **Android**
 1. Open the app in Chrome.
 1. Tap the menu with three dots.
-1. Choose **Add to Home screen** or **Install app**.`,
+1. Choose **Add to Home screen** or **Install app**.
+
+**If you still see the old tennis ball icon:** on iPhone, remove the app from the Home Screen and add it again, then log in and turn notifications back on from ${l("Profilo")}. On Android it usually updates by itself after a few days.`,
   },
 };
 
