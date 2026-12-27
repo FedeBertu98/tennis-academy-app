@@ -275,6 +275,7 @@ It takes effect right away, with no approval: the athlete leaves the availabilit
 Sono considerati disponibili, salvo quando segnano un'assenza. Il motivo lo leggono solo la persona assente e gli amministratori.
 
 - **Vedere chi manca:** la pagina ${l("Assenze")} elenca le prossime assenze di tutti.
+- **Rivedere quelle passate:** sotto ${l("Assenze passate")} tocca il nome di una persona per vedere le sue, dalla più recente.
 - **Segnarla al posto loro:** scegli la persona, il giorno o il periodo, scrivi il motivo e tocca ${l("Segna assenza")}.
 - **Annullarla:** tocca ${l("Togli")} accanto al periodo.
 
@@ -283,6 +284,7 @@ Se un allenatore era in allenamenti già pubblicati, la notifica te li indica: s
 They are considered available unless they mark an absence. Only the absent person and administrators can read the reason.
 
 - **See who is missing:** the ${l("Assenze")} page lists everyone's upcoming absences.
+- **Look back at past ones:** under ${l("Assenze passate")}, tap a person's name to see theirs, most recent first.
 - **Mark it for them:** choose the person, the day or period, write the reason and tap ${l("Segna assenza")}.
 - **Cancel it:** tap ${l("Togli")} next to the period.
 

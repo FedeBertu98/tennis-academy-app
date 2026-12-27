@@ -809,6 +809,11 @@ export const en = {
     "You are considered available except on the days you mark here. Administrators get a notification.",
   "Prossime assenze": "Upcoming absences",
   "Nessuna assenza segnata.": "No absences marked.",
+  "Assenze passate": "Past absences",
+  "Nessuna assenza passata.": "No past absences.",
+  "Non riesco a caricare le assenze passate, riprova.": "Couldn't load past absences, try again.",
+  "1 assenza": "1 absence",
+  "{n} assenze": "{n} absences",
   "Togliere questa assenza? {period}": "Remove this absence? {period}",
   "Non puoi esserci?": "Can't be there?",
 

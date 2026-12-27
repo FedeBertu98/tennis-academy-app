@@ -2,7 +2,7 @@ import { Suspense } from "react";
 import { requireRole } from "@/lib/auth";
 import { Loading } from "@/components/lang";
 import { PushToggle } from "@/components/push-toggle";
-import { groupAbsences, periodText, type CoachAbsence } from "@/lib/coach-absences";
+import { groupAbsences, loadCoachAbsences, periodText } from "@/lib/coach-absences";
 import { isISODate, todayISO } from "@/lib/dates";
 import { translator } from "@/lib/i18n";
 import { getLang } from "@/lib/i18n/server";
@@ -10,6 +10,7 @@ import { inactiveIds } from "@/lib/inactive";
 import { createClient } from "@/lib/supabase/server";
 import { ROLE_LABEL, type Role } from "@/lib/types";
 import { CoachAbsenceForm } from "./absence-form";
+import { PastAbsences } from "./past-absences";
 import { RemoveAbsence } from "./remove-button";
 
 export default function AssenzePage({ searchParams }: PageProps<"/assenze">) {
@@ -28,22 +29,8 @@ async function Content({ searchParams }: Pick<PageProps<"/assenze">, "searchPara
   const today = todayISO();
   const supabase = await createClient();
 
-  // più periodi lunghi possono superare le 1000 righe che Supabase restituisce al massimo
-  const rows: CoachAbsence[] = [];
-  let failed = false;
-  for (let page = 0; ; page++) {
-    let query = supabase.from("coach_absences").select("coach_id, day, slot, reason").gte("day", today);
-    if (!isAdmin) query = query.eq("coach_id", me.id);
-    const { data, error } = await query
-      .order("day")
-      .order("id")
-      .range(page * 1000, page * 1000 + 999)
-      .returns<CoachAbsence[]>();
-    failed = Boolean(error);
-    rows.push(...(data ?? []));
-    if (!data || data.length < 1000) break;
-  }
-  if (failed)
+  const rows = await loadCoachAbsences(supabase, "upcoming", today, isAdmin ? undefined : me.id);
+  if (!rows)
     return <p className="card text-sm">{t("Sezione non ancora attiva: esegui 13-assenze-allenatori.sql in Supabase.")}</p>;
 
   const [{ data: staff }, off] = isAdmin
@@ -103,6 +90,11 @@ async function Content({ searchParams }: Pick<PageProps<"/assenze">, "searchPara
           </ul>
         )}
       </section>
+      {isAdmin && (
+        <Suspense fallback={<Loading />}>
+          <PastAbsences people={people} today={today} />
+        </Suspense>
+      )}
     </div>
   );
 }
