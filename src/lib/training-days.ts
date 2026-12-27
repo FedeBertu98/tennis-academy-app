@@ -12,6 +12,22 @@ export async function nextTrainingDay(supabase: Supa) {
   return first?.day ?? tomorrow;
 }
 
+/** Dice se un giorno già passato era di allenamento: regola settimanale di oggi più le eccezioni per giorno. */
+export async function pastTrainingDays(supabase: Supa): Promise<(day: string) => boolean> {
+  const [{ data: settings }, { data: exceptions }] = await Promise.all([
+    supabase.from("settings").select("weekly_slots").eq("id", 1).maybeSingle(),
+    supabase.from("training_days").select("day, slots").not("slots", "is", null).lt("day", todayISO()),
+  ]);
+  const weekly = settings?.weekly_slots as Record<string, string[]> | undefined;
+  const byDay = new Map((exceptions ?? []).map((e) => [e.day as string, e.slots as string[]]));
+  return (day) => {
+    // 1 = lunedì … 7 = domenica
+    const weekday = new Date(`${day}T12:00:00Z`).getUTCDay() || 7;
+    const slots = byDay.get(day) ?? (weekly ? weekly[weekday] : undefined);
+    return weekly || slots ? Boolean(slots?.length) : true;
+  };
+}
+
 /** I giorni passati sono di sola lettura. */
 export function isPastDay(day: string) {
   return day < todayISO();
