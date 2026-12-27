@@ -14,6 +14,8 @@ const TIME = /^\d{2}:\d{2}$/;
 
 const PAST = "Le giornate passate non sono modificabili";
 
+const GONE = "Questa sessione non c'è più: ricarica la pagina";
+
 /** true se la sessione appartiene a un giorno passato (o non esiste) */
 async function locked(supabase: Awaited<ReturnType<typeof createClient>>, sessionId: number) {
   const { data } = await supabase.from("sessions").select("day").eq("id", sessionId).maybeSingle();
@@ -63,6 +65,58 @@ export async function deleteSession(id: number): Promise<Result> {
   if (await locked(supabase, id)) return { error: t(PAST) };
   const { error } = await supabase.from("sessions").delete().eq("id", id);
   return error ? { error: t("Eliminazione non riuscita") } : done();
+}
+
+type Place = { court_id: number; start_time: string; end_time: string };
+
+/** Porta una sessione, con atleti, note e allenatori, in un posto libero dello stesso giorno. */
+export async function moveSession(id: number, courtId: number, start: string, end: string): Promise<Result> {
+  const t = await getT();
+  if (!id || !courtId || !TIME.test(start) || !TIME.test(end) || start >= end) return { error: t("Dati non validi") };
+  const supabase = await createClient();
+  const { data: session } = await supabase.from("sessions").select("day").eq("id", id).maybeSingle();
+  if (!session) return { error: t(GONE) };
+  if (isPastDay(session.day as string)) return { error: t(PAST) };
+  const { data: taken, error: e } = await supabase
+    .from("sessions")
+    .select("id")
+    .eq("day", session.day)
+    .eq("court_id", courtId)
+    .neq("id", id)
+    .lt("start_time", end)
+    .gt("end_time", start)
+    .limit(1);
+  if (e) return { error: t("Operazione non riuscita") };
+  if (taken.length) return { error: t("Quel posto non è più libero: ricarica la pagina") };
+  const place: Place = { court_id: courtId, start_time: start, end_time: end };
+  const { error } = await supabase.from("sessions").update(place).eq("id", id);
+  return error ? { error: t("Operazione non riuscita") } : done();
+}
+
+/** Scambia campo e orario di due sessioni dello stesso giorno: ognuna porta con sé atleti, note e allenatori. */
+export async function swapSessions(idA: number, idB: number): Promise<Result> {
+  const t = await getT();
+  if (!idA || !idB || idA === idB) return { error: t("Dati non validi") };
+  const supabase = await createClient();
+  const { data } = await supabase
+    .from("sessions")
+    .select("id, day, kind, court_id, start_time, end_time")
+    .in("id", [idA, idB]);
+  const a = data?.find((s) => s.id === idA);
+  const b = data?.find((s) => s.id === idB);
+  if (!a || !b) return { error: t(GONE) };
+  if (a.day !== b.day || a.kind !== "training" || b.kind !== "training") return { error: t("Dati non validi") };
+  if (isPastDay(a.day as string)) return { error: t(PAST) };
+  const place = (s: Place): Place => ({ court_id: s.court_id, start_time: s.start_time, end_time: s.end_time });
+  const { error } = await supabase.from("sessions").update(place(b)).eq("id", idA);
+  if (error) return { error: t("Operazione non riuscita") };
+  const { error: e } = await supabase.from("sessions").update(place(a)).eq("id", idB);
+  if (e) {
+    // a metà scambio le due sessioni sarebbero nello stesso posto: si torna com'era
+    await supabase.from("sessions").update(place(a)).eq("id", idA);
+    return { error: t("Operazione non riuscita") };
+  }
+  return done();
 }
 
 export async function assignAthlete(sessionId: number, athleteId: string, on: boolean): Promise<Result> {

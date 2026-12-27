@@ -39,7 +39,10 @@ l'amministratore vede la lista dei disponibili e (dal passo 2) compone e pubblic
   Avvisi (non bloccanti) se una preferenza non è rispettata o l'atleta non aveva dato disponibilità;
   blocchi se manca l'allenatore, se un atleta è in due sessioni sovrapposte o se due sessioni
   si sovrappongono sullo stesso campo. Si può copiare la struttura da un altro giorno.
-  Le sessioni prima delle 14:00 contano come "mattina".
+  Le sessioni prima delle 14:00 contano come "mattina". L'atleta si deseleziona da solo quando è in tutte le fasce
+  che ha prenotato. I nomi dei campi restano in alto mentre si scorre.
+- **Spostare e scambiare** (Orario): "Sposta" su una sessione, poi un posto libero o un'altra sessione con cui scambiare
+  campo e orario. Atleti, note e allenatori seguono la sessione.
 - **Pubblica**: salva una "fotografia" dell'orario che atleti e allenatori vedono in **Orario**
   (con "I miei allenamenti" e pulsante Stampa/PDF). Le modifiche successive restano in bozza
   finché non premi "Pubblica aggiornamento".
