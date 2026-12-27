@@ -4,6 +4,7 @@ import { getLang } from "@/lib/i18n/server";
 import { createClient } from "@/lib/supabase/server";
 import { pastTrainingDays } from "@/lib/training-days";
 import { ROLE_LABEL, type Role } from "@/lib/types";
+import { TournamentTag } from "./tournament-tag";
 
 /** Per l'admin: le assenze passate di ogni persona dello staff, anche se ora è disattivata. */
 export async function PastAbsences({ people, today }: { people: { id: string; name: string; role: Role }[]; today: string }) {
@@ -14,9 +15,14 @@ export async function PastAbsences({ people, today }: { people: { id: string; na
   const periods = groupAbsences(rows ?? [])
     .reverse()
     .map((p) => ({ ...p, days: absenceDays(p, isTraining) }));
-  const daysText = (n: number) => (n === 1 ? t("1 giorno") : t("{n} giorni", { n: n.toLocaleString(LOCALE[lang]) }));
+  const number = (n: number) => n.toLocaleString(LOCALE[lang]);
+  const daysText = (n: number) => (n === 1 ? t("1 giorno") : t("{n} giorni", { n: number(n) }));
+  const total = (list: typeof periods) => list.reduce((sum, p) => sum + p.days, 0);
   const groups = people
-    .map((person) => ({ person, periods: periods.filter((p) => p.coach_id === person.id) }))
+    .map((person) => {
+      const own = periods.filter((p) => p.coach_id === person.id);
+      return { person, periods: own, tournament: total(own.filter((p) => p.tournament)), other: total(own.filter((p) => !p.tournament)) };
+    })
     .filter((g) => g.periods.length > 0);
 
   return (
@@ -24,7 +30,7 @@ export async function PastAbsences({ people, today }: { people: { id: string; na
       <h2 className="font-semibold">{t("Assenze passate")}</h2>
       {groups.length > 0 && (
         <p className="text-xs text-stone-600">
-          {t("Contano solo i giorni di allenamento. Una mattina o un pomeriggio valgono mezza giornata.")}
+          {t("Contano solo i giorni di allenamento. Una mattina o un pomeriggio valgono mezza giornata. I tornei sono contati a parte, weekend compresi.")}
         </p>
       )}
       {!rows ? (
@@ -33,7 +39,7 @@ export async function PastAbsences({ people, today }: { people: { id: string; na
         <p className="mt-1 text-stone-600">{t("Nessuna assenza passata.")}</p>
       ) : (
         <ul className="divide-y divide-stone-100">
-          {groups.map(({ person, periods }) => (
+          {groups.map(({ person, periods, tournament, other }) => (
             <li key={person.id}>
               <details className="group">
                 <summary className="flex cursor-pointer list-none items-center justify-between gap-3 py-2 [&::-webkit-details-marker]:hidden">
@@ -42,14 +48,22 @@ export async function PastAbsences({ people, today }: { people: { id: string; na
                     {person.role === "trainer" && <span className="ml-1 text-xs text-stone-500">{t(ROLE_LABEL.trainer)}</span>}
                   </span>
                   <span className="flex shrink-0 items-center gap-2 text-xs text-stone-600">
-                    {daysText(periods.reduce((sum, p) => sum + p.days, 0))}
+                    <span className="text-right">
+                      <span className="block">{daysText(other)}</span>
+                      {tournament > 0 && (
+                        <span className="block text-gold-700">
+                          {tournament === 1 ? t("+ 1 giorno per torneo") : t("+ {n} giorni per torneo", { n: number(tournament) })}
+                        </span>
+                      )}
+                    </span>
                     <span aria-hidden className="transition-transform group-open:rotate-90">›</span>
                   </span>
                 </summary>
                 <ul className="mb-3 space-y-2 border-l-2 border-gold-500 pl-3">
                   {periods.map((p) => (
-                    <li key={`${p.from}${p.slots}${p.reason}`} className="break-words">
+                    <li key={`${p.from}${p.slots}${p.reason}${p.tournament}`} className="break-words">
                       {periodText(p, t, lang, true)} <span className="text-stone-500">· {daysText(p.days)}</span>
+                      {p.tournament && <TournamentTag t={t} />}
                       <div className="text-stone-600">{p.reason}</div>
                     </li>
                   ))}

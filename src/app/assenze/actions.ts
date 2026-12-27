@@ -45,6 +45,7 @@ export async function addCoachAbsence(input: {
   to: string;
   slots: Slot[];
   reason: string;
+  tournament: boolean;
 }): Promise<{ ok: true; toReplace: ToReplace[] } | { error: string }> {
   const t = await getT();
   const me = await requireRole("coach", "trainer", "admin");
@@ -52,7 +53,9 @@ export async function addCoachAbsence(input: {
   const to = input.to || input.from;
   if (!isISODate(input.from) || !isISODate(to) || !slots.length) return { error: t("Dati non validi") };
   if (to < input.from) return { error: t("L'ultimo giorno deve essere dopo il primo.") };
-  const reason = String(input.reason ?? "").trim().slice(0, REASON_MAX);
+  const tournament = input.tournament === true;
+  // per un torneo il nome è facoltativo
+  const reason = String(input.reason ?? "").trim().slice(0, REASON_MAX) || (tournament ? "Torneo" : "");
   if (!reason) return { error: t("Scrivi il motivo.") };
   const coachId = me.role === "admin" ? input.coachId : me.id;
 
@@ -64,6 +67,7 @@ export async function addCoachAbsence(input: {
     p_to: to,
     p_slots: slots,
     p_reason: reason,
+    p_tournament: tournament,
   });
   if (error) return { error: translateKnown(t, error.message) };
   const rows = (data ?? []) as Pick<CoachAbsence, "day" | "slot">[];
@@ -71,7 +75,7 @@ export async function addCoachAbsence(input: {
 
   // l'admin che la segna lo sa già
   if (me.role !== "admin") {
-    const periods = groupAbsences(rows.map((r) => ({ ...r, coach_id: coachId, reason })));
+    const periods = groupAbsences(rows.map((r) => ({ ...r, coach_id: coachId, reason, tournament })));
     await notifyAdmins((t, lang) => ({
       title: `🚫 ${t(toReplace.length ? "Allenatore da sostituire" : me.role === "trainer" ? "Assenza di un preparatore fisico" : "Assenza di un allenatore")}`,
       body:

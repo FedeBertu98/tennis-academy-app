@@ -11,6 +11,7 @@ import { createClient } from "@/lib/supabase/server";
 import { ROLE_LABEL, type Role } from "@/lib/types";
 import { CoachAbsenceForm } from "./absence-form";
 import { PastAbsences } from "./past-absences";
+import { TournamentTag } from "./tournament-tag";
 import { RemoveAbsence } from "./remove-button";
 
 export default function AssenzePage({ searchParams }: PageProps<"/assenze">) {
@@ -70,7 +71,7 @@ async function Content({ searchParams }: Pick<PageProps<"/assenze">, "searchPara
             {periods.map((p) => {
               const when = periodText(p, t, lang);
               return (
-                <li key={`${p.coach_id}${p.from}${p.slots}${p.reason}`} className="flex items-start justify-between gap-3 py-2">
+                <li key={`${p.coach_id}${p.from}${p.slots}${p.reason}${p.tournament}`} className="flex items-start justify-between gap-3 py-2">
                   <div className="min-w-0 break-words">
                     {isAdmin && (
                       <span className="block">
@@ -81,6 +82,7 @@ async function Content({ searchParams }: Pick<PageProps<"/assenze">, "searchPara
                       </span>
                     )}
                     <span className={isAdmin ? "" : "font-medium"}>{when}</span>
+                    {p.tournament && <TournamentTag t={t} />}
                     <div className="text-stone-600">{p.reason}</div>
                   </div>
                   <RemoveAbsence period={p} label={when} />

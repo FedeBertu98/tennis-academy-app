@@ -275,8 +275,8 @@ It takes effect right away, with no approval: the athlete leaves the availabilit
 Sono considerati disponibili, salvo quando segnano un'assenza. Il motivo lo leggono solo la persona assente e gli amministratori.
 
 - **Vedere chi manca:** la pagina ${l("Assenze")} elenca le prossime assenze di tutti.
-- **Rivedere quelle passate:** sotto ${l("Assenze passate")} tocca il nome di una persona per vedere le sue, dalla più recente. Accanto c'è il totale dei giorni di assenza: contano solo i giorni di allenamento, e una mattina o un pomeriggio valgono mezza giornata.
-- **Segnarla al posto loro:** scegli la persona, il giorno o il periodo, scrivi il motivo e tocca ${l("Segna assenza")}.
+- **Rivedere quelle passate:** sotto ${l("Assenze passate")} tocca il nome di una persona per vedere le sue, dalla più recente. Accanto c'è il totale dei giorni di assenza: contano solo i giorni di allenamento, e una mattina o un pomeriggio valgono mezza giornata. I giorni per torneo hanno un totale a parte, che comprende anche sabato e domenica.
+- **Segnarla al posto loro:** scegli la persona, il giorno o il periodo, scrivi il motivo e tocca ${l("Segna assenza")}. Se è per un torneo, spunta ${l("È per un torneo (contata a parte)")}.
 - **Annullarla:** tocca ${l("Togli")} accanto al periodo.
 
 Se un allenatore era in allenamenti già pubblicati, la notifica te li indica: scegli un sostituto in ${l("Orario")} e tocca ${l("Pubblica aggiornamento")}.`,
@@ -284,8 +284,8 @@ Se un allenatore era in allenamenti già pubblicati, la notifica te li indica: s
 They are considered available unless they mark an absence. Only the absent person and administrators can read the reason.
 
 - **See who is missing:** the ${l("Assenze")} page lists everyone's upcoming absences.
-- **Look back at past ones:** under ${l("Assenze passate")}, tap a person's name to see theirs, most recent first. Next to it is the total number of days absent: only training days count, and a morning or an afternoon counts as half a day.
-- **Mark it for them:** choose the person, the day or period, write the reason and tap ${l("Segna assenza")}.
+- **Look back at past ones:** under ${l("Assenze passate")}, tap a person's name to see theirs, most recent first. Next to it is the total number of days absent: only training days count, and a morning or an afternoon counts as half a day. Tournament days have their own total, which includes Saturdays and Sundays.
+- **Mark it for them:** choose the person, the day or period, write the reason and tap ${l("Segna assenza")}. If it is for a tournament, tick ${l("È per un torneo (contata a parte)")}.
 - **Cancel it:** tap ${l("Togli")} next to the period.
 
 If a coach was in sessions already published, the notification tells you which: choose a replacement in ${l("Orario")} and tap ${l("Pubblica aggiornamento")}.`,
