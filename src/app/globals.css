@@ -3,7 +3,7 @@
 /*
   Palette ufficiale Galimberti Tennis Academy: cambiare qui per ricolorare tutto.
   Oro #E7BF41 (gold-500), oro scuro #C0993A (gold-600), nero #1A1A1A (brand-700), bianco #FFFFFF.
-  Le altre tonalità sono derivate da queste. Fuori da qui: schedule-pdf.ts, manifest.ts, layout.tsx, icone, supabase/email.
+  Le altre tonalità sono derivate da queste. Fuori da qui: schedule-pdf.ts, manifest.ts, layout.tsx, icone, public/logo-academy.svg, supabase/email.
 */
 @theme {
   /* nero: barra in alto, selezioni, titoli */
