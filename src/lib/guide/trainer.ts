@@ -93,8 +93,12 @@ export const trainerGuide: GuideSection[] = [
     topics: [
       installApp,
       notifications({
-        it: `Ricevi una notifica quando c'è una nuova comunicazione per te, se l'amministratore sceglie di avvisare. Non ne ricevi quando esce l'orario dei campi: guardalo nella pagina **Orario**.`,
-        en: `You get a notification when there is a new announcement for you, if the administrator chooses to notify you. You don't get one when the court schedule comes out: check the **Schedule** page.`,
+        it: `Ricevi una notifica quando:
+- esce o cambia l'orario dei campi;
+- c'è una nuova comunicazione per te, se l'amministratore sceglie di avvisare.`,
+        en: `You get a notification when:
+- the court schedule comes out or changes;
+- there is a new announcement for you, if the administrator chooses to notify you.`,
       }),
     ],
   },

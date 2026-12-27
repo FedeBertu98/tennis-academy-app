@@ -727,6 +727,7 @@ export const en = {
   "Nuova comunicazione dall'academy": "New announcement from the academy",
   "Nessuna comunicazione.": "No announcements.",
   "Sezione non ancora attiva: esegui 10-comunicazioni.sql in Supabase.": "Section not active yet: run 10-comunicazioni.sql in Supabase.",
+  "Ricevi una notifica quando esce l'orario o c'è una comunicazione": "Get a notification when the schedule is out or there is an announcement",
   "Ricevi una notifica per ogni comunicazione": "Get a notification for every announcement",
   Titolo: "Title",
   Messaggio: "Message",

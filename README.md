@@ -58,7 +58,7 @@ l'amministratore vede la lista dei disponibili e (dal passo 2) compone e pubblic
   "Elimina sessioni vuote" toglie quelle rimaste senza atleti.
 - **Stampa**: tabella campi × orari divisa in mattina/pomeriggio, A4 orizzontale.
 - **Notifiche push**: atleti e allenatori attivano le notifiche da Presenze/Orario; alla pubblicazione
-  (o all'aggiornamento) ricevono un avviso. Su iPhone serve aggiungere l'app alla schermata Home.
+  (o all'aggiornamento) ricevono un avviso quelli inseriti e tutti i preparatori fisici attivi (migration 29). Su iPhone serve aggiungere l'app alla schermata Home.
   Variabili d'ambiente su Vercel: `NEXT_PUBLIC_VAPID_PUBLIC_KEY` (Config), `VAPID_PRIVATE_KEY`
   (Sensitive), `VAPID_SUBJECT` (es. `mailto:tua-email`). Chiavi: `npx web-push generate-vapid-keys`.
 

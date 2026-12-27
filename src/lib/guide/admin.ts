@@ -14,7 +14,7 @@ export const adminGuide: GuideSection[] = [
 1. **Aspetta la scadenza.** Fino a quel momento gli atleti possono cambiare le presenze.
 1. **Controlla chi c'è.** In ${l("Disponibili")} rispondi alle richieste, guarda le assenze e aggiungi chi ti ha avvisato a voce.
 1. **Componi l'orario.** Crea le sessioni, assegna atleti e allenatori.
-1. **Pubblica.** Atleti e allenatori inseriti ricevono la notifica, se l'hanno attivata.
+1. **Pubblica.** Atleti e allenatori inseriti e tutti i preparatori fisici ricevono la notifica, se l'hanno attivata.
 1. **Se cambia qualcosa**, modifica l'orario e tocca ${l("Pubblica aggiornamento")}. Finché non lo fai, gli altri vedono la versione precedente.
 
 Comporre l'orario è più comodo dal computer; il resto si fa bene anche dal telefono.`,
@@ -22,7 +22,7 @@ Comporre l'orario è più comodo dal computer; il resto si fa bene anche dal tel
 1. **Wait for the deadline.** Until then, athletes can change their attendance.
 1. **Check who is coming.** In ${l("Disponibili")}, answer requests, look at absences and add anyone who told you in person.
 1. **Build the schedule.** Create the sessions, assign athletes and coaches.
-1. **Publish.** The athletes and coaches in it get a notification, if they turned it on.
+1. **Publish.** The athletes and coaches in it and all fitness trainers get a notification, if they turned it on.
 1. **If something changes**, edit the schedule and tap ${l("Pubblica aggiornamento")}. Until you do, everyone else sees the previous version.
 
 Building the schedule is easier on a computer; everything else works well on a phone.`,
@@ -355,12 +355,12 @@ At the top you see how many there are: tap the red line to read which ones. They
         title: { it: "Pubblicare e condividere", en: "Publish and share" },
         body: {
           it: (l) => `
-- ${l("Pubblica orario")} lo rende visibile a tutti e avvisa solo chi è inserito.
+- ${l("Pubblica orario")} lo rende visibile a tutti e avvisa chi è inserito e tutti i preparatori fisici.
 - ${l("Pubblica aggiornamento")} serve dopo ogni modifica. La scritta «Pubblicato, con modifiche non ancora pubblicate» ti ricorda che manca.
 - ${l("Ritira")} nasconde l'orario ad atleti e allenatori. La bozza resta.
 - ${l("Vedi / stampa")} apre l'orario pubblicato. Da lì **📄 PDF** lo scarica o, dal telefono, lo condivide, per esempio su WhatsApp.`,
           en: (l) => `
-- ${l("Pubblica orario")} makes it visible to everyone and notifies only those included.
+- ${l("Pubblica orario")} makes it visible to everyone and notifies those included and all fitness trainers.
 - ${l("Pubblica aggiornamento")} is needed after every change. The text “Published, with changes not yet published” reminds you.
 - ${l("Ritira")} hides the schedule from athletes and coaches. The draft stays.
 - ${l("Vedi / stampa")} opens the published schedule. From there, **📄 PDF** downloads it or, on a phone, shares it, for example on WhatsApp.`,
