@@ -480,7 +480,11 @@ export const en = {
   // Avvisi durante la composizione dell'orario
   Campo: "Court",
   "Manca l'allenatore": "Coach missing",
-  "{session}: manca l'allenatore": "{session}: coach missing",
+  "Senza allenatore": "Without a coach",
+  "1 sessione senza allenatore": "1 session without a coach",
+  "{n} sessioni senza allenatore": "{n} sessions without a coach",
+  "1 sovrapposizione": "1 overlap",
+  "{n} sovrapposizioni": "{n} overlaps",
   "il campo è occupato": "the court is not available",
   "si sovrappongono sullo stesso campo": "they overlap on the same court",
   "In conflitto con {time}: {why}": "Conflicts with {time}: {why}",

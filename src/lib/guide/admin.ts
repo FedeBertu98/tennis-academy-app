@@ -305,6 +305,8 @@ If a coach was in sessions already published, the notification tells you which: 
 - Due sessioni si sovrappongono sullo stesso campo, o il campo è occupato.
 - Un atleta è in due sessioni alla stessa ora.
 
+In alto vedi quanti sono: tocca la riga rossa per leggere quali. Sono segnati in rosso anche sulle sessioni.
+
 **Non la bloccano**
 
 - Un allenatore è su due campi alla stessa ora.
@@ -316,6 +318,8 @@ If a coach was in sessions already published, the notification tells you which: 
 - A coach is missing.
 - Two sessions overlap on the same court, or the court is not available.
 - An athlete is in two sessions at the same time.
+
+At the top you see how many there are: tap the red line to read which ones. They are also marked in red on the sessions.
 
 **These do not**
 
