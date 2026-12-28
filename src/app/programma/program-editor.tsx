@@ -2,8 +2,8 @@
 
 import { useState, useTransition } from "react";
 import { useLang, useT } from "@/components/lang";
-import { formatDay } from "@/lib/dates";
-import { MAX_GOAL, MAX_TEXT, MAX_WEEKS, cleanDays, dayOf, weeksFrom, type Program, type ProgramDays } from "@/lib/program";
+import { addDays, formatDay } from "@/lib/dates";
+import { MAX_GOAL, MAX_TEXT, cleanDays, dayOf, isWeekCount, type Program, type ProgramDays } from "@/lib/program";
 import type { Slot } from "@/lib/types";
 import { saveProgram } from "./actions";
 
@@ -31,16 +31,20 @@ export function ProgramEditor({
   const [open, setOpen] = useState(false);
   const [goal, setGoal] = useState("");
   const [days, setDays] = useState<ProgramDays>({});
-  const [repeat, setRepeat] = useState(1);
+  const [repeat, setRepeat] = useState("1");
   const [notify, setNotify] = useState(true);
   const [done, setDone] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [pending, startTransition] = useTransition();
 
+  const count = Number(repeat);
+  const lastWeek = isWeekCount(count) ? addDays(week, (count - 1) * 7) : null;
+  const until = lastWeek && formatDay(dayOf(lastWeek, "7"), lang, { weekday: undefined, year: "numeric" });
+
   function edit() {
     setGoal(program?.goal ?? "");
     setDays(program?.days ?? {});
-    setRepeat(1);
+    setRepeat("1");
     setNotify(!program);
     setDone(null);
     setError(null);
@@ -57,18 +61,24 @@ export function ProgramEditor({
 
   function submit(e: React.FormEvent) {
     e.preventDefault();
-    const replaced = weeksFrom(week, repeat).filter((w) => written.includes(w));
+    if (!lastWeek) return setError(t("Scrivi un numero di settimane, da 1 in su."));
+    setError(null);
+    const replaced = written.filter((w) => w <= lastWeek);
+    // oltre un anno può essere un numero scritto per sbaglio
+    if (count > 52 && !confirm(t("Salvare il programma per {n} settimane, fino al {day}?", { n: count, day: until! }))) return;
     if (
       replaced.length &&
       !confirm(
-        t("C'è già un programma nelle settimane del: {days}. Sostituirlo?", {
-          days: replaced.map((w) => formatDay(w, lang, { weekday: undefined })).join(", "),
-        }),
+        replaced.length > 12
+          ? t("C'è già un programma in {n} di queste settimane. Sostituirlo?", { n: replaced.length })
+          : t("C'è già un programma nelle settimane del: {days}. Sostituirlo?", {
+              days: replaced.map((w) => formatDay(w, lang, { weekday: undefined })).join(", "),
+            }),
       )
     )
       return;
     startTransition(async () => {
-      const res = await saveProgram({ week, goal, days, repeat, notify });
+      const res = await saveProgram({ week, goal, days, repeat: count, notify });
       if ("error" in res) return setError(res.error);
       setDone(res.ok);
       setOpen(false);
@@ -122,18 +132,20 @@ export function ProgramEditor({
       ))}
       <div className="card">
         <label className="label" htmlFor="settimane">{t("Per quante settimane vale")}</label>
-        <select id="settimane" className="input" value={repeat} onChange={(e) => setRepeat(Number(e.target.value))}>
-          {weeksFrom(week, MAX_WEEKS).map((w, i) => (
-            <option key={w} value={i + 1}>
-              {i === 0
-                ? t("Solo questa settimana")
-                : t("{n} settimane, fino al {day}", { n: i + 1, day: formatDay(dayOf(w, "7"), lang, { weekday: undefined }) })}
-            </option>
-          ))}
-        </select>
-        {repeat > 1 && (
+        <input
+          id="settimane"
+          type="number"
+          inputMode="numeric"
+          min={1}
+          step={1}
+          required
+          className="input"
+          value={repeat}
+          onChange={(e) => setRepeat(e.target.value)}
+        />
+        {until && count > 1 && (
           <p className="mt-1 text-xs text-stone-500">
-            {t("Ogni settimana si può poi modificare da sola. I giorni senza allenamento restano vuoti.")}
+            {t("Fino al {day}.", { day: until })} {t("Ogni settimana si può poi modificare da sola. I giorni senza allenamento restano vuoti.")}
           </p>
         )}
       </div>

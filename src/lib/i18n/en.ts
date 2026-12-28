@@ -1052,8 +1052,10 @@ export const en = {
   "Programma salvato per {n} settimane": "Programme saved for {n} weeks",
   "Settimane dal {from} al {to}": "Weeks from {from} to {to}",
   "Per quante settimane vale": "How many weeks it applies to",
-  "Solo questa settimana": "This week only",
-  "{n} settimane, fino al {day}": "{n} weeks, until {day}",
+  "Fino al {day}.": "Until {day}.",
+  "Scrivi un numero di settimane, da 1 in su.": "Enter a number of weeks, 1 or more.",
+  "Salvare il programma per {n} settimane, fino al {day}?": "Save the programme for {n} weeks, until {day}?",
+  "C'è già un programma in {n} di queste settimane. Sostituirlo?": "There is already a programme in {n} of these weeks. Replace it?",
   "Ogni settimana si può poi modificare da sola. I giorni senza allenamento restano vuoti.":
     "You can then edit each week on its own. Days without training stay empty.",
   "C'è già un programma nelle settimane del: {days}. Sostituirlo?": "There is already a programme in the weeks of: {days}. Replace it?",

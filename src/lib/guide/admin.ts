@@ -765,7 +765,7 @@ La pagina ${l("Programma di allenamento")}, nel menu dal computer ${l("Programma
 1. Compila ${l("Obiettivo della settimana")} e gli allenamenti di mattina e pomeriggio. Puoi lasciare caselle vuote: lo staff non le vede.
 1. Tocca ${l("Salva programma")}. Lo staff lo vede subito.
 
-- **Stesso programma per più settimane:** prima di salvare scegli il numero in ${l("Per quante settimane vale")}, fino a 12. Se una di quelle settimane ha già un programma, l'app chiede se sostituirlo. Dopo, ogni settimana si modifica da sola: per cambiarle tutte scegli di nuovo il numero di settimane.
+- **Stesso programma per più settimane:** prima di salvare scrivi il numero in ${l("Per quante settimane vale")}: puoi metterne quante vuoi. Se una di quelle settimane ha già un programma, l'app chiede se sostituirlo. Dopo, ogni settimana si modifica da sola: per cambiarle tutte scrivi di nuovo il numero di settimane.
 - **Ripartire da un programma già fatto:** il pulsante **Copia dalla settimana del…** riprende l'ultimo scritto prima di quella settimana. Poi lo correggi e lo salvi.
 - **Avvisare lo staff:** lascia la spunta su ${l("Invia una notifica ad allenatori e preparatori")}. È già attiva per un programma nuovo, non quando ne modifichi uno.
 - **Togliere un programma:** svuota tutte le caselle e salva.
@@ -779,7 +779,7 @@ The ${l("Programma di allenamento")} page (${l("Programma")} in the menu on a co
 1. Fill in ${l("Obiettivo della settimana")} and the morning and afternoon training. You can leave boxes empty: the staff does not see them.
 1. Tap ${l("Salva programma")}. The staff sees it right away.
 
-- **Same programme for several weeks:** before saving, choose the number under ${l("Per quante settimane vale")}, up to 12. If one of those weeks already has a programme, the app asks whether to replace it. Afterwards each week is edited on its own: to change them all, choose the number of weeks again.
+- **Same programme for several weeks:** before saving, enter the number under ${l("Per quante settimane vale")}: as many as you like. If one of those weeks already has a programme, the app asks whether to replace it. Afterwards each week is edited on its own: to change them all, enter the number of weeks again.
 - **Start from an earlier programme:** the **Copy from the week of…** button reuses the last one written before that week. Then edit and save it.
 - **Notify the staff:** leave ${l("Invia una notifica ad allenatori e preparatori")} ticked. It is already on for a new programme, but not when you edit one.
 - **Remove a programme:** empty all the boxes and save.

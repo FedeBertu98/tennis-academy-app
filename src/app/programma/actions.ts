@@ -6,7 +6,7 @@ import { formatDay, isISODate } from "@/lib/dates";
 import { getT } from "@/lib/i18n/server";
 import { inactiveIds } from "@/lib/inactive";
 import { notifyUsers } from "@/lib/notify-users";
-import { MAX_GOAL, MAX_TEXT, MAX_WEEKS, WEEKDAYS, cleanDays, dayOf, mondayOf, weeksFrom, type ProgramDays } from "@/lib/program";
+import { MAX_GOAL, MAX_TEXT, WEEKDAYS, cleanDays, dayOf, isWeekCount, mondayOf, weeksFrom, type ProgramDays } from "@/lib/program";
 import { createClient } from "@/lib/supabase/server";
 
 /**
@@ -24,7 +24,7 @@ export async function saveProgram(input: {
   const t = await getT();
   const me = await requireRole("admin");
   const { week, repeat } = input;
-  if (!isISODate(week) || mondayOf(week) !== week || !Number.isInteger(repeat) || repeat < 1 || repeat > MAX_WEEKS)
+  if (!isISODate(week) || mondayOf(week) !== week || !isWeekCount(repeat))
     return { error: t("Dati non validi") };
   const goal = String(input.goal ?? "").trim();
   const days = cleanDays(input.days);
@@ -37,23 +37,32 @@ export async function saveProgram(input: {
   const end = dayOf(weeks[repeat - 1], "7");
   let rows = empty ? [] : [{ week, goal, days }];
   if (!empty && repeat > 1) {
-    const { data, error } = await supabase.rpc("deadlines", { d_from: weeks[1], d_to: end });
-    if (error) return { error: t("Non salvato: {error}", { error: error.message }) };
-    const training = new Map((data as { day: string; slots: string[] | null }[]).map((d) => [d.day, d.slots ?? []]));
+    const training = new Map<string, string[]>();
+    // a blocchi: una risposta del database contiene al massimo 1000 righe, qui una per giorno
+    for (let i = 1; i < repeat; i += 100) {
+      const last = weeks[Math.min(i + 99, repeat - 1)];
+      const { data, error } = await supabase.rpc("deadlines", { d_from: weeks[i], d_to: dayOf(last, "7") });
+      if (error) return { error: t("Non salvato: {error}", { error: error.message }) };
+      for (const d of data as { day: string; slots: string[] | null }[]) training.set(d.day, d.slots ?? []);
+    }
     for (const w of weeks.slice(1)) {
       if (!WEEKDAYS.some((d) => training.get(dayOf(w, d))?.length)) continue; // academy chiusa
-      const kept = Object.entries(days).map(([d, texts]) => [
+      const texts = Object.entries(days).map(([d, bySlot]) => [
         d,
-        Object.fromEntries(Object.entries(texts).filter(([slot]) => training.get(dayOf(w, d))?.includes(slot))),
+        Object.fromEntries(Object.entries(bySlot).filter(([slot]) => training.get(dayOf(w, d))?.includes(slot))),
       ]);
-      rows.push({ week: w, goal, days: cleanDays(Object.fromEntries(kept)) });
+      rows.push({ week: w, goal, days: cleanDays(Object.fromEntries(texts)) });
     }
     rows = rows.filter((r) => r.goal || Object.keys(r.days).length);
   }
-  const without = weeks.filter((w) => !rows.some((r) => r.week === w));
+  const kept = new Set(rows.map((r) => r.week));
+  const without = weeks.filter((w) => !kept.has(w));
   const saved = rows.length ? await supabase.from("training_programs").upsert(rows, { onConflict: "week" }) : null;
-  const removed =
-    without.length && !saved?.error ? await supabase.from("training_programs").delete().in("week", without) : null;
+  let removed = null;
+  if (!saved?.error && !rows.length)
+    removed = await supabase.from("training_programs").delete().gte("week", week).lte("week", end);
+  else if (!saved?.error && without.length)
+    removed = await supabase.from("training_programs").delete().in("week", without);
   const error = saved?.error ?? removed?.error;
   if (error) return { error: t("Non salvato: {error}", { error: error.message }) };
   revalidatePath("/programma");
@@ -70,7 +79,7 @@ export async function saveProgram(input: {
     title: `📋 ${t("Programma di allenamento")}`,
     body: t(repeat > 1 ? "Settimane dal {from} al {to}" : "Settimana dal {from} al {to}", {
       from: formatDay(week, lang, { weekday: undefined }),
-      to: formatDay(end, lang, { weekday: undefined }),
+      to: formatDay(end, lang, { weekday: undefined, year: repeat > 1 ? "numeric" : undefined }),
     }),
     url: `/programma?settimana=${week}`,
     ttl: 60 * 60 * 24 * 3,

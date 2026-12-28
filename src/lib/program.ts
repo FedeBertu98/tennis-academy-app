@@ -10,8 +10,6 @@ export type Program = { week: string; goal: string; days: ProgramDays; updated_a
 export const WEEKDAYS = ["1", "2", "3", "4", "5", "6", "7"];
 export const MAX_GOAL = 1000;
 export const MAX_TEXT = 3000;
-/** Per quante settimane di fila si può salvare lo stesso programma. */
-export const MAX_WEEKS = 12;
 
 /** Lunedì della settimana di quel giorno. */
 export function mondayOf(day: string) {
@@ -27,6 +25,11 @@ export function dayOf(week: string, weekday: string) {
 /** Il lunedì di ogni settimana, per n settimane di fila a partire da quella indicata. */
 export function weeksFrom(week: string, n: number) {
   return Array.from({ length: n }, (_, i) => addDays(week, i * 7));
+}
+
+/** Numero di settimane valido: intero, da 1 in su. Non c'è un massimo, ma le date devono restare a quattro cifre. */
+export function isWeekCount(n: number) {
+  return Number.isInteger(n) && n >= 1 && n <= 400_000;
 }
 
 /** Toglie spazi, fasce vuote e giorni vuoti. */

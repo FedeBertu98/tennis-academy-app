@@ -5,7 +5,7 @@ import { requireRole } from "@/lib/auth";
 import { addDays, formatDay, formatDeadline, isISODate, todayISO } from "@/lib/dates";
 import { translator } from "@/lib/i18n";
 import { getLang } from "@/lib/i18n/server";
-import { MAX_WEEKS, WEEKDAYS, dayOf, mondayOf, weeksFrom, type Program } from "@/lib/program";
+import { WEEKDAYS, dayOf, mondayOf, type Program } from "@/lib/program";
 import { createClient } from "@/lib/supabase/server";
 import { nextTrainingDay } from "@/lib/training-days";
 import { SLOTS, type Slot } from "@/lib/types";
@@ -45,7 +45,7 @@ async function Content({ searchParams }: Pick<PageProps<"/programma">, "searchPa
       ? supabase.from("training_programs").select(FIELDS).lt("week", week).order("week", { ascending: false }).limit(1).maybeSingle<Program>()
       : null,
     isAdmin
-      ? supabase.from("training_programs").select("week").gt("week", week).lte("week", weeksFrom(week, MAX_WEEKS)[MAX_WEEKS - 1]).order("week")
+      ? supabase.from("training_programs").select("week").gt("week", week).order("week")
       : null,
     supabase.rpc("deadlines", { d_from: week, d_to: dayOf(week, "7") }),
   ]);
