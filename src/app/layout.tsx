@@ -4,6 +4,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { LangProvider } from "@/components/lang";
 import { getLang, getT } from "@/lib/i18n/server";
+import { ContractNotice } from "@/components/contract-notice";
 import { Nav } from "@/components/nav";
 import "./globals.css";
 
@@ -52,6 +53,9 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
           </div>
         </header>
         <main className="mx-auto w-full max-w-6xl flex-1 px-4 py-6 print:max-w-none print:p-0">
+          <Suspense fallback={null}>
+            <ContractNotice />
+          </Suspense>
           <Suspense fallback={null}>
             <Localized>{children}</Localized>
           </Suspense>

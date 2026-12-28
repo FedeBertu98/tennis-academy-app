@@ -7,6 +7,7 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { fullProfiles } from "@/lib/full-profiles";
 import { inactiveIds } from "@/lib/inactive";
+import { contractStatus, loadContracts, type Contract } from "@/lib/contracts";
 import { loadStages } from "@/lib/stage";
 import { rankingLabel } from "@/lib/ranking";
 import { isRequestableRole, type Profile } from "@/lib/types";
@@ -41,7 +42,7 @@ async function Content() {
   // chi ha attivato le notifiche (lettura con chiave di servizio: ognuno vede solo le proprie)
   const admin = createAdminClient();
   const { data: subs } = admin ? await admin.from("push_subscriptions").select("user_id") : { data: null };
-  const [off, stages] = await Promise.all([inactiveIds(supabase), loadStages(supabase)]);
+  const [off, stages, contracts] = await Promise.all([inactiveIds(supabase), loadStages(supabase), loadContracts(supabase)]);
   const withPush = subs ? new Set(subs.map((s) => s.user_id as string)) : null;
   const rows: UserRow[] = users
     .map((u) => ({
@@ -55,6 +56,7 @@ async function Content() {
       permissions: u.permissions.length > 0,
       inactive: off.has(u.id),
       stage: stages.get(u.id) ?? null,
+      contract: contractOf(contracts?.get(u.id)),
       push: withPush && withPush.has(u.id),
     }))
     .sort((a, b) => Number(a.inactive) - Number(b.inactive) || a.name.localeCompare(b.name, "it"));
@@ -67,6 +69,12 @@ async function Content() {
       <UsersList users={rows} />
     </>
   );
+}
+
+/** Nell'elenco si segnalano solo i contratti in scadenza o scaduti. */
+function contractOf(contract: Contract | undefined): UserRow["contract"] {
+  const status = contract && contractStatus(contract);
+  return contract && (status === "expiring" || status === "expired") ? { status, to: contract.to } : null;
 }
 
 /** Chi si è registrato come allenatore o preparatore e aspetta una risposta, dal più vecchio. */

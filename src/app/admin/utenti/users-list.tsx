@@ -20,6 +20,8 @@ export type UserRow = {
   permissions: boolean;
   inactive: boolean;
   stage: Stage | null;
+  /** solo se in scadenza o scaduto */
+  contract: { status: "expiring" | "expired"; to: string } | null;
   /** notifiche attive; null se non si può sapere */
   push: boolean | null;
 };
@@ -124,6 +126,13 @@ export function UsersList({ users }: { users: UserRow[] }) {
                   {u.stage && (
                     <span className="rounded bg-sky-50 px-1.5 py-0.5 whitespace-nowrap text-sky-900">
                       {searching && `${t("Stage")} `}{short(u.stage.from)} – {short(u.stage.to)}
+                    </span>
+                  )}
+                  {u.contract && !u.inactive && (
+                    <span
+                      className={`rounded px-1.5 py-0.5 ${u.contract.status === "expired" ? "bg-red-50 text-red-800" : "bg-amber-50 text-amber-900"}`}
+                    >
+                      {t(u.contract.status === "expired" ? "contratto scaduto" : "contratto fino al {day}", { day: short(u.contract.to) })}
                     </span>
                   )}
                   {u.permissions && <span className="rounded bg-gold-100 px-1.5 py-0.5 text-brand-900">{t("con permessi")}</span>}

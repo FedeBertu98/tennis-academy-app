@@ -14,6 +14,7 @@ import { parseProfileForm } from "@/lib/profile-form";
 import { notifyUsers } from "@/lib/notify-users";
 import { isPermission } from "@/lib/permissions";
 import { setAccountActive } from "@/lib/account-active";
+import { parseContract } from "@/lib/contracts";
 import { parseStage } from "@/lib/stage";
 import { ROLE_LABEL, isAssignableRole, isRequestableRole, type Role, type Slot } from "@/lib/types";
 
@@ -121,6 +122,29 @@ export async function saveCoachGroups(_: AdminState, formData: FormData): Promis
   if (error) return { error: t("Non riuscito: {error}", { error: translateKnown(t, error.message) }) };
   revalidatePath(`/admin/utenti/${id}`);
   return { ok: t("Età e classifiche salvate ✓") };
+}
+
+/** Periodo del contratto di allenamento di un atleta: sostituisce quello salvato. */
+export async function saveContract(_: AdminState, formData: FormData): Promise<AdminState> {
+  const t = await getT();
+  const period = parseContract(formData);
+  if ("error" in period) return { error: t(period.error) };
+  return applyContract(formData, period, t("Contratto salvato ✓"));
+}
+
+export async function removeContract(_: AdminState, formData: FormData): Promise<AdminState> {
+  const t = await getT();
+  return applyContract(formData, { from: null, to: null }, t("Contratto tolto ✓"));
+}
+
+async function applyContract(formData: FormData, period: { from: string | null; to: string | null }, ok: string): Promise<AdminState> {
+  const t = await getT();
+  await requireRole("admin");
+  const supabase = await createClient();
+  const { error } = await supabase.rpc("set_contract", { p_athlete: String(formData.get("id") ?? ""), p_from: period.from, p_to: period.to });
+  if (error) return { error: t("Non riuscito: {error}", { error: translateKnown(t, error.message) }) };
+  revalidatePath("/admin", "layout");
+  return { ok };
 }
 
 /** L'admin modifica dati anagrafici e classifica di un utente. */
