@@ -6,14 +6,29 @@ import { formatDay, isISODate } from "@/lib/dates";
 import { getT } from "@/lib/i18n/server";
 import { inactiveIds } from "@/lib/inactive";
 import { notifyUsers } from "@/lib/notify-users";
-import { MAX_GOAL, MAX_TEXT, WEEKDAYS, cleanDays, dayOf, isWeekCount, mondayOf, weeksFrom, type ProgramDays } from "@/lib/program";
+import {
+  MAX_GOAL,
+  MAX_GROUP_NAME,
+  MAX_TEXT,
+  WEEKDAYS,
+  cleanDays,
+  dayOf,
+  isWeekCount,
+  mondayOf,
+  programHref,
+  weeksFrom,
+  type ProgramDays,
+  type ProgramGroup,
+} from "@/lib/program";
 import { createClient } from "@/lib/supabase/server";
 
 /**
- * Salva lo stesso programma per una o più settimane di fila, sostituendo quelli che ci sono già; se è tutto vuoto li
+ * Salva lo stesso programma di un gruppo per una o più settimane di fila, sostituendo quelli che ci sono già; se è tutto vuoto li
  * toglie. Nelle settimane dopo la prima restano fuori i giorni e le fasce senza allenamento (es. una festività).
  */
 export async function saveProgram(input: {
+  /** null = programma generale */
+  group: number | null;
   week: string;
   goal: string;
   days: ProgramDays;
@@ -23,8 +38,8 @@ export async function saveProgram(input: {
 }): Promise<{ error: string } | { ok: string }> {
   const t = await getT();
   const me = await requireRole("admin");
-  const { week, repeat } = input;
-  if (!isISODate(week) || mondayOf(week) !== week || !isWeekCount(repeat))
+  const { group, week, repeat } = input;
+  if (!isISODate(week) || mondayOf(week) !== week || !isWeekCount(repeat) || (group !== null && !Number.isInteger(group)))
     return { error: t("Dati non validi") };
   const goal = String(input.goal ?? "").trim();
   const days = cleanDays(input.days);
@@ -33,9 +48,13 @@ export async function saveProgram(input: {
 
   const supabase = await createClient();
   const empty = !goal && !Object.keys(days).length;
+  const { data: groupRow } = group
+    ? await supabase.from("program_groups").select("id, name").eq("id", group).maybeSingle<ProgramGroup>()
+    : { data: null };
+  if (group !== null && !groupRow) return { error: t("Questo gruppo non esiste più.") };
   const weeks = weeksFrom(week, repeat);
   const end = dayOf(weeks[repeat - 1], "7");
-  let rows = empty ? [] : [{ week, goal, days }];
+  let rows = empty ? [] : [{ group_id: group, week, goal, days }];
   if (!empty && repeat > 1) {
     const training = new Map<string, string[]>();
     // a blocchi: una risposta del database contiene al massimo 1000 righe, qui una per giorno
@@ -51,18 +70,19 @@ export async function saveProgram(input: {
         d,
         Object.fromEntries(Object.entries(bySlot).filter(([slot]) => training.get(dayOf(w, d))?.includes(slot))),
       ]);
-      rows.push({ week: w, goal, days: cleanDays(Object.fromEntries(texts)) });
+      rows.push({ group_id: group, week: w, goal, days: cleanDays(Object.fromEntries(texts)) });
     }
     rows = rows.filter((r) => r.goal || Object.keys(r.days).length);
   }
   const kept = new Set(rows.map((r) => r.week));
   const without = weeks.filter((w) => !kept.has(w));
-  const saved = rows.length ? await supabase.from("training_programs").upsert(rows, { onConflict: "week" }) : null;
+  const saved = rows.length ? await supabase.from("training_programs").upsert(rows, { onConflict: "week,group_id" }) : null;
+  const old = () => supabase.from("training_programs").delete().filter("group_id", group === null ? "is" : "eq", group);
   let removed = null;
   if (!saved?.error && !rows.length)
-    removed = await supabase.from("training_programs").delete().gte("week", week).lte("week", end);
+    removed = await old().gte("week", week).lte("week", end);
   else if (!saved?.error && without.length)
-    removed = await supabase.from("training_programs").delete().in("week", without);
+    removed = await old().in("week", without);
   const error = saved?.error ?? removed?.error;
   if (error) return { error: t("Non salvato: {error}", { error: error.message }) };
   revalidatePath("/programma");
@@ -77,12 +97,40 @@ export async function saveProgram(input: {
   const ids = (staff ?? []).map((p) => p.id as string).filter((id) => id !== me.id && !off.has(id));
   const sent = await notifyUsers(ids, (t, lang) => ({
     title: `📋 ${t("Programma di allenamento")}`,
-    body: t(repeat > 1 ? "Settimane dal {from} al {to}" : "Settimana dal {from} al {to}", {
+    body: `${groupRow ? `${groupRow.name} · ` : ""}${t(repeat > 1 ? "Settimane dal {from} al {to}" : "Settimana dal {from} al {to}", {
       from: formatDay(week, lang, { weekday: undefined }),
       to: formatDay(end, lang, { weekday: undefined, year: repeat > 1 ? "numeric" : undefined }),
-    }),
-    url: `/programma?settimana=${week}`,
+    })}`,
+    url: programHref(week, group),
     ttl: 60 * 60 * 24 * 3,
   }));
   return { ok: `${ok}. ${t("Dispositivi avvisati: {n}", { n: sent })}` };
+}
+
+/** Crea un gruppo, o lo rinomina se c'è l'id. */
+export async function saveGroup(name: string, id?: number): Promise<{ error: string } | { id: number }> {
+  const t = await getT();
+  await requireRole("admin");
+  const clean = String(name ?? "").replace(/\s+/g, " ").trim();
+  if (!clean || clean.length > MAX_GROUP_NAME) return { error: t("Dati non validi") };
+  const supabase = await createClient();
+  const { data, error } = id
+    ? await supabase.from("program_groups").update({ name: clean }).eq("id", id).select("id").maybeSingle()
+    : await supabase.from("program_groups").insert({ name: clean }).select("id").single();
+  if (error)
+    return { error: error.code === "23505" ? t("C'è già un gruppo con questo nome.") : t("Non salvato: {error}", { error: error.message }) };
+  if (!data) return { error: t("Questo gruppo non esiste più.") };
+  revalidatePath("/programma");
+  return { id: data.id as number };
+}
+
+/** Elimina un gruppo; i suoi programmi li toglie il database. */
+export async function deleteGroup(id: number): Promise<{ error: string } | { ok: true }> {
+  const t = await getT();
+  await requireRole("admin");
+  const supabase = await createClient();
+  const { error } = await supabase.from("program_groups").delete().eq("id", id);
+  if (error) return { error: t("Operazione non riuscita, riprova") };
+  revalidatePath("/programma");
+  return { ok: true };
 }

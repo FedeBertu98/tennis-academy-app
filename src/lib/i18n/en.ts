@@ -1070,6 +1070,15 @@ export const en = {
   "Sostituire quello che hai scritto con il programma copiato?": "Replace what you have written with the copied programme?",
   "Invia una notifica ad allenatori e preparatori": "Send a notification to coaches and fitness trainers",
   "Aggiornato {when}": "Updated {when}",
-  "Sezione non ancora attiva: esegui 37-programma-allenamento.sql in Supabase.":
-    "Section not active yet: run 37-programma-allenamento.sql in Supabase.",
+  "Sezione non ancora attiva: esegui 38-gruppi-programma.sql in Supabase.":
+    "Section not active yet: run 38-gruppi-programma.sql in Supabase.",
+  Generale: "General",
+  "Nuovo gruppo": "New group",
+  "Rinomina gruppo": "Rename group",
+  "programma scritto": "programme written",
+  "Copia da {name}": "Copy from {name}",
+  "Questo gruppo non esiste più.": "This group no longer exists.",
+  "C'è già un gruppo con questo nome.": "There is already a group with this name.",
+  "Eliminare il gruppo {name} e tutti i suoi programmi, anche quelli passati? Non si può annullare.":
+    "Delete the group {name} and all its programmes, past ones included? This can't be undone.",
 } as const;

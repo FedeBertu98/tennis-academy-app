@@ -5,10 +5,11 @@ import { requireRole } from "@/lib/auth";
 import { addDays, formatDay, formatDeadline, isISODate, todayISO } from "@/lib/dates";
 import { translator } from "@/lib/i18n";
 import { getLang } from "@/lib/i18n/server";
-import { WEEKDAYS, dayOf, mondayOf, type Program } from "@/lib/program";
+import { WEEKDAYS, dayOf, mondayOf, programHref, type Program, type ProgramGroup } from "@/lib/program";
 import { createClient } from "@/lib/supabase/server";
 import { nextTrainingDay } from "@/lib/training-days";
 import { SLOTS, type Slot } from "@/lib/types";
+import { Groups } from "./groups";
 import { ProgramEditor } from "./program-editor";
 
 export default function ProgrammaPage({ searchParams }: PageProps<"/programma">) {
@@ -19,11 +20,11 @@ export default function ProgrammaPage({ searchParams }: PageProps<"/programma">)
   );
 }
 
-const FIELDS = "week, goal, days, updated_at";
+const FIELDS = "group_id, week, goal, days, updated_at";
 
 type DaySlots = { day: string; slots: Slot[] | null };
 
-/** Programma di allenamento della settimana: lo legge lo staff, lo scrive solo l'admin. */
+/** Programma di allenamento della settimana, generale o di un gruppo: lo legge lo staff, lo scrive solo l'admin. */
 async function Content({ searchParams }: Pick<PageProps<"/programma">, "searchParams">) {
   const me = await requireRole("coach", "trainer", "admin");
   const [lang, sp] = await Promise.all([getLang(), searchParams]);
@@ -39,26 +40,42 @@ async function Content({ searchParams }: Pick<PageProps<"/programma">, "searchPa
     return dayOf(thisWeek, "6") <= today ? nextTrainingDay(supabase) : today;
   }
 
-  const [current, before, later, training] = await Promise.all([
-    supabase.from("training_programs").select(FIELDS).eq("week", week).maybeSingle<Program>(),
-    isAdmin
-      ? supabase.from("training_programs").select(FIELDS).lt("week", week).order("week", { ascending: false }).limit(1).maybeSingle<Program>()
-      : null,
-    isAdmin
-      ? supabase.from("training_programs").select("week").gt("week", week).order("week")
-      : null,
-    supabase.rpc("deadlines", { d_from: week, d_to: dayOf(week, "7") }),
+  const [groupsRes, current] = await Promise.all([
+    supabase.from("program_groups").select("id, name").order("name").returns<ProgramGroup[]>(),
+    supabase.from("training_programs").select(FIELDS).eq("week", week).returns<Program[]>(),
   ]);
-  if (current.error)
+  const failed = groupsRes.error ?? current.error;
+  if (failed)
     return (
       <p className="card text-sm">
-        {["PGRST205", "42P01"].includes(current.error.code)
-          ? t("Sezione non ancora attiva: esegui 37-programma-allenamento.sql in Supabase.")
-          : t("Errore nel caricamento: {error}", { error: current.error.message })}
+        {["PGRST205", "42P01", "42703"].includes(failed.code)
+          ? t("Sezione non ancora attiva: esegui 38-gruppi-programma.sql in Supabase.")
+          : t("Errore nel caricamento: {error}", { error: failed.message })}
       </p>
     );
 
-  const program = current.data;
+  const programs = current.data ?? [];
+  const has = (g: ProgramGroup | null) => programs.some((p) => p.group_id === (g?.id ?? null));
+  // il generale per primo, poi i gruppi in ordine alfabetico
+  const all: (ProgramGroup | null)[] = [null, ...(groupsRes.data ?? [])];
+  const asked = all.find((g) => sp.gruppo === String(g?.id ?? "generale"));
+  // senza una scelta si apre il primo che ha un programma in questa settimana
+  const group = asked !== undefined ? asked : (all.find(has) ?? null);
+  const groupId = group?.id ?? null;
+  const program = programs.find((p) => p.group_id === groupId) ?? null;
+  // allo staff bastano quelli con un programma; il generale da solo non ha bisogno di una scelta
+  const shown = isAdmin ? all : all.filter((g) => g === group || has(g));
+  const ofGroup = groupId === null ? "is" : "eq";
+
+  const [before, later, training] = await Promise.all([
+    isAdmin
+      ? supabase.from("training_programs").select(FIELDS).filter("group_id", ofGroup, groupId).lt("week", week).order("week", { ascending: false }).limit(1).maybeSingle<Program>()
+      : null,
+    isAdmin
+      ? supabase.from("training_programs").select("week").filter("group_id", ofGroup, groupId).gt("week", week).order("week")
+      : null,
+    supabase.rpc("deadlines", { d_from: week, d_to: dayOf(week, "7") }),
+  ]);
   const byDay = new Map(((training.data ?? []) as DaySlots[]).map((d) => [d.day, d.slots ?? []]));
   const slots = WEEKDAYS.map((d): [string, Slot[]] => [
     d,
@@ -70,7 +87,7 @@ async function Content({ searchParams }: Pick<PageProps<"/programma">, "searchPa
   return (
     <div className="mx-auto max-w-3xl space-y-4">
       <div className="flex items-center justify-between gap-2">
-        <Link href={`/programma?settimana=${addDays(week, -7)}`} className="btn-secondary" aria-label={t("Settimana precedente")}>←</Link>
+        <Link href={programHref(addDays(week, -7), groupId)} className="btn-secondary" aria-label={t("Settimana precedente")}>←</Link>
         <div className="text-center">
           <h1 className="text-xl font-semibold">{t("Programma di allenamento")}</h1>
           <p className="text-sm text-stone-600">
@@ -78,19 +95,35 @@ async function Content({ searchParams }: Pick<PageProps<"/programma">, "searchPa
             {week === thisWeek && ` · ${t("questa settimana")}`}
           </p>
           {week !== thisWeek && (
-            <Link href={`/programma?settimana=${thisWeek}`} className="text-sm underline">{t("Vai a questa settimana")}</Link>
+            <Link href={programHref(thisWeek, groupId)} className="text-sm underline">{t("Vai a questa settimana")}</Link>
           )}
         </div>
-        <Link href={`/programma?settimana=${addDays(week, 7)}`} className="btn-secondary" aria-label={t("Settimana successiva")}>→</Link>
+        <Link href={programHref(addDays(week, 7), groupId)} className="btn-secondary" aria-label={t("Settimana successiva")}>→</Link>
       </div>
+
+      {(isAdmin || shown.some((g) => g !== null)) && (
+        <Groups
+          key={`gruppi/${week}/${groupId}`}
+          week={week}
+          groups={shown}
+          selected={group}
+          written={programs.map((p) => p.group_id)}
+          canEdit={isAdmin}
+        />
+      )}
 
       {isAdmin ? (
         <ProgramEditor
-          key={week}
+          key={`programma/${week}/${groupId}`}
+          group={groupId}
           week={week}
           slots={slots}
           program={program}
           previous={before?.data ?? null}
+          others={all.flatMap((g) => {
+            const p = g === group ? undefined : programs.find((x) => x.group_id === (g?.id ?? null));
+            return p ? [{ name: g?.name ?? t("Generale"), program: p }] : [];
+          })}
           written={(later?.data ?? []).map((p) => p.week as string)}
         >
           {view()}

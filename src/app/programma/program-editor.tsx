@@ -9,19 +9,25 @@ import { saveProgram } from "./actions";
 
 /** Programma della settimana per l'admin: "children" è quello che vede lo staff, sostituito dal modulo mentre si modifica. */
 export function ProgramEditor({
+  group,
   week,
   slots,
   program,
   previous,
+  others,
   written,
   children,
 }: {
+  /** null = programma generale */
+  group: number | null;
   week: string;
   /** giorni e fasce da compilare: quelli di allenamento e quelli già scritti */
   slots: [weekday: string, slots: Slot[]][];
   program: Program | null;
   /** ultimo programma scritto prima di questa settimana, da cui copiare */
   previous: Program | null;
+  /** programmi degli altri gruppi in questa settimana, da cui copiare */
+  others: { name: string; program: Program }[];
   /** settimane successive che hanno già un programma */
   written: string[];
   children: React.ReactNode;
@@ -51,12 +57,12 @@ export function ProgramEditor({
     setOpen(true);
   }
 
-  function copyPrevious() {
+  function copyFrom(source: Program) {
     const written = goal.trim() || Object.keys(cleanDays(days)).length;
-    if (!previous || (written && !confirm(t("Sostituire quello che hai scritto con il programma copiato?")))) return;
+    if (written && !confirm(t("Sostituire quello che hai scritto con il programma copiato?"))) return;
     // solo le fasce che si vedono qui: le altre verrebbero salvate senza poterle controllare
-    setDays(Object.fromEntries(slots.map(([d, list]) => [d, Object.fromEntries(list.map((s) => [s, previous.days[d]?.[s] ?? ""]))])));
-    setGoal(previous.goal);
+    setDays(Object.fromEntries(slots.map(([d, list]) => [d, Object.fromEntries(list.map((s) => [s, source.days[d]?.[s] ?? ""]))])));
+    setGoal(source.goal);
   }
 
   function submit(e: React.FormEvent) {
@@ -78,7 +84,7 @@ export function ProgramEditor({
     )
       return;
     startTransition(async () => {
-      const res = await saveProgram({ week, goal, days, repeat: count, notify });
+      const res = await saveProgram({ group, week, goal, days, repeat: count, notify });
       if ("error" in res) return setError(res.error);
       setDone(res.ok);
       setOpen(false);
@@ -100,10 +106,19 @@ export function ProgramEditor({
 
   return (
     <form onSubmit={submit} className="space-y-4">
-      {previous && (
-        <button type="button" className="btn-secondary" onClick={copyPrevious}>
-          {t("Copia dalla settimana del {day}", { day: formatDay(previous.week, lang, { weekday: undefined }) })}
-        </button>
+      {(previous || others.length > 0) && (
+        <div className="flex flex-wrap gap-2">
+          {previous && (
+            <button type="button" className="btn-secondary" onClick={() => copyFrom(previous)}>
+              {t("Copia dalla settimana del {day}", { day: formatDay(previous.week, lang, { weekday: undefined }) })}
+            </button>
+          )}
+          {others.map((o) => (
+            <button key={o.program.group_id ?? "generale"} type="button" className="btn-secondary" onClick={() => copyFrom(o.program)}>
+              {t("Copia da {name}", { name: o.name })}
+            </button>
+          ))}
+        </div>
       )}
       <div className="card">
         <label className="label" htmlFor="obiettivo">{t("Obiettivo della settimana")}</label>

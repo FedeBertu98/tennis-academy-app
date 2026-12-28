@@ -232,10 +232,13 @@ l'amministratore vede la lista dei disponibili e (dal passo 2) compone e pubblic
 - **Programma di allenamento** (`/programma`): per ogni settimana l'admin scrive un obiettivo e il lavoro di mattina e pomeriggio nei
   giorni di allenamento, anche copiando l'ultimo programma scritto. Allenatori e preparatori lo leggono; gli atleti no. Nessun
   permesso dello staff permette di modificarlo.
+- **Gruppi**: l'admin ne crea quanti vuole, con nome libero (`program_groups`); ognuno ha i suoi programmi, e senza gruppo
+  (`group_id` nullo) è il programma generale. Sono solo etichette, non collegate agli atleti. Lo staff vede i gruppi con un programma in
+  quella settimana. Eliminare un gruppo elimina i suoi programmi. Serve la migration 38, da eseguire prima di mettere online l'app.
 - Salvando si può mandare una notifica ad allenatori e preparatori attivi. Salvare tutto vuoto toglie il programma.
 - Lo stesso programma si può salvare per più settimane di fila, senza un massimo: diventano righe separate, poi modificabili una per una.
   Le fasce senza allenamento e le settimane di chiusura restano vuote.
-- Tabella `training_programs`: una riga per settimana (`week` è il lunedì), testi in `days` per giorno 1-7 e fascia.
+- Tabella `training_programs`: una riga per settimana e gruppo (`week` è il lunedì), testi in `days` per giorno 1-7 e fascia.
 - Serve la migration 37, da eseguire prima di mettere online l'app; senza, la pagina dice che la sezione non è ancora attiva.
 
 ## Comunicazioni

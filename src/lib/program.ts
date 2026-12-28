@@ -5,7 +5,16 @@ import { SLOTS, type Slot } from "./types";
 export type ProgramDays = Record<string, Partial<Record<Slot, string>>>;
 
 /** Programma di allenamento di una settimana (tabella training_programs, migration 37). */
-export type Program = { week: string; goal: string; days: ProgramDays; updated_at: string };
+export type Program = { group_id: number | null; week: string; goal: string; days: ProgramDays; updated_at: string };
+
+/** Gruppo creato dall'admin, con i suoi programmi (migration 38). Senza gruppo (null) è il programma generale. */
+export type ProgramGroup = { id: number; name: string };
+export const MAX_GROUP_NAME = 40;
+
+/** Indirizzo del programma di una settimana per un gruppo (null = generale). */
+export function programHref(week: string, group: number | null) {
+  return `/programma?settimana=${week}&gruppo=${group ?? "generale"}`;
+}
 
 export const WEEKDAYS = ["1", "2", "3", "4", "5", "6", "7"];
 export const MAX_GOAL = 1000;
