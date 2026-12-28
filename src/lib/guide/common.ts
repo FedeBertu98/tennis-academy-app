@@ -243,11 +243,15 @@ export const readProgram: Topic = {
     it: (l) => `
 Nella pagina ${l("Programma di allenamento")} trovi l'obiettivo della settimana e gli allenamenti da svolgere, giorno per giorno, mattina e pomeriggio. Il giorno di oggi è evidenziato.
 
+Se ci sono programmi per gruppi diversi, in alto tocchi il nome del gruppo che alleni; ${l("Generale")} è quello senza gruppo.
+
 Con le frecce cambi settimana; nel fine settimana la pagina si apre già su quella dopo. In fondo leggi quando è stato aggiornato.
 
 Il programma lo scrive l'amministratore: da qui non puoi modificarlo. Gli atleti non lo vedono.`,
     en: (l) => `
 The ${l("Programma di allenamento")} page shows the goal of the week and the training to do, day by day, morning and afternoon. Today is highlighted.
+
+If there are programmes for different groups, tap the name of the group you coach at the top; ${l("Generale")} is the one without a group.
 
 Use the arrows to change week; at the weekend the page already opens on the following one. At the bottom you can read when it was last updated.
 

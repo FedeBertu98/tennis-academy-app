@@ -773,8 +773,10 @@ La pagina ${l("Programma di allenamento")}, nel menu dal computer ${l("Programma
 1. Compila ${l("Obiettivo della settimana")} e gli allenamenti di mattina e pomeriggio. Puoi lasciare caselle vuote: lo staff non le vede.
 1. Tocca ${l("Salva programma")}. Lo staff lo vede subito.
 
+- **Programmi per gruppi diversi:** tocca ＋ ${l("Nuovo gruppo")} e dagli il nome che vuoi, per esempio «Under 14» o «Agonisti». Ogni gruppo ha i suoi programmi: tocca il nome per leggerli o scriverli; ✓ indica chi ne ha già uno in quella settimana. ${l("Generale")} è il programma senza gruppo. Lo staff vede solo i gruppi con un programma.
+- **Cambiare un gruppo:** toccalo, poi ${l("Rinomina gruppo")} o ${l("Elimina gruppo")}. Eliminandolo spariscono anche tutti i suoi programmi.
 - **Stesso programma per più settimane:** prima di salvare scrivi il numero in ${l("Per quante settimane vale")}: puoi metterne quante vuoi. Se una di quelle settimane ha già un programma, l'app chiede se sostituirlo. Dopo, ogni settimana si modifica da sola: per cambiarle tutte scrivi di nuovo il numero di settimane.
-- **Ripartire da un programma già fatto:** il pulsante **Copia dalla settimana del…** riprende l'ultimo scritto prima di quella settimana. Poi lo correggi e lo salvi.
+- **Ripartire da un programma già fatto:** il pulsante **Copia dalla settimana del…** riprende l'ultimo dello stesso gruppo prima di quella settimana; **Copia da…** riprende quello di un altro gruppo nella stessa settimana. Poi lo correggi e lo salvi.
 - **Avvisare lo staff:** lascia la spunta su ${l("Invia una notifica ad allenatori e preparatori")}. È già attiva per un programma nuovo, non quando ne modifichi uno.
 - **Togliere un programma:** svuota tutte le caselle e salva.
 
@@ -787,8 +789,10 @@ The ${l("Programma di allenamento")} page (${l("Programma")} in the menu on a co
 1. Fill in ${l("Obiettivo della settimana")} and the morning and afternoon training. You can leave boxes empty: the staff does not see them.
 1. Tap ${l("Salva programma")}. The staff sees it right away.
 
+- **Programmes for different groups:** tap ＋ ${l("Nuovo gruppo")} and give it any name you like, for example “Under 14” or “Competitive”. Each group has its own programmes: tap the name to read or write them; ✓ marks those that already have one that week. ${l("Generale")} is the programme without a group. The staff only sees groups that have a programme.
+- **Change a group:** tap it, then ${l("Rinomina gruppo")} or ${l("Elimina gruppo")}. Deleting it also removes all its programmes.
 - **Same programme for several weeks:** before saving, enter the number under ${l("Per quante settimane vale")}: as many as you like. If one of those weeks already has a programme, the app asks whether to replace it. Afterwards each week is edited on its own: to change them all, enter the number of weeks again.
-- **Start from an earlier programme:** the **Copy from the week of…** button reuses the last one written before that week. Then edit and save it.
+- **Start from an earlier programme:** the **Copy from the week of…** button reuses the same group's last one before that week; **Copy from…** reuses another group's programme for the same week. Then edit and save it.
 - **Notify the staff:** leave ${l("Invia una notifica ad allenatori e preparatori")} ticked. It is already on for a new programme, but not when you edit one.
 - **Remove a programme:** empty all the boxes and save.
 
