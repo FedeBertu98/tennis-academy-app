@@ -41,6 +41,8 @@ l'amministratore vede la lista dei disponibili e (dal passo 2) compone e pubblic
   si sovrappongono sullo stesso campo. Si può copiare la struttura da un altro giorno.
   Le sessioni prima delle 14:00 contano come "mattina". L'atleta si deseleziona da solo quando è in tutte le fasce
   che ha prenotato. I nomi dei campi restano in alto mentre si scorre.
+- **Grandezza dei campi** (Orario): − e + rimpiccioliscono o ingrandiscono i campi, dal 50% al 150%. La scelta è salvata nel
+  browser (`localStorage`), quindi vale per dispositivo; PDF e orario pubblicato non cambiano.
 - **Spostare e scambiare** (Orario): "Sposta" su una sessione, poi un posto libero o un'altra sessione con cui scambiare
   campo e orario. Atleti, note e allenatori seguono la sessione.
 - **Ospiti**: "＋ Ospite" in Disponibili (o sotto la lista dei giocatori in Orario) aggiunge a una mattina o a un pomeriggio

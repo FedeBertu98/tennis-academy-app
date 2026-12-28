@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useRef, useState, useTransition } from "react";
+import { useEffect, useMemo, useRef, useState, useTransition } from "react";
 import Link from "next/link";
 import { useLang, useT } from "@/components/lang";
 import { GuestTag } from "@/components/guest-tag";
@@ -15,6 +15,7 @@ import { surfaceColor, surfaceName, type SurfaceInfo } from "@/lib/surfaces";
 import { CancelledTag } from "@/components/cancelled-tag";
 import { GuestForm } from "../guest-form";
 import { RainPanel } from "./rain-panel";
+import { useCourtZoom, ZoomControl } from "./zoom";
 import {
   addAthletes,
   assignCoach,
@@ -92,6 +93,12 @@ export function Editor({
   /** sessione che si sta spostando: finché c'è, le altre propongono dove metterla */
   const [movingId, setMovingId] = useState<number | null>(null);
   const courtNames = useRef<HTMLDivElement>(null);
+  const courtColumns = useRef<HTMLDivElement>(null);
+  const zoom = useCourtZoom();
+  // cambiando grandezza i nomi restano sopra ai loro campi
+  useEffect(() => {
+    if (courtNames.current && courtColumns.current) courtNames.current.scrollLeft = courtColumns.current.scrollLeft;
+  }, [zoom]);
   const [message, setMessage] = useState<{ kind: "error" | "ok"; text: string } | null>(null);
   const [pending, startTransition] = useTransition();
   const [rainOpen, setRainOpen] = useState(false);
@@ -455,6 +462,8 @@ export function Editor({
               <p className="card text-sm text-stone-600">{t("In questa giornata non è stato composto alcun orario.")}</p>
             )}
 
+            {visibleCourts.length > 0 && <ZoomControl zoom={zoom} />}
+
             {/* Resta in alto mentre si scorre: chi si sta inserendo o spostando e i nomi dei campi */}
             <div className="sticky top-0 z-10 space-y-2 bg-paper pt-2">
               {selected.length > 0 && (
@@ -477,7 +486,7 @@ export function Editor({
                   <button className="underline" onClick={() => setMovingId(null)}>{t("Annulla")}</button>
                 </div>
               )}
-              <div ref={courtNames} className="flex gap-3 overflow-x-hidden pb-2">
+              <div ref={courtNames} className="flex gap-3 overflow-x-hidden pb-2" style={{ zoom: zoom / 100 }}>
                 {visibleCourts.map((court) => (
                   <div key={court.id} className="flex w-64 shrink-0 items-center gap-2 rounded-lg border border-[#e5e5e5] bg-white px-3 py-2 shadow-sm">
                     <span className="h-3 w-3 shrink-0 rounded-full" style={{ backgroundColor: surfaceColor(surfaces, court.surface) }} />
@@ -491,7 +500,9 @@ export function Editor({
             </div>
             {/* I nomi dei campi stanno fuori da qui per poter restare fissi: seguono lo scorrimento orizzontale */}
             <div
+              ref={courtColumns}
               className="flex gap-3 overflow-x-auto pb-2"
+              style={{ zoom: zoom / 100 }}
               onScroll={(e) => {
                 if (courtNames.current) courtNames.current.scrollLeft = e.currentTarget.scrollLeft;
               }}
