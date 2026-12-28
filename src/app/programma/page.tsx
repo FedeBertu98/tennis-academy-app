@@ -5,7 +5,7 @@ import { requireRole } from "@/lib/auth";
 import { addDays, formatDay, formatDeadline, isISODate, todayISO } from "@/lib/dates";
 import { translator } from "@/lib/i18n";
 import { getLang } from "@/lib/i18n/server";
-import { WEEKDAYS, dayOf, mondayOf, type Program } from "@/lib/program";
+import { MAX_WEEKS, WEEKDAYS, dayOf, mondayOf, weeksFrom, type Program } from "@/lib/program";
 import { createClient } from "@/lib/supabase/server";
 import { nextTrainingDay } from "@/lib/training-days";
 import { SLOTS, type Slot } from "@/lib/types";
@@ -39,10 +39,13 @@ async function Content({ searchParams }: Pick<PageProps<"/programma">, "searchPa
     return dayOf(thisWeek, "6") <= today ? nextTrainingDay(supabase) : today;
   }
 
-  const [current, before, training] = await Promise.all([
+  const [current, before, later, training] = await Promise.all([
     supabase.from("training_programs").select(FIELDS).eq("week", week).maybeSingle<Program>(),
     isAdmin
       ? supabase.from("training_programs").select(FIELDS).lt("week", week).order("week", { ascending: false }).limit(1).maybeSingle<Program>()
+      : null,
+    isAdmin
+      ? supabase.from("training_programs").select("week").gt("week", week).lte("week", weeksFrom(week, MAX_WEEKS)[MAX_WEEKS - 1]).order("week")
       : null,
     supabase.rpc("deadlines", { d_from: week, d_to: dayOf(week, "7") }),
   ]);
@@ -82,7 +85,14 @@ async function Content({ searchParams }: Pick<PageProps<"/programma">, "searchPa
       </div>
 
       {isAdmin ? (
-        <ProgramEditor key={week} week={week} slots={slots} program={program} previous={before?.data ?? null}>
+        <ProgramEditor
+          key={week}
+          week={week}
+          slots={slots}
+          program={program}
+          previous={before?.data ?? null}
+          written={(later?.data ?? []).map((p) => p.week as string)}
+        >
           {view()}
         </ProgramEditor>
       ) : (

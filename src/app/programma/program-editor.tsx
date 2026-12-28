@@ -3,7 +3,7 @@
 import { useState, useTransition } from "react";
 import { useLang, useT } from "@/components/lang";
 import { formatDay } from "@/lib/dates";
-import { MAX_GOAL, MAX_TEXT, cleanDays, dayOf, type Program, type ProgramDays } from "@/lib/program";
+import { MAX_GOAL, MAX_TEXT, MAX_WEEKS, cleanDays, dayOf, weeksFrom, type Program, type ProgramDays } from "@/lib/program";
 import type { Slot } from "@/lib/types";
 import { saveProgram } from "./actions";
 
@@ -13,6 +13,7 @@ export function ProgramEditor({
   slots,
   program,
   previous,
+  written,
   children,
 }: {
   week: string;
@@ -21,6 +22,8 @@ export function ProgramEditor({
   program: Program | null;
   /** ultimo programma scritto prima di questa settimana, da cui copiare */
   previous: Program | null;
+  /** settimane successive che hanno già un programma */
+  written: string[];
   children: React.ReactNode;
 }) {
   const t = useT();
@@ -28,6 +31,7 @@ export function ProgramEditor({
   const [open, setOpen] = useState(false);
   const [goal, setGoal] = useState("");
   const [days, setDays] = useState<ProgramDays>({});
+  const [repeat, setRepeat] = useState(1);
   const [notify, setNotify] = useState(true);
   const [done, setDone] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -36,6 +40,7 @@ export function ProgramEditor({
   function edit() {
     setGoal(program?.goal ?? "");
     setDays(program?.days ?? {});
+    setRepeat(1);
     setNotify(!program);
     setDone(null);
     setError(null);
@@ -52,8 +57,18 @@ export function ProgramEditor({
 
   function submit(e: React.FormEvent) {
     e.preventDefault();
+    const replaced = weeksFrom(week, repeat).filter((w) => written.includes(w));
+    if (
+      replaced.length &&
+      !confirm(
+        t("C'è già un programma nelle settimane del: {days}. Sostituirlo?", {
+          days: replaced.map((w) => formatDay(w, lang, { weekday: undefined })).join(", "),
+        }),
+      )
+    )
+      return;
     startTransition(async () => {
-      const res = await saveProgram({ week, goal, days, notify });
+      const res = await saveProgram({ week, goal, days, repeat, notify });
       if ("error" in res) return setError(res.error);
       setDone(res.ok);
       setOpen(false);
@@ -105,6 +120,23 @@ export function ProgramEditor({
           </div>
         </fieldset>
       ))}
+      <div className="card">
+        <label className="label" htmlFor="settimane">{t("Per quante settimane vale")}</label>
+        <select id="settimane" className="input" value={repeat} onChange={(e) => setRepeat(Number(e.target.value))}>
+          {weeksFrom(week, MAX_WEEKS).map((w, i) => (
+            <option key={w} value={i + 1}>
+              {i === 0
+                ? t("Solo questa settimana")
+                : t("{n} settimane, fino al {day}", { n: i + 1, day: formatDay(dayOf(w, "7"), lang, { weekday: undefined }) })}
+            </option>
+          ))}
+        </select>
+        {repeat > 1 && (
+          <p className="mt-1 text-xs text-stone-500">
+            {t("Ogni settimana si può poi modificare da sola. I giorni senza allenamento restano vuoti.")}
+          </p>
+        )}
+      </div>
       <label className="flex items-center gap-2 text-sm">
         <input type="checkbox" className="h-4 w-4" checked={notify} onChange={(e) => setNotify(e.target.checked)} />
         {t("Invia una notifica ad allenatori e preparatori")}

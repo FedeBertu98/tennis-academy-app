@@ -230,6 +230,8 @@ l'amministratore vede la lista dei disponibili e (dal passo 2) compone e pubblic
   giorni di allenamento, anche copiando l'ultimo programma scritto. Allenatori e preparatori lo leggono; gli atleti no. Nessun
   permesso dello staff permette di modificarlo.
 - Salvando si può mandare una notifica ad allenatori e preparatori attivi. Salvare tutto vuoto toglie il programma.
+- Lo stesso programma si può salvare per più settimane di fila (fino a 12): diventano righe separate, poi modificabili una per una.
+  Le fasce senza allenamento e le settimane di chiusura restano vuote.
 - Tabella `training_programs`: una riga per settimana (`week` è il lunedì), testi in `days` per giorno 1-7 e fascia.
 - Serve la migration 37, da eseguire prima di mettere online l'app; senza, la pagina dice che la sezione non è ancora attiva.
 
