@@ -334,6 +334,7 @@ Atleti, note, titolo e allenatori seguono la loro sessione. Poi controlla gli av
 
 **Altre cose utili**
 
+- Con − e + accanto a ${l("Grandezza dei campi")} rimpicciolisci i campi per vederne di più insieme, o li ingrandisci per leggerli meglio. Tocca la percentuale per tornare alla grandezza normale. La scelta resta salvata sul dispositivo che stai usando e non cambia l'orario che vedono gli altri.
 - Chi è già assegnato ha ✓. Quando è in tutte le fasce che ha prenotato, l'atleta si deseleziona da solo: per inserirlo ancora toccalo di nuovo.
 - Chi ha prenotato anche l'altra fascia resta selezionato dopo l'inserimento, così puoi metterlo subito anche lì. Se invece tocchi un altro atleta, inizia una selezione nuova.
 - Il pulsante dell'allenatore è giallo se a quell'ora è già in un'altra sessione e rosso se è assente. Puoi inserirlo lo stesso.
@@ -362,6 +363,7 @@ Athletes, notes, title and coaches stay with their session. Then check the warni
 
 **Also useful**
 
+- Use − and + next to ${l("Grandezza dei campi")} to make the courts smaller and see more of them at once, or larger and easier to read. Tap the percentage to go back to normal size. The choice is saved on the device you are using and does not change the schedule other people see.
 - Athletes already assigned have a ✓. Once they are in every slot they signed up for, they are deselected automatically: to add them again, tap them again.
 - Athletes who also signed up for the other slot stay selected after being added, so you can place them there straight away. If you tap another athlete instead, a new selection starts.
 - The coach's button is yellow if they are already in another session at that time and red if they are absent. You can still add them.
