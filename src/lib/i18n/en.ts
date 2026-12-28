@@ -450,6 +450,8 @@ export const en = {
   "{n} atleti": "{n} athletes",
   "Prima di comporre l'orario aggiungi i tuoi campi in": "Before building the schedule, add your courts in",
   'selezionato: tocca "＋ Aggiungi" su una sessione': 'selected: tap "＋ Add" on a session',
+  '· {n} selezionati: tocca "＋ Aggiungi" su una sessione': '· {n} selected: tap "＋ Add" on a session',
+  "Tocca uno o più atleti, poi la sessione in cui inserirli.": "Tap one or more athletes, then the session to add them to.",
   Sposta: "Move",
   "Sposta qui": "Move here",
   "Scambia con questa": "Swap with this one",

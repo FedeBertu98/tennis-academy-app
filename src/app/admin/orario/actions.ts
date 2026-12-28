@@ -131,17 +131,33 @@ function assignment(sessionId: number, athleteId: string): { table: string; row:
     : { table: "session_guests", row: { session_id: sessionId, guest_id: guest } };
 }
 
-/** Inserisce o toglie un atleta o un ospite (vedi guestKey). */
-export async function assignAthlete(sessionId: number, athleteId: string, on: boolean): Promise<Result> {
+/** Inserisce insieme uno o più atleti e ospiti (vedi guestKey). Chi c'è già resta com'è. */
+export async function addAthletes(sessionId: number, ids: string[]): Promise<Result> {
+  const t = await getT();
+  if (!sessionId || !Array.isArray(ids) || !ids.length || !ids.every((id) => typeof id === "string")) return { error: t("Dati non validi") };
+  const supabase = await createClient();
+  if (await locked(supabase, sessionId)) return { error: t(PAST) };
+  const rows = new Map<string, Record<string, string | number>[]>();
+  for (const id of new Set(ids)) {
+    const { table, row } = assignment(sessionId, id);
+    rows.set(table, [...(rows.get(table) ?? []), row]);
+  }
+  const results = await Promise.all(
+    [...rows].map(([table, list]) => supabase.from(table).upsert(list, { ignoreDuplicates: true })),
+  );
+  // anche se una delle due tabelle fallisce, la pagina deve mostrare chi è stato inserito
+  const res = done();
+  return results.some((r) => r.error) ? { error: t("Operazione non riuscita") } : res;
+}
+
+/** Toglie un atleta o un ospite (vedi guestKey). */
+export async function removeAthlete(sessionId: number, athleteId: string): Promise<Result> {
   const t = await getT();
   const supabase = await createClient();
   if (await locked(supabase, sessionId)) return { error: t(PAST) };
   const { table, row } = assignment(sessionId, athleteId);
-  const { error } = on
-    ? await supabase.from(table).insert(row)
-    : await supabase.from(table).delete().match(row);
-  if (error && !/duplicate/i.test(error.message)) return { error: t("Operazione non riuscita") };
-  return done();
+  const { error } = await supabase.from(table).delete().match(row);
+  return error ? { error: t("Operazione non riuscita") } : done();
 }
 
 export async function assignCoach(sessionId: number, coachId: string, on: boolean): Promise<Result> {

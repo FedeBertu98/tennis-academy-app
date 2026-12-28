@@ -35,7 +35,7 @@ l'amministratore vede la lista dei disponibili e (dal passo 2) compone e pubblic
   nessun limite. Sotto il minimo Orario avvisa soltanto (le sessioni vuote non contano); sopra il massimo non si pubblica. Serve la migration 27, da eseguire
   prima di mettere online l'app.
 - **Orario** (admin): per ogni giorno crei le sessioni per campo (orari liberi, diversi da campo a campo),
-  tocchi un atleta nella lista dei disponibili e poi "＋ Aggiungi" sulla sessione; aggiungi gli allenatori.
+  tocchi uno o più atleti nella lista dei disponibili e poi "＋ Aggiungi" sulla sessione, che li inserisce insieme; aggiungi gli allenatori.
   Avvisi (non bloccanti) se una preferenza non è rispettata o l'atleta non aveva dato disponibilità;
   blocchi se manca l'allenatore, se un atleta è in due sessioni sovrapposte o se due sessioni
   si sovrappongono sullo stesso campo. Si può copiare la struttura da un altro giorno.
