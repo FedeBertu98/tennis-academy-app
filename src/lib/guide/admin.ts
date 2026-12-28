@@ -457,13 +457,13 @@ The sessions stay in the schedule and in the PDF marked ${l("Annullato")}, and d
         title: { it: "Vedere i tuoi allenamenti, se alleni anche tu", en: "See your own sessions, if you coach too" },
         body: {
           it: (l) => `
-Quando ti assegni come allenatore a una sessione, nel menu compare ${l("I miei allenamenti")}, dal computer ${l("Allenamenti")}. Si apre sul prossimo giorno pubblicato e mostra per ogni tua sessione ora, campo, giocatori ed eventuali altri allenatori. Sotto c'è l'orario completo.
+Quando ti assegni come allenatore a una sessione, nel menu compare ${l("I miei allenamenti")}, dal computer ${l("Allenamenti")}. Si apre sul prossimo giorno pubblicato e mostra per ogni tua sessione ora, campo, giocatori ed eventuali altri allenatori, in ordine di ora. Sotto c'è l'orario completo.
 
 Vedi solo gli orari pubblicati: dopo una modifica tocca ${l("Pubblica aggiornamento")}. Quando pubblichi ricevi anche tu la notifica, se l'hai attivata.
 
 Se non puoi esserci, segna la tua assenza in ${l("Assenze")} e scegli un sostituto in ${l("Orario")}.`,
           en: (l) => `
-When you assign yourself as a coach to a session, ${l("I miei allenamenti")} (${l("Allenamenti")} on a computer) appears in the menu. It opens on the next published day and shows the time, court, players and any other coaches for each of your sessions. The full schedule is below.
+When you assign yourself as a coach to a session, ${l("I miei allenamenti")} (${l("Allenamenti")} on a computer) appears in the menu. It opens on the next published day and shows the time, court, players and any other coaches for each of your sessions, in time order. The full schedule is below.
 
 You only see published schedules: after a change, tap ${l("Pubblica aggiornamento")}. When you publish, you get the notification too, if you turned it on.
 
