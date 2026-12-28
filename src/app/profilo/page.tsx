@@ -1,6 +1,10 @@
 import { Suspense } from "react";
 import Link from "next/link";
 import { getSignedInProfile } from "@/lib/auth";
+import { loadContracts } from "@/lib/contracts";
+import { formatDay } from "@/lib/dates";
+import { getLang } from "@/lib/i18n/server";
+import { createClient } from "@/lib/supabase/server";
 import { ROLE_LABEL } from "@/lib/types";
 import { Loading, T } from "@/components/lang";
 import { LanguageSwitch } from "@/components/language-switch";
@@ -22,6 +26,9 @@ export default function ProfiloPage({ searchParams }: PageProps<"/profilo">) {
 
 async function Content({ searchParams }: Pick<PageProps<"/profilo">, "searchParams">) {
   const [profile, sp] = await Promise.all([getSignedInProfile(), searchParams]);
+  const contract = profile.role === "athlete" ? (await loadContracts(await createClient(), profile.id))?.get(profile.id) : null;
+  const lang = await getLang();
+  const day = (d: string) => formatDay(d, lang, { weekday: undefined, year: "numeric" });
   return (
     <>
       {sp.benvenuto && (
@@ -53,6 +60,12 @@ async function Content({ searchParams }: Pick<PageProps<"/profilo">, "searchPara
         </div>
         <LanguageSwitch />
       </section>
+      {contract && (
+        <section className="card">
+          <h2 className="font-semibold"><T k="Contratto di allenamento" /></h2>
+          <p className="text-sm text-stone-600"><T k="Dal {from} al {to}." vars={{ from: day(contract.from), to: day(contract.to) }} /></p>
+        </section>
+      )}
       {profile.role !== "pending" && <PushToggle />}
       <ProfileForm profile={profile} />
       <EmailForm />

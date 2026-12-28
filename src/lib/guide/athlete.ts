@@ -30,12 +30,14 @@ Before marking your attendance, complete your ${l("Profilo")}: date of birth and
 - un tuo allenamento viene annullato per pioggia, o confermato di nuovo;
 - sta per scadere il tempo per segnare la presenza, se lo staff ha attivato il promemoria;
 - lo staff risponde a una tua richiesta;
+- il tuo contratto di allenamento sta per scadere, 30 e 7 giorni prima;
 - c'è una nuova comunicazione per te, se lo staff sceglie di avvisare.`,
         en: `You get a notification when:
 - a schedule you are in comes out or changes;
 - one of your sessions is cancelled for rain, or is back on;
 - the time to mark your attendance is running out, if the staff has turned on the reminder;
 - the staff answers one of your requests;
+- your training contract is about to expire, 30 and 7 days before;
 - there is a new announcement for you, if the staff chooses to notify you.`,
       }),
       iconBadge(),
@@ -223,6 +225,20 @@ The staff uses rankings to put groups together: **update yours when it changes**
 - **UTR:** write your rating, from 1.00 to 16.50, for example 8.25.
 
 If you enter none, the staff sees you as “NC” (unranked). The app does not warn you if you forget.`,
+        },
+      },
+      {
+        id: "contratto",
+        title: { it: "Il contratto di allenamento", en: "Your training contract" },
+        body: {
+          it: (l) => `
+Se lo staff ha inserito il tuo contratto, nel ${l("Profilo")} trovi le date di inizio e fine. Le vedi solo tu e gli amministratori.
+
+Nell'ultimo mese compare un avviso in tutte le pagine. Dopo la scadenza l'avviso resta fisso finché lo staff non inserisce il rinnovo, ma **puoi continuare a usare tutta l'app**. Per rinnovare contatta lo staff su WhatsApp o per telefono.`,
+          en: (l) => `
+If the staff has entered your contract, your ${l("Profilo")} page shows its start and end dates. Only you and the administrators can see them.
+
+During the last month a notice appears on every page. After the contract expires the notice stays until the staff enters the renewal, but **you can keep using the whole app**. To renew, contact the staff on WhatsApp or by phone.`,
         },
       },
       account,

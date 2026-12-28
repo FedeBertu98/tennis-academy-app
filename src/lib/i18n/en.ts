@@ -1005,4 +1005,31 @@ export const en = {
   "Età e classifiche salvate ✓": "Ages and rankings saved ✓",
   "Solo un amministratore può scegliere i gruppi degli allenatori": "Only an administrator can choose coaches' groups",
   "I gruppi si scelgono solo per gli allenatori": "Groups can only be chosen for coaches",
+
+  // contratto di allenamento
+  "Contratto di allenamento": "Training contract",
+  "Contratto in scadenza": "Contract about to expire",
+  "Contratto scaduto": "Contract expired",
+  "Il tuo contratto di allenamento scade {day}. Contatta lo staff per rinnovarlo.": "Your training contract expires on {day}. Contact the staff to renew it.",
+  "Il tuo contratto di allenamento scade il {day}. Contatta lo staff per rinnovarlo.": "Your training contract expires on {day}. Contact the staff to renew it.",
+  "Il tuo contratto di allenamento è scaduto il {day}. Contatta lo staff per rinnovarlo: intanto puoi continuare a usare l'app.":
+    "Your training contract expired on {day}. Contact the staff to renew it: meanwhile you can keep using the app.",
+  "Dal {from} al {to}.": "From {from} to {to}.",
+  "Inizio contratto": "Contract start",
+  "Fine contratto": "Contract end",
+  "Salva contratto": "Save contract",
+  "Togli contratto": "Remove contract",
+  "Contratto salvato ✓": "Contract saved ✓",
+  "Contratto tolto ✓": "Contract removed ✓",
+  "Valido fino al {day}.": "Valid until {day}.",
+  "In scadenza: finisce il {day}.": "About to expire: ends on {day}.",
+  "Scaduto il {day}.": "Expired on {day}.",
+  "L'atleta riceve una notifica 30 e 7 giorni prima della fine. Dopo la scadenza vede un avviso fisso, ma può continuare a usare tutta l'app.":
+    "The athlete gets a notification 30 and 7 days before the end. After it expires they see a permanent notice, but can keep using the whole app.",
+  "contratto scaduto": "contract expired",
+  "contratto fino al {day}": "contract until {day}",
+  "Inserisci le date di inizio e fine del contratto.": "Enter the contract start and end dates.",
+  "La fine del contratto deve essere dopo l'inizio.": "The contract must end after it starts.",
+  "Solo un amministratore può gestire i contratti": "Only an administrator can manage contracts",
+  "Il contratto si inserisce solo per gli atleti": "Contracts can only be entered for athletes",
 } as const;

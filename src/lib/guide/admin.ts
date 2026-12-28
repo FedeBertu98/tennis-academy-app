@@ -601,6 +601,32 @@ In ${l("Utenti")}, type the name in ${l("Cerca per nome")}, or choose a role and
         },
       },
       {
+        id: "contratti",
+        title: { it: "Inserire il contratto di un atleta", en: "Enter an athlete's contract" },
+        body: {
+          it: (l) => `
+1. In ${l("Utenti")} tocca il nome dell'atleta.
+1. In ${l("Contratto di allenamento")} scegli inizio e fine.
+1. Tocca ${l("Salva contratto")}.
+
+- **Prima della fine:** nell'ultimo mese l'atleta vede un avviso in tutte le pagine. Riceve anche una notifica 30 giorni prima e una 7 giorni prima, se le ha attivate.
+- **Dopo la fine:** vede un avviso fisso, che non può chiudere. **Non viene bloccato nulla**: continua a segnare le presenze e a vedere l'orario.
+- **Rinnovo:** inserisci le nuove date e salva. L'avviso sparisce.
+
+Nell'elenco ${l("Utenti")} vedi chi ha il contratto in scadenza o scaduto. Le date le vedono solo gli amministratori e l'atleta, nel suo ${l("Profilo")}: allenatori e preparatori no. Se non inserisci un contratto, l'atleta non riceve avvisi.`,
+          en: (l) => `
+1. In ${l("Utenti")}, tap the athlete's name.
+1. Under ${l("Contratto di allenamento")}, choose the start and the end.
+1. Tap ${l("Salva contratto")}.
+
+- **Before it ends:** during the last month the athlete sees a notice on every page. They also get a notification 30 days before and one 7 days before, if they turned them on.
+- **After it ends:** they see a permanent notice, which they can't close. **Nothing is blocked**: they keep marking attendance and seeing the schedule.
+- **Renewal:** enter the new dates and save. The notice goes away.
+
+The ${l("Utenti")} list shows whose contract is about to expire or has expired. Only administrators and the athlete, on their ${l("Profilo")} page, can see the dates: coaches and fitness trainers can't. If you don't enter a contract, the athlete gets no notices.`,
+        },
+      },
+      {
         id: "allenatori-preferiti",
         title: { it: "Scegliere gli allenatori preferiti di un atleta", en: "Choose an athlete's preferred coaches" },
         body: {

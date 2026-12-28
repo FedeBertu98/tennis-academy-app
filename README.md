@@ -120,6 +120,16 @@ l'amministratore vede la lista dei disponibili e (dal passo 2) compone e pubblic
   mostrati ad atleti e staff. Una categoria nuova va aggiunta anche ai `check` della tabella.
 - Serve la migration 34, da eseguire prima di mettere online l'app; senza, la scelta non compare.
 
+## Contratti di allenamento
+
+- **Utenti → scheda di un atleta → Contratto di allenamento**: l'admin inserisce inizio e fine. L'atleta legge le proprie date nel
+  Profilo; allenatori e preparatori non le vedono, nemmeno con dei permessi (tabella `contracts`).
+- Nell'ultimo mese l'atleta vede un avviso in ogni pagina (`ContractNotice`) e riceve una notifica 30 e 7 giorni prima della fine; dopo la
+  fine l'avviso resta finché l'admin non rinnova. **Un contratto scaduto non blocca nessuna funzione.**
+- Le notifiche partono da `POST /api/promemoria`, dalle 9 alle 20, anche con il promemoria disattivato: serve la configurazione del
+  **Promemoria automatico**. Chi non viene raggiunto resta da avvisare e la riceve quando attiva le notifiche.
+- Serve la migration 36, da eseguire prima di mettere online l'app; senza, il contratto non compare.
+
 ## Permessi per lo staff
 
 - **Utenti → scheda di un allenatore o preparatore → Permessi**: l'admin accende, una per una, alcune funzioni da admin

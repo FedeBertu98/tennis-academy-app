@@ -13,8 +13,10 @@ import { fullProfiles } from "@/lib/full-profiles";
 import { inactiveIds } from "@/lib/inactive";
 import { loadCoachGroups } from "@/lib/coach-groups";
 import { loadCoachChoices } from "@/lib/preferred-coaches";
+import { contractStatus, loadContracts } from "@/lib/contracts";
 import { loadStages } from "@/lib/stage";
 import { CoachGroupsForm } from "../coach-groups-form";
+import { ContractForm } from "../contract-form";
 import { SetEmailForm, SetPasswordForm } from "../admin-forms";
 import { PermissionsForm } from "../permissions-form";
 import { PreferredCoachesForm } from "../preferred-coaches-form";
@@ -43,14 +45,16 @@ async function Content({ params }: Pick<PageProps<"/admin/utenti/[id]">, "params
   if (!u) notFound();
   // chi aspetta l'approvazione trova già proposto il ruolo che ha chiesto
   const requested = u.role === "pending" ? await requestedRole(supabase, u.id) : null;
-  const [off, stages, coaches, groups] = await Promise.all([
+  const [off, stages, contracts, coaches, groups] = await Promise.all([
     inactiveIds(supabase),
     loadStages(supabase, u.id),
+    u.role === "athlete" ? loadContracts(supabase, u.id) : null,
     u.role === "athlete" ? loadCoachChoices(supabase, u.id) : null,
     // anche gli admin possono allenare
     u.role === "coach" || u.role === "admin" ? loadCoachGroups(supabase, u.id) : null,
   ]);
   const inactive = off.has(u.id);
+  const contract = contracts?.get(u.id) ?? null;
 
   return (
     <>
@@ -78,6 +82,8 @@ async function Content({ params }: Pick<PageProps<"/admin/utenti/[id]">, "params
           <button className={inactive ? "btn" : "btn-secondary"}>{t(inactive ? "Riattiva account" : "Disattiva account")}</button>
         </form>
       )}
+
+      {contracts && <ContractForm id={u.id} contract={contract} status={contract && contractStatus(contract)} />}
 
       {u.role === "athlete" && <StageCard id={u.id} stage={stages.get(u.id) ?? null} inactive={inactive} />}
 
