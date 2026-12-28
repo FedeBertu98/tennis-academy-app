@@ -1032,4 +1032,27 @@ export const en = {
   "La fine del contratto deve essere dopo l'inizio.": "The contract must end after it starts.",
   "Solo un amministratore può gestire i contratti": "Only an administrator can manage contracts",
   "Il contratto si inserisce solo per gli atleti": "Contracts can only be entered for athletes",
+
+  // programma di allenamento
+  "Programma di allenamento": "Training programme",
+  Programma: "Programme",
+  Allenamenti: "Training",
+  "Settimana dal {from} al {to}": "Week from {from} to {to}",
+  "questa settimana": "this week",
+  "Vai a questa settimana": "Go to this week",
+  "Settimana precedente": "Previous week",
+  "Settimana successiva": "Next week",
+  "Nessun programma per questa settimana.": "No programme for this week.",
+  "Obiettivo della settimana": "Goal of the week",
+  "Scrivi il programma": "Write the programme",
+  "Modifica programma": "Edit programme",
+  "Salva programma": "Save programme",
+  "Programma salvato": "Programme saved",
+  "Programma tolto": "Programme removed",
+  "Copia dalla settimana del {day}": "Copy from the week of {day}",
+  "Sostituire quello che hai scritto con il programma copiato?": "Replace what you have written with the copied programme?",
+  "Invia una notifica ad allenatori e preparatori": "Send a notification to coaches and fitness trainers",
+  "Aggiornato {when}": "Updated {when}",
+  "Sezione non ancora attiva: esegui 37-programma-allenamento.sql in Supabase.":
+    "Section not active yet: run 37-programma-allenamento.sql in Supabase.",
 } as const;

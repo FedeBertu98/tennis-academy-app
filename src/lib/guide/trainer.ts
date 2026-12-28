@@ -1,4 +1,4 @@
-import { SECTION, absenceTooLate, forgotPassword, iconBadge, infoSection, installApp, noNotifications, notifications, staffAbsence, undoAbsence } from "./common";
+import { SECTION, absenceTooLate, forgotPassword, iconBadge, infoSection, installApp, noNotifications, notifications, readProgram, staffAbsence, undoAbsence } from "./common";
 import type { GuideSection, Topic } from "./types";
 
 /** Registro della preparazione: vale per i preparatori e per gli admin. */
@@ -96,10 +96,12 @@ export const trainerGuide: GuideSection[] = [
         it: `Ricevi una notifica quando:
 - esce o cambia l'orario dei campi;
 - si annullano allenamenti per pioggia, o si confermano di nuovo;
+- c'è un nuovo programma di allenamento, o cambia, se l'amministratore sceglie di avvisare;
 - c'è una nuova comunicazione per te, se l'amministratore sceglie di avvisare.`,
         en: `You get a notification when:
 - the court schedule comes out or changes;
 - sessions are cancelled for rain, or are back on;
+- there is a new training programme, or it changes, if the administrator chooses to notify you;
 - there is a new announcement for you, if the administrator chooses to notify you.`,
       }),
       iconBadge(),
@@ -123,6 +125,7 @@ The ${l("Orario")} page shows the published tennis sessions, so you know when at
 The schedule can change even after it is published. ${l("Annullato")} marks a session called off for rain. Absences reported by athletes are not shown here.`,
         },
       },
+      readProgram,
       staffAbsence(),
       undoAbsence,
     ],

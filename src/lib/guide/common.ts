@@ -234,3 +234,23 @@ The time limit has passed: tell an administrator right away on WhatsApp or by ph
 };
 
 export const infoSection: GuideSection = { title: SECTION.info, topics: [readAnnouncements, account] };
+
+/** Programma settimanale, per chi lo legge soltanto. */
+export const readProgram: Topic = {
+  id: "leggere-programma",
+  title: { it: "Leggere il programma della settimana", en: "Read the programme for the week" },
+  body: {
+    it: (l) => `
+Nella pagina ${l("Programma di allenamento")} trovi l'obiettivo della settimana e gli allenamenti da svolgere, giorno per giorno, mattina e pomeriggio. Il giorno di oggi è evidenziato.
+
+Con le frecce cambi settimana; nel fine settimana la pagina si apre già su quella dopo. In fondo leggi quando è stato aggiornato.
+
+Il programma lo scrive l'amministratore: da qui non puoi modificarlo. Gli atleti non lo vedono.`,
+    en: (l) => `
+The ${l("Programma di allenamento")} page shows the goal of the week and the training to do, day by day, morning and afternoon. Today is highlighted.
+
+Use the arrows to change week; at the weekend the page already opens on the following one. At the bottom you can read when it was last updated.
+
+The administrator writes the programme: you can't edit it from here. Athletes do not see it.`,
+  },
+};
