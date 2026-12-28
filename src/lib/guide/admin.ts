@@ -49,8 +49,8 @@ Building the schedule is easier on a computer; everything else works well on a p
         body: {
           it: (l) => `
 - **Atleta:** ${l("Presenze")}, ${l("Orario")}, ${l("Comunicazioni")}, ${l("Profilo")}.
-- **Allenatore:** ${l("Orario")} con i propri allenamenti, ${l("Assenze")}, ${l("Comunicazioni")}, ${l("Profilo")}.
-- **Preparatore fisico:** ${l("Preparazione")}, ${l("Orario")}, ${l("Assenze")}, ${l("Comunicazioni")}, ${l("Profilo")}.
+- **Allenatore:** ${l("Orario")} con i propri allenamenti, ${l("Programma di allenamento")}, ${l("Assenze")}, ${l("Comunicazioni")}, ${l("Profilo")}.
+- **Preparatore fisico:** ${l("Preparazione")}, ${l("Orario")}, ${l("Programma di allenamento")}, ${l("Assenze")}, ${l("Comunicazioni")}, ${l("Profilo")}.
 - **Amministratore:** tutto, tranne le presenze da atleta.
 
 Ad allenatori e preparatori puoi dare anche alcune funzioni da amministratore: vedi «Dare permessi a un allenatore o preparatore».
@@ -58,8 +58,8 @@ Ad allenatori e preparatori puoi dare anche alcune funzioni da amministratore: v
 In cima a questa pagina puoi scegliere quale guida leggere: trovi anche quelle che vedono atleti, allenatori e preparatori.`,
           en: (l) => `
 - **Athlete:** ${l("Presenze")}, ${l("Orario")}, ${l("Comunicazioni")}, ${l("Profilo")}.
-- **Coach:** ${l("Orario")} with their own sessions, ${l("Assenze")}, ${l("Comunicazioni")}, ${l("Profilo")}.
-- **Fitness trainer:** ${l("Preparazione")}, ${l("Orario")}, ${l("Assenze")}, ${l("Comunicazioni")}, ${l("Profilo")}.
+- **Coach:** ${l("Orario")} with their own sessions, ${l("Programma di allenamento")}, ${l("Assenze")}, ${l("Comunicazioni")}, ${l("Profilo")}.
+- **Fitness trainer:** ${l("Preparazione")}, ${l("Orario")}, ${l("Programma di allenamento")}, ${l("Assenze")}, ${l("Comunicazioni")}, ${l("Profilo")}.
 - **Administrator:** everything, except marking attendance as an athlete.
 
 You can also give coaches and fitness trainers some administrator features: see “Give permissions to a coach or fitness trainer”.
@@ -449,13 +449,13 @@ The sessions stay in the schedule and in the PDF marked ${l("Annullato")}, and d
         title: { it: "Vedere i tuoi allenamenti, se alleni anche tu", en: "See your own sessions, if you coach too" },
         body: {
           it: (l) => `
-Quando ti assegni come allenatore a una sessione, nel menu compare ${l("I miei allenamenti")}. Si apre sul prossimo giorno pubblicato e mostra per ogni tua sessione ora, campo, giocatori ed eventuali altri allenatori. Sotto c'è l'orario completo.
+Quando ti assegni come allenatore a una sessione, nel menu compare ${l("I miei allenamenti")}, dal computer ${l("Allenamenti")}. Si apre sul prossimo giorno pubblicato e mostra per ogni tua sessione ora, campo, giocatori ed eventuali altri allenatori. Sotto c'è l'orario completo.
 
 Vedi solo gli orari pubblicati: dopo una modifica tocca ${l("Pubblica aggiornamento")}. Quando pubblichi ricevi anche tu la notifica, se l'hai attivata.
 
 Se non puoi esserci, segna la tua assenza in ${l("Assenze")} e scegli un sostituto in ${l("Orario")}.`,
           en: (l) => `
-When you assign yourself as a coach to a session, ${l("I miei allenamenti")} appears in the menu. It opens on the next published day and shows the time, court, players and any other coaches for each of your sessions. The full schedule is below.
+When you assign yourself as a coach to a session, ${l("I miei allenamenti")} (${l("Allenamenti")} on a computer) appears in the menu. It opens on the next published day and shows the time, court, players and any other coaches for each of your sessions. The full schedule is below.
 
 You only see published schedules: after a change, tap ${l("Pubblica aggiornamento")}. When you publish, you get the notification too, if you turned it on.
 
@@ -691,7 +691,7 @@ Così una persona dello staff può aiutarti senza diventare amministratore. Le s
 - ${l("Statistiche")}: consulta le presenze di tutti gli atleti.
 - ${l("Campi e fasce standard")}: modifica campi, superfici, atleti per campo e fasce standard.
 
-Utenti, ruoli, permessi e impostazioni generali restano solo agli amministratori. Nemmeno chi ha tutti i permessi vede email, telefono e data di nascita degli altri.
+Utenti, ruoli, permessi, impostazioni generali e programma di allenamento restano solo agli amministratori. Nemmeno chi ha tutti i permessi vede email, telefono e data di nascita degli altri.
 
 Per toglierli, togli la spunta e salva. In ${l("Utenti")} chi ne ha è segnato con ${l("con permessi")}. Se cambi il ruolo in atleta o amministratore, i permessi si azzerano.`,
           en: (l) => `
@@ -707,7 +707,7 @@ This lets a member of staff help you without becoming an administrator. They kee
 - ${l("Statistiche")}: views the attendance of all athletes.
 - ${l("Campi e fasce standard")}: edits courts, surfaces, athletes per court and standard time slots.
 
-Users, roles, permissions and general settings stay with administrators only. Not even someone with every permission can see other people's email, phone number or date of birth.
+Users, roles, permissions, general settings and the training programme stay with administrators only. Not even someone with every permission can see other people's email, phone number or date of birth.
 
 To take them away, untick and save. In ${l("Utenti")}, people who have any are marked ${l("con permessi")}. If you change the role to athlete or administrator, permissions are cleared.`,
         },
@@ -746,6 +746,45 @@ Così sceglie la password e poi completa il profilo.`,
 1. Tell them to tap ${l("Password dimenticata?")} on the login page, **without signing up again**.
 
 They choose a password and then complete their profile.`,
+        },
+      },
+    ],
+  },
+  {
+    title: { it: "Programma di allenamento", en: "Training programme" },
+    topics: [
+      {
+        id: "programma-allenamento",
+        title: { it: "Scrivere il programma della settimana", en: "Write the programme for the week" },
+        body: {
+          it: (l) => `
+La pagina ${l("Programma di allenamento")}, nel menu dal computer ${l("Programma")}, dice agli allenatori che cosa fare in campo, giorno per giorno. Solo gli amministratori possono scriverlo; allenatori e preparatori lo leggono, gli atleti non lo vedono.
+
+1. Scegli la settimana con le frecce. Nel fine settimana la pagina si apre già su quella dopo.
+1. Tocca ${l("Scrivi il programma")}, o ${l("Modifica programma")} se c'è già.
+1. Compila ${l("Obiettivo della settimana")} e gli allenamenti di mattina e pomeriggio. Puoi lasciare caselle vuote: lo staff non le vede.
+1. Tocca ${l("Salva programma")}. Lo staff lo vede subito.
+
+- **Stesso programma per più settimane:** prima di salvare scrivi il numero in ${l("Per quante settimane vale")}: puoi metterne quante vuoi. Se una di quelle settimane ha già un programma, l'app chiede se sostituirlo. Dopo, ogni settimana si modifica da sola: per cambiarle tutte scrivi di nuovo il numero di settimane.
+- **Ripartire da un programma già fatto:** il pulsante **Copia dalla settimana del…** riprende l'ultimo scritto prima di quella settimana. Poi lo correggi e lo salvi.
+- **Avvisare lo staff:** lascia la spunta su ${l("Invia una notifica ad allenatori e preparatori")}. È già attiva per un programma nuovo, non quando ne modifichi uno.
+- **Togliere un programma:** svuota tutte le caselle e salva.
+
+Trovi solo i giorni e le fasce di allenamento di quella settimana, scelti in ${l("Impostazioni")} o in ${l("Disponibili")} per un singolo giorno.`,
+          en: (l) => `
+The ${l("Programma di allenamento")} page (${l("Programma")} in the menu on a computer) tells coaches what to do on court, day by day. Only administrators can write it; coaches and fitness trainers read it, athletes do not see it.
+
+1. Choose the week with the arrows. At the weekend the page already opens on the following one.
+1. Tap ${l("Scrivi il programma")}, or ${l("Modifica programma")} if there is one already.
+1. Fill in ${l("Obiettivo della settimana")} and the morning and afternoon training. You can leave boxes empty: the staff does not see them.
+1. Tap ${l("Salva programma")}. The staff sees it right away.
+
+- **Same programme for several weeks:** before saving, enter the number under ${l("Per quante settimane vale")}: as many as you like. If one of those weeks already has a programme, the app asks whether to replace it. Afterwards each week is edited on its own: to change them all, enter the number of weeks again.
+- **Start from an earlier programme:** the **Copy from the week of…** button reuses the last one written before that week. Then edit and save it.
+- **Notify the staff:** leave ${l("Invia una notifica ad allenatori e preparatori")} ticked. It is already on for a new programme, but not when you edit one.
+- **Remove a programme:** empty all the boxes and save.
+
+You only find that week's training days and sessions, set in ${l("Impostazioni")} or, for a single day, in ${l("Disponibili")}.`,
         },
       },
     ],

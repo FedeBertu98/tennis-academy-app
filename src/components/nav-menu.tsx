@@ -6,7 +6,8 @@ import { useState } from "react";
 import type { Key } from "@/lib/i18n";
 import { useT } from "./lang";
 
-type NavLink = { href: string; label: Key };
+/** "short" sostituisce il nome nel menu in riga, dove quello intero andrebbe a capo */
+type NavLink = { href: string; label: Key; short?: Key };
 
 function isActive(pathname: string, href: string, all: NavLink[]) {
   if (pathname === href) return true;
@@ -31,12 +32,12 @@ export function NavMenu({
   const current = links.find((l) => isActive(pathname, l.href, links));
 
   // con tante voci la riga non sta sotto i 1280px: lì resta il menu a comparsa
-  const many = links.length > 10;
+  const many = links.length > 9;
 
   return (
     <>
       {/* Schermi larghi: menu in riga */}
-      <nav className={`hidden items-center gap-4 text-sm ${many ? "xl:flex" : "lg:flex"}`}>
+      <nav className={`hidden items-center text-sm ${many ? "gap-3 xl:flex" : "gap-4 lg:flex"}`}>
         {links.map((l) => (
           <Link
             key={l.href}
@@ -47,7 +48,7 @@ export function NavMenu({
                 : "hover:underline"
             }
           >
-            {t(l.label)}
+            {t(l.short ?? l.label)}
             <Badge href={l.href} n={badges[l.href]} />
           </Link>
         ))}

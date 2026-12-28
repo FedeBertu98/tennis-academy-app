@@ -44,12 +44,13 @@ export async function Nav() {
   // funzioni da admin date a chi è nello staff, prima del profilo; assenze e comunicazioni stanno nelle pagine che ha già
   const granted = role === "coach" || role === "trainer" ? GRANTED.filter((g) => data && can(data, g.permission)) : [];
 
-  const links: { href: string; label: Key }[] =
+  const links: { href: string; label: Key; short?: Key }[] =
     role === "admin"
       ? [
           { href: "/admin", label: "Disponibili" },
           { href: "/admin/orario", label: "Orario" },
-          ...(coaching ? [{ href: "/orario", label: "I miei allenamenti" } as const] : []),
+          ...(coaching ? [{ href: "/orario", label: "I miei allenamenti", short: "Allenamenti" } as const] : []),
+          { href: "/programma", label: "Programma di allenamento", short: "Programma" },
           { href: "/assenze", label: "Assenze" },
           { href: "/preparazione", label: "Preparazione" },
           { href: "/comunicazioni", label: "Comunicazioni" },
@@ -62,6 +63,7 @@ export async function Nav() {
       : role === "coach"
         ? [
             { href: "/orario", label: "Orario" },
+            { href: "/programma", label: "Programma di allenamento", short: "Programma" },
             { href: "/assenze", label: "Assenze" },
             { href: "/comunicazioni", label: "Comunicazioni" },
             ...granted,
@@ -71,6 +73,7 @@ export async function Nav() {
         ? [
             { href: "/preparazione", label: "Preparazione" },
             { href: "/orario", label: "Orario" },
+            { href: "/programma", label: "Programma di allenamento", short: "Programma" },
             { href: "/assenze", label: "Assenze" },
             { href: "/comunicazioni", label: "Comunicazioni" },
             ...granted,

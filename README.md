@@ -224,6 +224,17 @@ l'amministratore vede la lista dei disponibili e (dal passo 2) compone e pubblic
   che tipi ha svolto e l'elenco degli allenamenti. Mattina e pomeriggio dello stesso giorno contano come due presenze.
 - Servono le migration 14 e 15.
 
+## Programma di allenamento
+
+- **Programma di allenamento** (`/programma`): per ogni settimana l'admin scrive un obiettivo e il lavoro di mattina e pomeriggio nei
+  giorni di allenamento, anche copiando l'ultimo programma scritto. Allenatori e preparatori lo leggono; gli atleti no. Nessun
+  permesso dello staff permette di modificarlo.
+- Salvando si può mandare una notifica ad allenatori e preparatori attivi. Salvare tutto vuoto toglie il programma.
+- Lo stesso programma si può salvare per più settimane di fila, senza un massimo: diventano righe separate, poi modificabili una per una.
+  Le fasce senza allenamento e le settimane di chiusura restano vuote.
+- Tabella `training_programs`: una riga per settimana (`week` è il lunedì), testi in `days` per giorno 1-7 e fascia.
+- Serve la migration 37, da eseguire prima di mettere online l'app; senza, la pagina dice che la sezione non è ancora attiva.
+
 ## Comunicazioni
 
 - L'admin pubblica avvisi da **Comunicazioni** (titolo, messaggio, allegati fino a 20 MB l'uno), li modifica o li elimina.
