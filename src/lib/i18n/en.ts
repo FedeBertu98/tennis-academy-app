@@ -451,6 +451,11 @@ export const en = {
   "Prima di comporre l'orario aggiungi i tuoi campi in": "Before building the schedule, add your courts in",
   'selezionato: tocca "＋ Aggiungi" su una sessione': 'selected: tap "＋ Add" on a session',
   '· {n} selezionati: tocca "＋ Aggiungi" su una sessione': '· {n} selected: tap "＋ Add" on a session',
+  "selezionato: tocca il suo nome in tutte le sessioni in cui inserirlo": "selected: tap their name in every session to add them to",
+  Fine: "Done",
+  "Tocca un allenatore, poi tutte le sessioni in cui inserirlo. Il numero indica quelle che ha già.":
+    "Tap a coach, then every session to add them to. The number shows how many they already have.",
+  "già impegnato": "already busy",
   "Tocca uno o più atleti, poi la sessione in cui inserirli.": "Tap one or more athletes, then the session to add them to.",
   Sposta: "Move",
   "Sposta qui": "Move here",
@@ -484,7 +489,6 @@ export const en = {
   "Eliminare questa sessione?": "Delete this session?",
   "Togli allenatore": "Remove coach",
   "Togli atleta": "Remove athlete",
-  "allenatore…": "coach…",
   "Sessione / occupato": "Session / not available",
   Sessione: "Session",
   "Campo occupato": "Court not available",
@@ -773,11 +777,8 @@ export const en = {
 
   // Assenze degli allenatori
   Assenze: "Absences",
-  Assenti: "Absent",
-  Liberi: "Free",
   Togli: "Remove",
   Quando: "When",
-  "Già impegnati a quest'ora": "Already busy at this time",
   "{n} disponibili": "{n} available",
   "Il numero indica le sessioni già assegnate; in oro chi non ne ha ancora.": "The number shows the sessions already assigned; gold means none yet.",
   "Allenatori assenti ancora in orario, da sostituire: {names}": "Absent coaches still in the schedule, to be replaced: {names}",

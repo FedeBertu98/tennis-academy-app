@@ -35,7 +35,8 @@ l'amministratore vede la lista dei disponibili e (dal passo 2) compone e pubblic
   nessun limite. Sotto il minimo Orario avvisa soltanto (le sessioni vuote non contano); sopra il massimo non si pubblica. Serve la migration 27, da eseguire
   prima di mettere online l'app.
 - **Orario** (admin): per ogni giorno crei le sessioni per campo (orari liberi, diversi da campo a campo),
-  tocchi uno o più atleti nella lista dei disponibili e poi "＋ Aggiungi" sulla sessione, che li inserisce insieme; aggiungi gli allenatori.
+  tocchi uno o più atleti nella lista dei disponibili e poi "＋ Aggiungi" sulla sessione, che li inserisce insieme.
+  Gli allenatori stanno nella scheda accanto: ne selezioni uno e resta selezionato, così con "＋" lo inserisci in più sessioni di fila.
   Avvisi (non bloccanti) se una preferenza non è rispettata o l'atleta non aveva dato disponibilità;
   blocchi se manca l'allenatore, se un atleta è in due sessioni sovrapposte o se due sessioni
   si sovrappongono sullo stesso campo. Si può copiare la struttura da un altro giorno.
@@ -208,8 +209,8 @@ l'amministratore vede la lista dei disponibili e (dal passo 2) compone e pubblic
   con motivo obbligatorio). Può farlo fino all'inizio dell'ultima fascia standard della mattina o del pomeriggio.
 - L'admin vede le assenze di tutti in **Assenze**, può segnarle o toglierle al posto loro e riceve una notifica, che
   elenca gli allenamenti già pubblicati da coprire. Il motivo lo vedono solo la persona assente, gli admin e chi gestisce le assenze.
-- In **Orario** (admin) si vede chi c'è e chi manca; nel menu di ogni sessione gli allenatori sono divisi in liberi, già
-  impegnati a quell'ora e assenti. Assegnare un assente è possibile, con un avviso. L'orario pubblicato non cambia da solo.
+- In **Orario** (admin) si vede chi c'è e chi manca; selezionato un allenatore, il pulsante in ogni sessione dice se a quell'ora è già
+  impegnato o assente. Assegnare un assente è possibile, con un avviso. L'orario pubblicato non cambia da solo.
 - Servono le migration 13 e 17 (la 17 per i preparatori).
 
 ## Preparazione fisica

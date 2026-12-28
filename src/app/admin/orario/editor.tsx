@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useRef, useState, useTransition } from "react";
+import { useMemo, useOptimistic, useRef, useState, useTransition, type ReactNode } from "react";
 import Link from "next/link";
 import { useLang, useT } from "@/components/lang";
 import { GuestTag } from "@/components/guest-tag";
@@ -49,7 +49,7 @@ export function Editor({
   day,
   courts,
   surfaces,
-  sessions,
+  sessions: savedSessions,
   published,
   athletes,
   coaches,
@@ -89,12 +89,18 @@ export function Editor({
   const lang = useLang();
   /** Atleti selezionati. `placed`: già inserito in una sessione da quando è selezionato (resta per l'altra fascia). */
   const [selection, setSelection] = useState<{ id: string; placed: boolean }[]>([]);
+  /** Allenatore selezionato: resta tale dopo ogni inserimento, per metterlo in più campi. */
+  const [coachId, setCoachId] = useState<string | null>(null);
   /** sessione che si sta spostando: finché c'è, le altre propongono dove metterla */
   const [movingId, setMovingId] = useState<number | null>(null);
   const courtNames = useRef<HTMLDivElement>(null);
   const [message, setMessage] = useState<{ kind: "error" | "ok"; text: string } | null>(null);
   const [pending, startTransition] = useTransition();
   const [rainOpen, setRainOpen] = useState(false);
+  // l'allenatore si vede subito nella sessione, così si passa al campo dopo senza aspettare il salvataggio
+  const [sessions, showCoach] = useOptimistic(savedSessions, (cur, add: { sessionId: number; coachId: string }) =>
+    cur.map((s) => (s.id === add.sessionId && !s.coaches.includes(add.coachId) ? { ...s, coaches: [...s.coaches, add.coachId] } : s)),
+  );
 
   const run = (fn: () => Promise<Result>, ok?: string, onSuccess?: () => void) =>
     startTransition(async () => {
@@ -159,17 +165,30 @@ export function Editor({
   const visibleCourts = courts.filter((c) => c.active || sessions.some((s) => s.court_id === c.id));
   const selected = selection.flatMap(({ id }) => athleteMap.get(id) ?? []);
   const selectedIds = new Set(selected.map((a) => a.id));
+  const selectedCoach = coaches.find((c) => c.id === coachId) ?? null;
   const moving = sessions.find((s) => s.id === movingId) ?? null;
 
   const select = (id: string) => {
     setMovingId(null);
+    setCoachId(null);
     // chi è rimasto selezionato dopo un inserimento non si mescola con il gruppo nuovo
     setSelection((cur) =>
       cur.some((c) => c.id === id) ? cur.filter((c) => c.id !== id) : [...cur.filter((c) => !c.placed), { id, placed: false }],
     );
   };
+  const selectCoach = (id: string) => {
+    setMovingId(null);
+    setSelection([]);
+    setCoachId((cur) => (cur === id ? null : id));
+  };
+  const addCoach = (sessionId: number, id: string) =>
+    run(() => {
+      showCoach({ sessionId, coachId: id });
+      return assignCoach(sessionId, id, true);
+    });
   const startMove = (id: number) => {
     setSelection([]);
+    setCoachId(null);
     setMovingId((cur) => (cur === id ? null : id));
   };
   /** Inserisce gli atleti e deseleziona chi ora è in tutte le fasce che ha prenotato. */
@@ -407,7 +426,7 @@ export function Editor({
         </div>
       ) : (
         <div className={`grid gap-4 ${readOnly ? "" : "lg:grid-cols-[280px_1fr]"}`}>
-          {/* Atleti disponibili */}
+          {/* Atleti disponibili e allenatori */}
           {!readOnly && (
             <Pool
               day={day}
@@ -416,11 +435,21 @@ export function Editor({
               assigned={assigned}
               selected={selectedIds}
               onSelect={select}
+              coaches={
+                <CoachList
+                  coaches={coaches}
+                  absences={coachAbsences}
+                  sessions={playing}
+                  link={canSeeAbsences}
+                  selected={coachId}
+                  onSelect={selectCoach}
+                />
+              }
             />
           )}
 
           <div className="min-w-0 space-y-3">
-            {coaches.length > 0 && <CoachesPanel coaches={coaches} absences={coachAbsences} sessions={playing} link={canSeeAbsences} />}
+            {readOnly && coaches.length > 0 && <CoachesPanel coaches={coaches} absences={coachAbsences} sessions={playing} link={canSeeAbsences} />}
             {!readOnly && (
             <div className="flex flex-wrap items-center gap-2 text-sm">
               {slotSets.map((set) => (
@@ -466,6 +495,14 @@ export function Editor({
                       : t('· {n} selezionati: tocca "＋ Aggiungi" su una sessione', { n: selected.length })}
                   </span>
                   <button className="shrink-0 underline" onClick={() => setSelection([])}>{t("Annulla")}</button>
+                </div>
+              )}
+              {selectedCoach && (
+                <div className="flex items-center justify-between gap-2 rounded-lg bg-brand-800 px-3 py-2 text-sm text-white shadow">
+                  <span>
+                    🧢 <strong>{selectedCoach.name}</strong> {t("selezionato: tocca il suo nome in tutte le sessioni in cui inserirlo")}
+                  </span>
+                  <button className="shrink-0 underline" onClick={() => setCoachId(null)}>{t("Fine")}</button>
                 </div>
               )}
               {moving && (
@@ -515,11 +552,15 @@ export function Editor({
                         session={s}
                         names={names}
                         athletes={athleteMap}
-                        coaches={coaches}
-                        absentCoaches={absentCoaches}
-                        busyCoaches={
-                          new Set(playing.filter((o) => o.id !== s.id && overlaps(o, s)).flatMap((o) => o.coaches))
+                        coach={selectedCoach}
+                        coachStatus={
+                          absentCoaches.has(`${coachId}|${slotOf(s.start)}`)
+                            ? "absent"
+                            : playing.some((o) => o.id !== s.id && overlaps(o, s) && o.coaches.some((c) => c === coachId))
+                              ? "busy"
+                              : "free"
                         }
+                        onAddCoach={(id) => addCoach(s.id, id)}
                         selected={selected}
                         onAdd={(list) => addSelected(s, list)}
                         moving={moving}
@@ -576,6 +617,7 @@ function Pool({
   assigned,
   selected,
   onSelect,
+  coaches,
 }: {
   day: string;
   surfaces: SurfaceInfo[];
@@ -583,8 +625,11 @@ function Pool({
   assigned: Map<string, Record<Slot, number>>;
   selected: Set<string>;
   onSelect: (id: string) => void;
+  /** contenuto della scheda Allenatori */
+  coaches: ReactNode;
 }) {
   const t = useT();
+  const [view, setView] = useState<"athletes" | "coaches">("athletes");
   const [query, setQuery] = useState("");
   const [tab, setTab] = useState<Slot>("mattina");
   const groups: { slot: Slot; list: PoolAthlete[] }[] = (["mattina", "pomeriggio"] as Slot[]).map((slot) => ({
@@ -600,6 +645,20 @@ function Pool({
 
   return (
     <aside className="card max-h-[80vh] space-y-4 overflow-y-auto lg:sticky lg:top-2">
+      <div className="grid grid-cols-2 border-b border-stone-200 text-sm">
+        {(["athletes", "coaches"] as const).map((v) => (
+          <button
+            key={v}
+            type="button"
+            aria-pressed={view === v}
+            onClick={() => setView(v)}
+            className={`-mb-px border-b-2 pb-2 ${view === v ? "border-gold-600 font-semibold" : "border-transparent text-stone-600"}`}
+          >
+            {t(v === "athletes" ? "Atleti" : "Allenatori")}
+          </button>
+        ))}
+      </div>
+      {view === "coaches" ? coaches : <>
       <div className="grid grid-cols-2 rounded-lg bg-stone-100 p-0.5 text-sm">
         {groups.map(({ slot, list }) => (
           <button
@@ -693,11 +752,79 @@ function Pool({
           ))}
         </ul>
       </div>
+      </>}
     </aside>
   );
 }
 
-/** Chi c'è e chi manca, mattina e pomeriggio, con quante sessioni ha già ciascuno. */
+/** Allenatori da selezionare, con le sessioni che hanno già e le assenze del giorno. */
+function CoachList({
+  coaches,
+  absences,
+  sessions,
+  link,
+  selected,
+  onSelect,
+}: {
+  coaches: Person[];
+  absences: StaffAbsence[];
+  sessions: DraftSession[];
+  link: boolean;
+  selected: string | null;
+  onSelect: (id: string) => void;
+}) {
+  const t = useT();
+  return (
+    <div>
+      <div className="mb-2 flex items-start justify-between gap-2 text-xs text-stone-500">
+        <p>{t("Tocca un allenatore, poi tutte le sessioni in cui inserirlo. Il numero indica quelle che ha già.")}</p>
+        {link && <Link href="/assenze" className="shrink-0 underline">{t("Assenze")}</Link>}
+      </div>
+      <ul className="space-y-1">
+        {coaches.map((c) => {
+          const missing = absences.filter((a) => a.coach_id === c.id);
+          const counts = SLOTS.map((slot) => ({
+            slot,
+            n: sessions.filter((s) => slotOf(s.start) === slot && s.coaches.includes(c.id)).length,
+          }));
+          const busy = counts.some(({ n }) => n > 0);
+          const on = selected === c.id;
+          return (
+            <li key={c.id}>
+              <button
+                type="button"
+                aria-pressed={on}
+                onClick={() => onSelect(c.id)}
+                className={`w-full rounded-lg border px-2 py-1.5 text-left text-sm ${
+                  on
+                    ? "border-brand-800 bg-brand-800 text-white"
+                    : busy
+                      ? "border-stone-200 bg-stone-50 text-stone-600"
+                      : "border-stone-300 bg-white"
+                }`}
+              >
+                <div className="truncate">{busy ? "✓ " : ""}{c.name}</div>
+                <div className="text-xs opacity-80">
+                  {counts.map(({ slot, n }) => `${t(slot === "mattina" ? "Mattina" : "Pomeriggio")} ${n}`).join(" · ")}
+                </div>
+                {SLOTS.map((slot) => {
+                  const a = missing.find((m) => m.slot === slot);
+                  return a && (
+                    <div key={slot} className={`text-xs ${on ? "" : "text-red-800"}`}>
+                      🚫 {t(slot === "mattina" ? "Mattina" : "Pomeriggio")}: {a.reason ?? t("assente")}
+                    </div>
+                  );
+                })}
+              </button>
+            </li>
+          );
+        })}
+      </ul>
+    </div>
+  );
+}
+
+/** Nelle giornate passate: chi c'era e chi mancava, mattina e pomeriggio, con quante sessioni ha avuto ciascuno. */
 function CoachesPanel({ coaches, absences, sessions, link }: { coaches: Person[]; absences: StaffAbsence[]; sessions: DraftSession[]; link: boolean }) {
   const t = useT();
   return (
@@ -777,9 +904,9 @@ function SessionCard({
   session: s,
   names,
   athletes,
-  coaches,
-  absentCoaches,
-  busyCoaches,
+  coach,
+  coachStatus,
+  onAddCoach,
   selected,
   onAdd,
   moving,
@@ -795,11 +922,11 @@ function SessionCard({
   session: DraftSession;
   names: Map<string, string>;
   athletes: Map<string, PoolAthlete>;
-  coaches: Person[];
-  /** `${idAllenatore}|${fascia}` */
-  absentCoaches: Set<string>;
-  /** allenatori già in un'altra sessione alla stessa ora */
-  busyCoaches: Set<string>;
+  /** allenatore selezionato, da proporre se non è già in questa sessione */
+  coach: Person | null;
+  /** com'è l'allenatore selezionato all'ora di questa sessione: `busy` se è già in un'altra */
+  coachStatus: "free" | "busy" | "absent";
+  onAddCoach: (id: string) => void;
   selected: PoolAthlete[];
   onAdd: (athletes: PoolAthlete[]) => void;
   /** sessione che si sta spostando, può essere questa */
@@ -816,13 +943,6 @@ function SessionCard({
   const [start, setStart] = useState(s.start);
   const [end, setEnd] = useState(s.end);
   const [label, setLabel] = useState(s.label ?? "");
-  const freeCoaches = coaches.filter((c) => !s.coaches.includes(c.id));
-  const isAbsent = (id: string) => absentCoaches.has(`${id}|${slotOf(s.start)}`);
-  const coachGroups = [
-    { label: t("Liberi"), list: freeCoaches.filter((c) => !isAbsent(c.id) && !busyCoaches.has(c.id)) },
-    { label: t("Già impegnati a quest'ora"), list: freeCoaches.filter((c) => !isAbsent(c.id) && busyCoaches.has(c.id)) },
-    { label: t("Assenti"), list: freeCoaches.filter((c) => isAbsent(c.id)) },
-  ].filter((g) => g.list.length > 0);
   const toAdd = selected.filter((a) => !s.athletes.includes(a.id));
   const hasBlocking = Boolean(problems?.blocking.length);
   const isMoving = moving?.id === s.id;
@@ -924,20 +1044,20 @@ function SessionCard({
             </li>
           ))}
         </ul>
-        {!readOnly && freeCoaches.length > 0 && (
-          <select
-            className="input mt-1 py-1 text-xs"
-            value=""
-            disabled={pending}
-            onChange={(e) => e.target.value && run(() => assignCoach(s.id, e.target.value, true))}
+        {!readOnly && coach && !s.coaches.includes(coach.id) && (
+          <button
+            className={`mt-1 w-full rounded-lg border border-dashed px-1 py-1 text-xs font-medium ${
+              coachStatus === "free"
+                ? "border-brand-700 text-brand-800 hover:bg-brand-50"
+                : coachStatus === "busy"
+                  ? "border-amber-400 text-amber-800 hover:bg-amber-50"
+                  : "border-red-300 text-red-800 hover:bg-red-50"
+            }`}
+            onClick={() => onAddCoach(coach.id)}
           >
-            <option value="">＋ {t("allenatore…")}</option>
-            {coachGroups.map((g) => (
-              <optgroup key={g.label} label={g.label}>
-                {g.list.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
-              </optgroup>
-            ))}
-          </select>
+            ＋ {coach.name}
+            {coachStatus !== "free" && ` · ${t(coachStatus === "busy" ? "già impegnato" : "assente")}`}
+          </button>
         )}
       </div>
 
