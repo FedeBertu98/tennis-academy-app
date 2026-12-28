@@ -184,7 +184,7 @@ Segnare la presenza non basta: campo e ora li trovi nella pagina ${l("Orario")},
 - La scritta ${l("Annullato")} indica un allenamento che non si fa per pioggia; accanto può esserci un messaggio dello staff.
 - Sotto trovi l'orario completo di tutti i campi.
 - Con le frecce, o toccando una data, cambi giorno.
-- Con **📄 PDF** scarichi l'orario o lo condividi.
+- Con **📄 Anteprima PDF** vedi l'orario come pagina da stampare: con + e − lo ingrandisci, con il pulsante in alto a destra lo condividi o lo scarichi.
 
 **L'orario può cambiare anche dopo la pubblicazione:** ricontrollalo prima di venire.`,
           en: (l) => `
@@ -194,7 +194,7 @@ Marking your attendance is not enough: your court and time are on the ${l("Orari
 - ${l("Annullato")} marks a session called off for rain; there may be a message from the staff next to it.
 - Below it you find the full schedule for all courts.
 - Use the arrows, or tap a date, to change day.
-- Use **📄 PDF** to download or share the schedule.
+- Use **📄 PDF preview** to see the schedule as a printable page: + and − zoom, and the button at the top right shares or downloads it.
 
 **The schedule can change even after it is published:** check it again before you come.`,
         },

@@ -373,6 +373,12 @@ export const en = {
   "Allenatore:": "Coach:",
   Occupato: "Not available",
   "Creo il PDF…": "Creating the PDF…",
+  "Anteprima PDF": "PDF preview",
+  Scarica: "Download",
+  Ingrandisci: "Zoom in",
+  Rimpicciolisci: "Zoom out",
+  "Anteprima non riuscita. Puoi comunque aprire il PDF con il pulsante in alto a destra.":
+    "The preview didn't work. You can still open the PDF with the button at the top right.",
   "PDF non creato: {error}": "PDF not created: {error}",
   "giorno non valido": "invalid day",
   "non autorizzato": "not authorised",
