@@ -418,12 +418,12 @@ At the top you see how many there are: tap the red line to read which ones. They
 - ${l("Pubblica orario")} lo rende visibile a tutti e avvisa chi è inserito e tutti i preparatori fisici.
 - ${l("Pubblica aggiornamento")} serve dopo ogni modifica. La scritta «Pubblicato, con modifiche non ancora pubblicate» ti ricorda che manca.
 - ${l("Ritira")} nasconde l'orario ad atleti e allenatori. La bozza resta.
-- ${l("Vedi / stampa")} apre l'orario pubblicato. Da lì **📄 PDF** lo scarica o, dal telefono, lo condivide, per esempio su WhatsApp.`,
+- ${l("Vedi / stampa")} apre l'orario pubblicato. Da lì **📄 Anteprima PDF** lo mostra come pagina da stampare; con il pulsante in alto a destra lo scarichi o, dal telefono, lo condividi, per esempio su WhatsApp.`,
           en: (l) => `
 - ${l("Pubblica orario")} makes it visible to everyone and notifies those included and all fitness trainers.
 - ${l("Pubblica aggiornamento")} is needed after every change. The text “Published, with changes not yet published” reminds you.
 - ${l("Ritira")} hides the schedule from athletes and coaches. The draft stays.
-- ${l("Vedi / stampa")} opens the published schedule. From there, **📄 PDF** downloads it or, on a phone, shares it, for example on WhatsApp.`,
+- ${l("Vedi / stampa")} opens the published schedule. From there, **📄 PDF preview** shows it as a printable page; the button at the top right downloads it or, on a phone, shares it, for example on WhatsApp.`,
         },
       },
       {

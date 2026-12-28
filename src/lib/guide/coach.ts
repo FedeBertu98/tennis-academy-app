@@ -39,7 +39,7 @@ La pagina ${l("Orario")} si apre sul prossimo giorno pubblicato. Con le frecce, 
 - L'etichetta ${l("ospite")} indica chi viene solo per quell'allenamento; accanto trovi il livello, se l'amministratore l'ha scritto.
 - La scritta ${l("Annullato")} indica un allenamento che non si fa per pioggia.
 - «Oggi non sei in programma» vuol dire che in quel giorno non hai allenamenti assegnati.
-- Sotto trovi l'orario completo di tutti i campi. Con **📄 PDF** lo scarichi o lo condividi.
+- Sotto trovi l'orario completo di tutti i campi. Con **📄 Anteprima PDF** lo vedi come pagina da stampare: con + e − lo ingrandisci, con il pulsante in alto a destra lo condividi o lo scarichi.
 
 L'orario lo compone lo staff: da questa pagina non puoi modificarlo. **Può cambiare anche dopo la pubblicazione**, quindi ricontrollalo prima di andare in campo.`,
           en: (l) => `
@@ -51,7 +51,7 @@ The ${l("Orario")} page opens on the next published day. Use the arrows, or tap 
 - The label ${l("ospite")} marks someone who comes only for that session; next to it is their level, if the administrator entered it.
 - ${l("Annullato")} marks a session called off for rain.
 - “You are not on the schedule for this day” means you have no sessions assigned that day.
-- Below it you find the full schedule for all courts. Use **📄 PDF** to download or share it.
+- Below it you find the full schedule for all courts. Use **📄 PDF preview** to see it as a printable page: + and − zoom, and the button at the top right shares or downloads it.
 
 The staff builds the schedule: you can't change it from this page. **It can change even after it is published**, so check it again before going on court.`,
         },

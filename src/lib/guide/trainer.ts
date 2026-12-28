@@ -116,11 +116,11 @@ export const trainerGuide: GuideSection[] = [
         title: { it: "Vedere l'orario dei campi", en: "See the court schedule" },
         body: {
           it: (l) => `
-Nella pagina ${l("Orario")} trovi gli allenamenti di tennis pubblicati, per sapere quando gli atleti sono in campo. Con le frecce, o toccando una data, cambi giorno; con **📄 PDF** lo scarichi o lo condividi.
+Nella pagina ${l("Orario")} trovi gli allenamenti di tennis pubblicati, per sapere quando gli atleti sono in campo. Con le frecce, o toccando una data, cambi giorno. Con **📄 Anteprima PDF** lo vedi come pagina da stampare: con + e − lo ingrandisci, con il pulsante in alto a destra lo condividi o lo scarichi.
 
 L'orario può cambiare anche dopo la pubblicazione. ${l("Annullato")} indica un allenamento che non si fa per pioggia. Le assenze comunicate dagli atleti qui non le vedi.`,
           en: (l) => `
-The ${l("Orario")} page shows the published tennis sessions, so you know when athletes are on court. Use the arrows, or tap a date, to change day; use **📄 PDF** to download or share it.
+The ${l("Orario")} page shows the published tennis sessions, so you know when athletes are on court. Use the arrows, or tap a date, to change day. Use **📄 PDF preview** to see it as a printable page: + and − zoom, and the button at the top right shares or downloads it.
 
 The schedule can change even after it is published. ${l("Annullato")} marks a session called off for rain. Absences reported by athletes are not shown here.`,
         },

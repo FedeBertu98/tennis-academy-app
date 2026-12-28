@@ -52,7 +52,7 @@ l'amministratore vede la lista dei disponibili e (dal passo 2) compone e pubblic
   nella fotografia pubblicata sta in `guests`, separato da `athletes`. Serve la migration 28, da eseguire prima di mettere
   online l'app.
 - **Pubblica**: salva una "fotografia" dell'orario che atleti e allenatori vedono in **Orario**
-  (con "I miei allenamenti" e pulsante Stampa/PDF). Le modifiche successive restano in bozza
+  (con "I miei allenamenti" e "Anteprima PDF", che mostra il PDF nell'app con pdf.js e da lì lo condivide o lo scarica). Le modifiche successive restano in bozza
   finché non premi "Pubblica aggiornamento".
 - **Annulla per pioggia** (Orario, solo a orario pubblicato): l'admin sceglie giornata, mattina o pomeriggio, una superficie o i
   singoli allenamenti, con un messaggio facoltativo. Restano nell'orario e nel PDF come "Annullato", non contano "in orario" nelle
