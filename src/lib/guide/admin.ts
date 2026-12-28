@@ -315,7 +315,7 @@ If a coach was in sessions already published, the notification tells you which: 
           it: (l) => `
 1. Apri ${l("Orario")} e controlla la data in alto.
 1. Crea le sessioni con uno dei tre modi qui sotto.
-1. Tocca un atleta nell'elenco, poi ${l("Aggiungi")} sulla sessione giusta. Chi è già assegnato ha ✓. Quando è in tutte le fasce che ha prenotato, l'atleta si deseleziona da solo: per inserirlo ancora toccalo di nuovo.
+1. Tocca uno o più atleti nell'elenco, poi ${l("Aggiungi")} sulla sessione giusta: entrano tutti insieme. Per togliere qualcuno dalla selezione toccalo di nuovo.
 1. Scegli almeno un allenatore per ogni sessione, dal menu **＋ allenatore…**. Sono divisi in liberi, già impegnati e assenti.
 1. Tocca ${l("Elimina sessioni vuote")} per togliere quelle senza atleti.
 
@@ -334,13 +334,15 @@ Atleti, note, titolo e allenatori seguono la loro sessione. Poi controlla gli av
 
 **Altre cose utili**
 
+- Chi è già assegnato ha ✓. Quando è in tutte le fasce che ha prenotato, l'atleta si deseleziona da solo: per inserirlo ancora toccalo di nuovo.
+- Chi ha prenotato anche l'altra fascia resta selezionato dopo l'inserimento, così puoi metterlo subito anche lì. Se invece tocchi un altro atleta, inizia una selezione nuova.
 - Per inserire chi non si è segnato, cercalo in ${l("Altri atleti")}.
 - Con ✎ accanto al nome aggiungi una nota breve, per esempio «h.10» o «30min».
 - Con ${l("Modifica")} cambi orario e titolo di una sessione, o la elimini.`,
           en: (l) => `
 1. Open ${l("Orario")} and check the date at the top.
 1. Create the sessions in one of the three ways below.
-1. Tap an athlete in the list, then ${l("Aggiungi")} on the right session. Athletes already assigned have a ✓. Once they are in every slot they signed up for, they are deselected automatically: to add them again, tap them again.
+1. Tap one or more athletes in the list, then ${l("Aggiungi")} on the right session: they are all added together. To take someone out of the selection, tap them again.
 1. Choose at least one coach for each session, from the **＋ coach…** menu. They are grouped as free, already busy and absent.
 1. Tap ${l("Elimina sessioni vuote")} to remove those without athletes.
 
@@ -359,6 +361,8 @@ Athletes, notes, title and coaches stay with their session. Then check the warni
 
 **Also useful**
 
+- Athletes already assigned have a ✓. Once they are in every slot they signed up for, they are deselected automatically: to add them again, tap them again.
+- Athletes who also signed up for the other slot stay selected after being added, so you can place them there straight away. If you tap another athlete instead, a new selection starts.
 - To add someone who did not sign up, search for them under ${l("Altri atleti")}.
 - Use ✎ next to a name to add a short note, for example “h.10” (from 10:00) or “30min”.
 - Use ${l("Modifica")} to change a session's time and title, or to delete it.`,
