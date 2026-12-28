@@ -70,11 +70,14 @@ async function Content({ searchParams }: Pick<PageProps<"/orario">, "searchParam
     ...(coachAbsences ?? []).map((a) => `${a.coach_id}|${a.slot}`),
   ]);
 
-  const mine = sessions.filter(
-    (s) =>
-      s.kind !== "blocked" &&
-      (s.athletes.some((a) => a.id === me.id) || s.coaches.some((c) => c.id === me.id)),
-  );
+  // l'orario pubblicato è in ordine di campo: qui conta l'ora di inizio (a pari ora resta l'ordine dei campi)
+  const mine = sessions
+    .filter(
+      (s) =>
+        s.kind !== "blocked" &&
+        (s.athletes.some((a) => a.id === me.id) || s.coaches.some((c) => c.id === me.id)),
+    )
+    .sort((a, b) => a.start.localeCompare(b.start));
   // un admin vede i propri allenamenti solo se allena anche lui
   const showMine =
     me.role === "athlete" ||
