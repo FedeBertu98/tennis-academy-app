@@ -419,6 +419,8 @@ export const en = {
   Accetta: "Accept",
   "Accetta comunque": "Accept anyway",
   Rifiuta: "Decline",
+  "Rifiutare la richiesta in ritardo di {name} ({day}, {slot})? L'atleta riceverà la risposta.":
+    "Decline {name}'s late request ({day}, {slot})? The athlete will get the answer.",
   "Richiesta rifiutata": "Request declined",
   "Richiesta non valida": "Invalid request",
 

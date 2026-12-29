@@ -252,14 +252,14 @@ The NC filter also shows those with only a UTR and those ranked 4.NC. Anyone wit
           it: (l) => `
 Le trovi in cima a ${l("Disponibili")} con il motivo, anche quelle dei giorni successivi.
 
-- **Richiesta in ritardo:** con ${l("Accetta")} l'atleta entra tra i disponibili con l'etichetta ${l("in ritardo")}. Devi comunque inserirlo nell'orario. Con ${l("Rifiuta")} non viene inserito; se ci ripensi, tocca ${l("Accetta comunque")}.
+- **Richiesta in ritardo:** con ${l("Accetta")} l'atleta entra tra i disponibili con l'etichetta ${l("in ritardo")}. Devi comunque inserirlo nell'orario. Con ${l("Rifiuta")}, dopo una conferma, non viene inserito; se ci ripensi, tocca ${l("Accetta comunque")}.
 - **Richiesta di cambio:** vedi com'è la presenza ora e che cosa chiede l'atleta. Con ${l("Accetta")} cambia, con ${l("Rifiuta")} resta com'era.
 
 L'atleta riceve la risposta con una notifica, se l'ha attivata.`,
           en: (l) => `
 You find them at the top of ${l("Disponibili")} with the reason, including those for the following days.
 
-- **Late request:** with ${l("Accetta")} the athlete joins the availability list with the label ${l("in ritardo")}. You still have to put them in the schedule. With ${l("Rifiuta")} they are not added; if you change your mind, tap ${l("Accetta comunque")}.
+- **Late request:** with ${l("Accetta")} the athlete joins the availability list with the label ${l("in ritardo")}. You still have to put them in the schedule. With ${l("Rifiuta")}, after you confirm, they are not added; if you change your mind, tap ${l("Accetta comunque")}.
 - **Change request:** you see the attendance as it is now and what the athlete asks for. ${l("Accetta")} changes it, ${l("Rifiuta")} leaves it as it was.
 
 The athlete gets the answer in a notification, if they turned it on.`,

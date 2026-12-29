@@ -2,6 +2,7 @@
 
 import { useActionState } from "react";
 import Link from "next/link";
+import { ConfirmButton } from "@/components/confirm-button";
 import { useLang, useT } from "@/components/lang";
 import { formatDay } from "@/lib/dates";
 import type { LateRequest } from "@/lib/late-requests";
@@ -53,9 +54,19 @@ export function LateRequests({ items, day }: { items: LateItem[]; day: string })
                 {t(r.status === "pending" ? "Accetta" : "Accetta comunque")}
               </button>
               {r.status === "pending" && (
-                <button name="decision" value="reject" className="btn-secondary py-1" disabled={pending}>
+                <ConfirmButton
+                  name="decision"
+                  value="reject"
+                  className="btn-secondary py-1"
+                  disabled={pending}
+                  message={t("Rifiutare la richiesta in ritardo di {name} ({day}, {slot})? L'atleta riceverà la risposta.", {
+                    name: r.name,
+                    day: formatDay(r.day, lang),
+                    slot: t(r.slot),
+                  })}
+                >
                   {t("Rifiuta")}
-                </button>
+                </ConfirmButton>
               )}
             </form>
           </li>
