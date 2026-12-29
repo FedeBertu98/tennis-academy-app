@@ -723,10 +723,9 @@ function Pool({
                       </div>
                       {(p.surface !== "indifferente" || time || p.note) && (
                         <div className="mt-0.5 truncate text-xs opacity-80">
-                          {p.surface !== "indifferente" && surfaceName(surfaces, p.surface, t)}
-                          {p.surface !== "indifferente" && time && " · "}
-                          {time && `⏰ ${time}`}
-                          {p.note && ` · “${p.note}”`}
+                          {[p.surface !== "indifferente" && surfaceName(surfaces, p.surface, t), time && `⏰ ${time}`, p.note && `“${p.note}”`]
+                            .filter(Boolean)
+                            .join(" · ")}
                         </div>
                       )}
                     </button>

@@ -5,8 +5,8 @@ import { createClient } from "@/lib/supabase/server";
 import { getT } from "@/lib/i18n/server";
 import { isISODate, romeLocalToDate } from "@/lib/dates";
 import { GUEST_LEVEL_MAX, GUEST_NAME_MAX } from "@/lib/guests";
-import { SLOTS, type Slot, type TimePref } from "@/lib/types";
-import { parsePreferences } from "@/lib/preferences";
+import { SLOTS, type Slot } from "@/lib/types";
+import { preferencesFrom } from "@/lib/preferences";
 import { parseSlots, SLOT_SET_NAME_MAX, SLOT_SETS_MAX, type SlotSet } from "@/lib/slot-sets";
 import { isPastDay } from "@/lib/training-days";
 
@@ -39,13 +39,7 @@ export async function adminSaveAvailability(
   const athlete_id = String(formData.get("athlete_id") ?? "");
   if (!isISODate(day) || !SLOTS.includes(slot) || !athlete_id) return { error: t("Scegli un atleta") };
   if (isPastDay(day)) return { error: t("Le giornate passate non sono modificabili") };
-  const parsed = parsePreferences({
-    surface: String(formData.get("surface") ?? "indifferente"),
-    time_pref: String(formData.get("time_pref") ?? "nessuna") as TimePref,
-    time_from: String(formData.get("time_from") ?? "") || null,
-    time_to: String(formData.get("time_to") ?? "") || null,
-    note: String(formData.get("note") ?? ""),
-  });
+  const parsed = preferencesFrom(formData);
   if ("error" in parsed) return { error: t(parsed.error) };
 
   const supabase = await createClient();
@@ -73,21 +67,19 @@ export async function adminRemoveAvailability(formData: FormData) {
 }
 
 /** Aggiunge ai disponibili chi viene per un solo allenamento, senza account. */
-export async function addGuest(
-  day: string,
-  slot: Slot,
-  name: string,
-  level: string,
-): Promise<{ ok: true } | { error: string }> {
+export async function addGuest(formData: FormData): Promise<{ ok: true } | { error: string }> {
   const t = await getT();
+  const day = String(formData.get("day") ?? "");
+  const slot = String(formData.get("slot") ?? "") as Slot;
   if (!isISODate(day) || !SLOTS.includes(slot)) return { error: t("Dati non validi") };
   if (isPastDay(day)) return { error: t("Le giornate passate non sono modificabili") };
-  const guest = name.trim().slice(0, GUEST_NAME_MAX).trim();
-  if (!guest) return { error: t("Scrivi il nome dell'ospite") };
+  const name = String(formData.get("name") ?? "").trim().slice(0, GUEST_NAME_MAX).trim();
+  if (!name) return { error: t("Scrivi il nome dell'ospite") };
+  const level = String(formData.get("level") ?? "").trim().slice(0, GUEST_LEVEL_MAX).trim() || null;
+  const parsed = preferencesFrom(formData);
+  if ("error" in parsed) return { error: t(parsed.error) };
   const supabase = await createClient();
-  const { error } = await supabase
-    .from("guests")
-    .insert({ day, slot, name: guest, level: level.trim().slice(0, GUEST_LEVEL_MAX).trim() || null });
+  const { error } = await supabase.from("guests").insert({ day, slot, name, level, ...parsed.value });
   if (error) return { error: t("Salvataggio non riuscito: {error}", { error: error.message }) };
   revalidatePath("/admin", "layout");
   return { ok: true };

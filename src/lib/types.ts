@@ -115,6 +115,9 @@ export type SessionKind = "training" | "blocked";
 /** Chi viene per un solo allenamento, senza account. */
 export type Guest = { id: number; name: string; level: string | null; note?: string | null };
 
+/** Ospite tra i disponibili di un giorno; le preferenze non finiscono nell'orario pubblicato. */
+export type GuestRow = Pick<Guest, "id" | "name" | "level"> & Preferences & { slot: Slot };
+
 export type PublishedSession = {
   id: number;
   kind?: SessionKind;
