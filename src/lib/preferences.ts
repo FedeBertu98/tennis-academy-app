@@ -3,6 +3,17 @@ import type { Preferences, TimePref } from "./types";
 
 const TIME = /^\d{2}:\d{2}(:\d{2})?$/;
 
+/** Legge e valida le preferenze da un modulo con i campi di PreferenceFields. */
+export function preferencesFrom(formData: FormData) {
+  return parsePreferences({
+    surface: String(formData.get("surface") ?? "indifferente"),
+    time_pref: String(formData.get("time_pref") ?? "nessuna") as TimePref,
+    time_from: String(formData.get("time_from") ?? "") || null,
+    time_to: String(formData.get("time_to") ?? "") || null,
+    note: String(formData.get("note") ?? ""),
+  });
+}
+
 /** Valida le preferenze inviate dal browser. Restituisce un errore o i valori puliti. */
 export function parsePreferences(input: Partial<Preferences>): { error: Key } | { value: Preferences } {
   const surface = String(input.surface ?? "indifferente");

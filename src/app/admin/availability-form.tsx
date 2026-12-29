@@ -9,55 +9,13 @@ import { TIME_PREF_LABEL, type Preferences, type Slot, type TimePref } from "@/l
 
 type Option = { id: string; label: string };
 
-/** Modulo admin: aggiunge un atleta a una fascia (con preferenze) o modifica quelle esistenti. */
-export function AdminAvailabilityForm({
-  day,
-  slot,
-  athletes,
-  athleteId,
-  initial,
-  onDone,
-}: {
-  day: string;
-  slot: Slot;
-  /** modalità "aggiungi": elenco atleti tra cui scegliere */
-  athletes?: Option[];
-  /** modalità "modifica": atleta fisso */
-  athleteId?: string;
-  initial?: Preferences;
-  onDone?: () => void;
-}) {
+/** Superficie, esigenze di orario e nota: gli stessi campi per atleti e ospiti (vedi preferencesFrom). */
+export function PreferenceFields({ initial }: { initial?: Preferences }) {
   const t = useT();
   const { surfaces, offered } = useSurfaces();
   const [timePref, setTimePref] = useState<TimePref>(initial?.time_pref ?? "nessuna");
-  const [formKey, setFormKey] = useState(0);
-  const [state, action, pending] = useActionState<{ error?: string; ok?: boolean }, FormData>(
-    async (prev, fd) => {
-      const res = await adminSaveAvailability(prev, fd);
-      if (res.ok) {
-        if (onDone) onDone();
-        else {
-          setTimePref("nessuna");
-          setFormKey((k) => k + 1);
-        }
-      }
-      return res;
-    },
-    {},
-  );
-
   return (
-    <form key={formKey} action={action} className="space-y-2 text-sm">
-      <input type="hidden" name="day" value={day} />
-      <input type="hidden" name="slot" value={slot} />
-      {athleteId ? (
-        <input type="hidden" name="athlete_id" value={athleteId} />
-      ) : (
-        <select name="athlete_id" className="input py-1" required defaultValue="">
-          <option value="" disabled>{t("Aggiungi atleta…")}</option>
-          {athletes?.map((a) => <option key={a.id} value={a.id}>{a.label}</option>)}
-        </select>
-      )}
+    <>
       <div className="grid grid-cols-2 gap-2">
         <select name="surface" className="input py-1" defaultValue={initial?.surface ?? "indifferente"} aria-label={t("Superficie")}>
           {preferableSurfaces(offered, initial?.surface ?? "indifferente").map((s) => (
@@ -81,6 +39,55 @@ export function AdminAvailabilityForm({
         )}
       </div>
       <input name="note" className="input py-1" maxLength={300} placeholder={t("Nota (facoltativa)")} defaultValue={initial?.note ?? ""} />
+    </>
+  );
+}
+
+/** Modulo admin: aggiunge un atleta a una fascia (con preferenze) o modifica quelle esistenti. */
+export function AdminAvailabilityForm({
+  day,
+  slot,
+  athletes,
+  athleteId,
+  initial,
+  onDone,
+}: {
+  day: string;
+  slot: Slot;
+  /** modalità "aggiungi": elenco atleti tra cui scegliere */
+  athletes?: Option[];
+  /** modalità "modifica": atleta fisso */
+  athleteId?: string;
+  initial?: Preferences;
+  onDone?: () => void;
+}) {
+  const t = useT();
+  const [formKey, setFormKey] = useState(0);
+  const [state, action, pending] = useActionState<{ error?: string; ok?: boolean }, FormData>(
+    async (prev, fd) => {
+      const res = await adminSaveAvailability(prev, fd);
+      if (res.ok) {
+        if (onDone) onDone();
+        else setFormKey((k) => k + 1);
+      }
+      return res;
+    },
+    {},
+  );
+
+  return (
+    <form key={formKey} action={action} className="space-y-2 text-sm">
+      <input type="hidden" name="day" value={day} />
+      <input type="hidden" name="slot" value={slot} />
+      {athleteId ? (
+        <input type="hidden" name="athlete_id" value={athleteId} />
+      ) : (
+        <select name="athlete_id" className="input py-1" required defaultValue="">
+          <option value="" disabled>{t("Aggiungi atleta…")}</option>
+          {athletes?.map((a) => <option key={a.id} value={a.id}>{a.label}</option>)}
+        </select>
+      )}
+      <PreferenceFields initial={initial} />
       {state.error && <p className="text-xs text-red-700">{state.error}</p>}
       <div className="flex gap-2">
         <button className="btn-secondary py-1" disabled={pending}>{t(athleteId ? "Salva" : "Aggiungi")}</button>

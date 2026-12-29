@@ -8,7 +8,7 @@ import { getCurrentProfile } from "@/lib/auth";
 import { can } from "@/lib/permissions";
 import { redirect } from "next/navigation";
 import { Loading } from "@/components/lang";
-import { translator } from "@/lib/i18n";
+import { translator, type Translate } from "@/lib/i18n";
 import { getLang } from "@/lib/i18n/server";
 import { createClient } from "@/lib/supabase/server";
 import { addDays, formatDay, formatDeadline, isISODate, toRomeLocal, todayISO } from "@/lib/dates";
@@ -21,13 +21,13 @@ import {
 import {
   SLOTS,
   timePrefText,
-  type Guest,
+  type GuestRow,
   type Preferences,
   type Profile,
   type Slot,
 } from "@/lib/types";
 import { SurfacesProvider } from "@/components/surfaces";
-import { surfaceName } from "@/lib/surfaces";
+import { surfaceName, type SurfaceInfo } from "@/lib/surfaces";
 import { loadSurfaceChoices } from "@/lib/surfaces-server";
 import { PushToggle } from "@/components/push-toggle";
 import { CopyButton } from "@/components/copy-button";
@@ -110,7 +110,7 @@ async function Content({ searchParams }: Pick<PageProps<"/admin">, "searchParams
       .order("created_at")
       .returns<(ChangeRequest & { profiles: Athlete })[]>(),
     loadSurfaceChoices(supabase),
-    supabase.from("guests").select("id, slot, name, level").eq("day", day).order("name").returns<(Guest & { slot: Slot })[]>(),
+    supabase.from("guests").select("id, slot, name, level, surface, time_pref, time_from, time_to, note").eq("day", day).order("name").returns<GuestRow[]>(),
   ]);
   // com'è adesso la presenza di chi chiede un cambio, per confrontare prima e dopo
   const waitingChanges = (changes ?? []).filter((c) => c.status === "pending" && c.day >= todayISO());
@@ -305,28 +305,30 @@ async function Content({ searchParams }: Pick<PageProps<"/admin">, "searchParams
                 ) : (
                   <ol className="divide-y divide-stone-100">
                     {slotGuests.map((g) => (
-                      <li key={`ospite${g.id}`} className="flex items-center justify-between gap-2 py-2 text-sm">
-                        <span>
-                          {g.name}
-                          <GuestTag />
-                        </span>
-                        <span className="flex max-w-[55%] shrink-0 items-center gap-2">
-                          {g.level && <span className="rounded bg-stone-100 px-2 py-0.5 text-xs text-stone-700">{g.level}</span>}
-                          {editable && (
-                            <form action={removeGuest}>
-                              <input type="hidden" name="day" value={day} />
-                              <input type="hidden" name="guest_id" value={g.id} />
-                              <button className="text-stone-400 hover:text-red-700" aria-label={t("Togli ospite")} title={t("Togli ospite")}>
-                                ×
-                              </button>
-                            </form>
-                          )}
-                        </span>
+                      <li key={`ospite${g.id}`} className="py-2 text-sm">
+                        <div className="flex items-center justify-between gap-2">
+                          <span>
+                            {g.name}
+                            <GuestTag />
+                          </span>
+                          <span className="flex max-w-[55%] shrink-0 items-center gap-2">
+                            {g.level && <span className="rounded bg-stone-100 px-2 py-0.5 text-xs text-stone-700">{g.level}</span>}
+                            {editable && (
+                              <form action={removeGuest}>
+                                <input type="hidden" name="day" value={day} />
+                                <input type="hidden" name="guest_id" value={g.id} />
+                                <button className="text-stone-400 hover:text-red-700" aria-label={t("Togli ospite")} title={t("Togli ospite")}>
+                                  ×
+                                </button>
+                              </form>
+                            )}
+                          </span>
+                        </div>
+                        <PreferenceTags prefs={g} surfaces={choices.surfaces} t={t} />
                       </li>
                     ))}
                     {list.map((r) => {
                       const p = r.profiles;
-                      const time = timePrefText(r, t);
                       return (
                         <li key={p.id} className="py-2 text-sm">
                           <div className="flex items-center justify-between gap-2">
@@ -366,19 +368,7 @@ async function Content({ searchParams }: Pick<PageProps<"/admin">, "searchParams
                               )}
                             </span>
                           </div>
-                          {(r.surface !== "indifferente" || time || r.note) && (
-                            <div className="mt-1 flex flex-wrap gap-1 text-xs">
-                              {r.surface !== "indifferente" && (
-                                <span className="rounded bg-orange-50 px-1.5 py-0.5 text-orange-900">
-                                  {surfaceName(choices.surfaces, r.surface, t)}
-                                </span>
-                              )}
-                              {time && (
-                                <span className="rounded bg-sky-50 px-1.5 py-0.5 text-sky-900">⏰ {time}</span>
-                              )}
-                              {r.note && <span className="text-stone-500">“{r.note}”</span>}
-                            </div>
-                          )}
+                          <PreferenceTags prefs={r} surfaces={choices.surfaces} t={t} />
                           {editable && (
                             <EditAvailability
                               day={day}
@@ -412,6 +402,21 @@ async function Content({ searchParams }: Pick<PageProps<"/admin">, "searchParams
         </div>
       </div>
     </SurfacesProvider>
+  );
+}
+
+/** Superficie, orari e nota sotto il nome; niente se non ce ne sono. */
+function PreferenceTags({ prefs: p, surfaces, t }: { prefs: Preferences; surfaces: SurfaceInfo[]; t: Translate }) {
+  const time = timePrefText(p, t);
+  if (p.surface === "indifferente" && !time && !p.note) return null;
+  return (
+    <div className="mt-1 flex flex-wrap gap-1 text-xs">
+      {p.surface !== "indifferente" && (
+        <span className="rounded bg-orange-50 px-1.5 py-0.5 text-orange-900">{surfaceName(surfaces, p.surface, t)}</span>
+      )}
+      {time && <span className="rounded bg-sky-50 px-1.5 py-0.5 text-sky-900">⏰ {time}</span>}
+      {p.note && <span className="text-stone-500">“{p.note}”</span>}
+    </div>
   );
 }
 
