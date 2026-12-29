@@ -2,6 +2,7 @@
 
 import { useActionState } from "react";
 import Link from "next/link";
+import { ConfirmButton } from "@/components/confirm-button";
 import { useLang, useT } from "@/components/lang";
 import { useSurfaces } from "@/components/surfaces";
 import { formatDay } from "@/lib/dates";
@@ -47,7 +48,19 @@ export function ChangeRequests({ items, day }: { items: ChangeItem[]; day: strin
             <form action={action} className="flex gap-2">
               <input type="hidden" name="id" value={r.id} />
               <button name="decision" value="accept" className="btn py-1" disabled={pending}>{t("Accetta")}</button>
-              <button name="decision" value="reject" className="btn-secondary py-1" disabled={pending}>{t("Rifiuta")}</button>
+              <ConfirmButton
+                name="decision"
+                value="reject"
+                className="btn-secondary py-1"
+                disabled={pending}
+                message={t("Rifiutare la richiesta di cambio di {name} ({day}, {slot})? La presenza resta com'è e l'atleta riceverà la risposta.", {
+                  name: r.name,
+                  day: formatDay(r.day, lang),
+                  slot: t(r.slot),
+                })}
+              >
+                {t("Rifiuta")}
+              </ConfirmButton>
             </form>
           </li>
         ))}
