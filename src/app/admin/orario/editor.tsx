@@ -601,7 +601,7 @@ export function Editor({
                     {!readOnly && !moving && <NewSession
                       defaultStart={list.length ? list[list.length - 1].end : (slotSets[0]?.slots[0]?.start ?? "09:00")}
                       slots={slotSets.flatMap((s) => s.slots)}
-                      onCreate={(start, end, kind) => run(() => createSession(day, court.id, start, end, kind))}
+                      onCreate={(start, end, kind, label) => run(() => createSession(day, court.id, start, end, kind, label))}
                       pending={pending}
                     />}
                   </div>
@@ -1151,12 +1151,13 @@ function NewSession({
 }: {
   defaultStart: string;
   slots: { start: string; end: string }[];
-  onCreate: (start: string, end: string, kind: "training" | "blocked") => void;
+  onCreate: (start: string, end: string, kind: "training" | "blocked", label: string) => void;
   pending: boolean;
 }) {
   const t = useT();
   const [open, setOpen] = useState(false);
   const [kind, setKind] = useState<"training" | "blocked">("training");
+  const [reason, setReason] = useState("");
   const [start, setStart] = useState(defaultStart);
   const endFor = (st: string) => slots.find((s) => s.start === st)?.end ?? addMinutes(st, 90);
   const [end, setEnd] = useState(endFor(defaultStart));
@@ -1168,6 +1169,7 @@ function NewSession({
           setStart(defaultStart);
           setEnd(endFor(defaultStart));
           setKind("training");
+          setReason("");
           setOpen(true);
         }}
       >
@@ -1201,12 +1203,21 @@ function NewSession({
         />
         <input type="time" className="input py-1" value={end} onChange={(e) => setEnd(e.target.value)} />
       </div>
+      {kind === "blocked" && (
+        <input
+          className="input py-1"
+          placeholder={t("Motivo (facoltativo)")}
+          aria-label={t("Motivo (facoltativo)")}
+          value={reason}
+          onChange={(e) => setReason(e.target.value)}
+        />
+      )}
       <div className="flex gap-2">
         <button
           className="btn py-1"
           disabled={pending}
           onClick={() => {
-            onCreate(start, end, kind);
+            onCreate(start, end, kind, kind === "blocked" ? reason : "");
             setOpen(false);
           }}
         >

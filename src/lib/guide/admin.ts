@@ -323,7 +323,7 @@ If a coach was in sessions already published, the notification tells you which: 
 
 - Il pulsante con il nome di un gruppo di fasce, per esempio **＋ Estate**, crea le sue fasce su tutti i campi attivi. Dove un campo ha già una sessione in quell'orario, la fascia viene saltata. I gruppi si preparano in ${l("Impostazioni")}.
 - ${l("Copia campi e orari da")} riprende un altro giorno, con o senza allenatori. Gli atleti non vengono copiati.
-- ${l("Sessione / occupato")}, sotto un campo, ne crea una sola. Se il campo non è utilizzabile scegli ${l("Campo occupato")}.
+- ${l("Sessione / occupato")}, sotto un campo, ne crea una sola. Se il campo non è utilizzabile scegli ${l("Campo occupato")}: se vuoi, scrivi anche il motivo, che comparirà nell'orario pubblicato e nel PDF. Per aggiungerlo o cambiarlo dopo tocca ${l("Modifica")}.
 
 **Spostare o scambiare una sessione**
 
@@ -352,7 +352,7 @@ Atleti, note, titolo e allenatori seguono la loro sessione. Poi controlla gli av
 
 - The button with the name of a group of slots, for example **＋ Summer**, creates its slots on all active courts. If a court already has a session at that time, the slot is skipped. You set up the groups in ${l("Impostazioni")}.
 - ${l("Copia campi e orari da")} reuses another day, with or without coaches. Athletes are not copied.
-- ${l("Sessione / occupato")}, under a court, creates just one. If the court can't be used, choose ${l("Campo occupato")}.
+- ${l("Sessione / occupato")}, under a court, creates just one. If the court can't be used, choose ${l("Campo occupato")}: you can also write the reason, which will appear in the published schedule and in the PDF. To add or change it later, tap ${l("Modifica")}.
 
 **Move or swap a session**
 

@@ -37,6 +37,7 @@ export async function createSession(
   start: string,
   end: string,
   kind: "training" | "blocked" = "training",
+  label = "",
 ): Promise<Result> {
   const t = await getT();
   if (!isISODate(day) || !courtId || !TIME.test(start) || !TIME.test(end)) return { error: t("Dati non validi") };
@@ -46,7 +47,7 @@ export async function createSession(
   const supabase = await createClient();
   const { error } = await supabase
     .from("sessions")
-    .insert({ day, court_id: courtId, start_time: start, end_time: end, kind });
+    .insert({ day, court_id: courtId, start_time: start, end_time: end, kind, label: label.trim() || null });
   return error ? { error: t("Impossibile creare la sessione: {error}", { error: error.message }) } : done();
 }
 
