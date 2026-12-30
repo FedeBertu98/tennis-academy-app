@@ -70,6 +70,13 @@ async function Content({ searchParams }: Pick<PageProps<"/profilo">, "searchPara
       <ProfileForm profile={profile} />
       <EmailForm />
       <PasswordForm />
+      <section className="card flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <h2 className="font-semibold"><T k="Privacy" /></h2>
+          <p className="text-sm text-stone-600"><T k="Quali dati usiamo, chi li vede e quali sono i tuoi diritti." /></p>
+        </div>
+        <Link href="/privacy" className="btn-secondary"><T k="Informativa privacy" /></Link>
+      </section>
     </>
   );
 }
