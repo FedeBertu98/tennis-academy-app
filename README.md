@@ -286,6 +286,9 @@ l'amministratore vede la lista dei disponibili e (dal passo 2) compone e pubblic
 
 ## Privacy
 
+- **Informativa** (`/privacy`): si legge anche senza accesso, dalla pagina di accesso e dal Profilo, in italiano e inglese. I testi sono
+  in `src/lib/privacy/`. **Chi aggiunge o cambia un dato personale raccolto, o chi lo può vedere, aggiorna le due lingue e
+  `PRIVACY_UPDATED` nella stessa pull request.** Fa fede il testo italiano.
 - Email, telefono e data di nascita li leggono solo l'interessato e gli admin, anche a livello di database: la tabella
   `profiles` non li restituisce e l'app usa la funzione `full_profiles` (`src/lib/full-profiles.ts`).
 - Eliminando un utente il suo nome sparisce anche dagli orari già pubblicati.

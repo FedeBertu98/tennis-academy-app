@@ -1,4 +1,4 @@
-import { SECTION, account, forgotPassword, iconBadge, installApp, noNotifications, notifications, readAnnouncements } from "./common";
+import { SECTION, account, forgotPassword, iconBadge, installApp, noNotifications, notifications, privacyNotice, readAnnouncements } from "./common";
 import type { GuideSection } from "./types";
 
 export const athleteGuide: GuideSection[] = [
@@ -242,6 +242,7 @@ During the last month a notice appears on every page. After the contract expires
         },
       },
       account,
+      privacyNotice,
     ],
   },
   {

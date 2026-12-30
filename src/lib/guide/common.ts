@@ -147,6 +147,17 @@ You do all of this on the ${l("Profilo")} page.
   },
 };
 
+export const privacyNotice: Topic = {
+  id: "privacy",
+  title: { it: "Leggere l'informativa privacy", en: "Read the privacy notice" },
+  body: {
+    it: (l) => `
+In fondo alla pagina ${l("Profilo")} tocca ${l("Informativa privacy")}: spiega quali dati usa l'app, chi li vede, per quanto tempo restano e come chiedere di correggerli o cancellarli. Si può leggere anche dalla pagina di accesso, senza un account.`,
+    en: (l) => `
+At the bottom of the ${l("Profilo")} page, tap ${l("Informativa privacy")}: it explains what data the app uses, who sees it, how long it is kept and how to ask for it to be corrected or deleted. You can also read it from the login page, without an account.`,
+  },
+};
+
 export const forgotPassword: Topic = {
   id: "password-dimenticata",
   title: { it: "Ho dimenticato la password", en: "I forgot my password" },
@@ -233,7 +244,7 @@ The time limit has passed: tell an administrator right away on WhatsApp or by ph
   },
 };
 
-export const infoSection: GuideSection = { title: SECTION.info, topics: [readAnnouncements, account] };
+export const infoSection: GuideSection = { title: SECTION.info, topics: [readAnnouncements, account, privacyNotice] };
 
 /** Programma settimanale, per chi lo legge soltanto. */
 export const readProgram: Topic = {

@@ -113,11 +113,19 @@ export default function LoginPage() {
             {t("Password dimenticata?")}
           </Link>
         )}
+        {mode === "signup" && (
+          <p className="text-center text-sm text-stone-600">
+            {t("Prima di registrarti, leggi come usiamo i tuoi dati nell'informativa privacy qui sotto.")}
+          </p>
+        )}
       </form>
 
       {state.toConfirm && state.email && <ResendForm key={state.email} email={state.email} />}
 
-      <div className="mt-6 flex justify-center">
+      <Link href="/privacy" className="mt-6 block text-center text-sm text-brand-800 underline">
+        {t("Informativa privacy")}
+      </Link>
+      <div className="mt-4 flex justify-center">
         <LanguageSwitch />
       </div>
     </div>

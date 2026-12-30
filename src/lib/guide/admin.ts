@@ -1,4 +1,4 @@
-import { SECTION, account, forgotPassword, iconBadge, installApp, noNotifications, notifications } from "./common";
+import { SECTION, account, forgotPassword, iconBadge, installApp, noNotifications, notifications, privacyNotice } from "./common";
 import { fitnessTopics } from "./trainer";
 import type { GuideSection } from "./types";
 
@@ -837,7 +837,7 @@ Anyone who reports an absence in the app is not counted; anyone who does not com
       },
     ],
   },
-  { title: { it: "Profilo", en: "Profile" }, topics: [account] },
+  { title: { it: "Profilo", en: "Profile" }, topics: [account, privacyNotice] },
   {
     title: SECTION.help,
     topics: [

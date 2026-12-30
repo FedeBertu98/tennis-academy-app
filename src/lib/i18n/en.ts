@@ -1091,4 +1091,10 @@ export const en = {
   "C'è già un gruppo con questo nome.": "There is already a group with this name.",
   "Eliminare il gruppo {name} e tutti i suoi programmi, anche quelli passati? Non si può annullare.":
     "Delete the group {name} and all its programmes, past ones included? This can't be undone.",
+  Privacy: "Privacy",
+  "Informativa privacy": "Privacy notice",
+  "Aggiornata il {day}": "Updated on {day}",
+  "Quali dati usiamo, chi li vede e quali sono i tuoi diritti.": "What data we use, who sees it and what your rights are.",
+  "Prima di registrarti, leggi come usiamo i tuoi dati nell'informativa privacy qui sotto.":
+    "Before you sign up, read how we use your data in the privacy notice below.",
 } as const;
