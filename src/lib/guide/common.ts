@@ -15,8 +15,9 @@ export const installApp: Topic = {
     it: (l) => `
 **iPhone**
 1. Apri l'app con Safari.
-1. Tocca ${l("Condividi")}, il quadrato con la freccia.
-1. Scegli ${l("Aggiungi alla schermata Home")}.
+1. Tocca ${l("Condividi")}, il quadrato con la freccia. Se non lo vedi, tocca prima il pulsante accanto all'indirizzo: le tre linee a sinistra o i tre puntini a destra, a seconda dell'iPhone.
+1. Scegli ${l("Aggiungi alla schermata Home")}. Se non c'è, scorri in basso o tocca **Visualizza altro**.
+1. Tocca **Aggiungi**. Se vedi **Apri come app web**, lascialo acceso.
 
 Da quel momento apri l'app dalla sua icona. La prima volta può chiederti di accedere di nuovo.
 
@@ -29,8 +30,9 @@ Da quel momento apri l'app dalla sua icona. La prima volta può chiederti di acc
     en: (l) => `
 **iPhone**
 1. Open the app in Safari.
-1. Tap ${l("Condividi")}, the square with the arrow.
-1. Choose ${l("Aggiungi alla schermata Home")}.
+1. Tap ${l("Condividi")}, the square with the arrow. If you can't see it, first tap the button next to the address: the three lines on the left or the three dots on the right, depending on your iPhone.
+1. Choose ${l("Aggiungi alla schermata Home")}. If it isn't there, scroll down or tap **View More**.
+1. Tap **Add**. If you see **Open as Web App**, leave it on.
 
 From then on, open the app from its icon. The first time, it may ask you to log in again.
 
