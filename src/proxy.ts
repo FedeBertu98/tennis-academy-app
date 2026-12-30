@@ -37,14 +37,23 @@ export async function proxy(request: NextRequest) {
 
   const path = request.nextUrl.pathname;
   const isPublic = PUBLIC_PATHS.some((p) => path.startsWith(p));
-  if (!user && !isPublic) {
-    const url = request.nextUrl.clone();
-    url.pathname = "/login";
-    url.search = "";
-    return NextResponse.redirect(url);
-  }
+  if (!user && !isPublic) return redirectTo("/login");
+
+  // Chi ha già fatto l'accesso non deve rivedere il modulo: l'icona sulla schermata Home può essere stata
+  // salvata da /login e aprire sempre quella pagina. Con un parametro (NO_PROFILE_PATH) il modulo resta, per non girare in tondo.
+  if (user && request.method === "GET" && path === "/login" && !request.nextUrl.search) return redirectTo("/");
 
   return response;
+
+  function redirectTo(pathname: string) {
+    const url = request.nextUrl.clone();
+    url.pathname = pathname;
+    url.search = "";
+    const redirect = NextResponse.redirect(url);
+    // la sessione appena rinnovata va consegnata anche con il reindirizzamento, altrimenti si perde
+    response.cookies.getAll().forEach((cookie) => redirect.cookies.set(cookie));
+    return redirect;
+  }
 }
 
 export const config = {

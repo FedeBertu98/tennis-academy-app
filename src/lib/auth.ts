@@ -5,6 +5,9 @@ import { can, type Permission } from "./permissions";
 import { createClient } from "./supabase/server";
 import type { Profile, Role } from "./types";
 
+/** Sessione valida ma profilo non leggibile: il parametro evita che proxy.ts rimandi subito alla home. */
+const NO_PROFILE_PATH = "/login?profilo=mancante";
+
 /** Utente loggato + profilo, anche se in attesa di approvazione. Reindirizza al login se manca. */
 export async function getSignedInProfile(): Promise<Profile> {
   const supabase = await createClient();
@@ -16,7 +19,7 @@ export async function getSignedInProfile(): Promise<Profile> {
   const { data: profile } = await fullProfiles(supabase, (profiles) =>
     profiles.select("id, role, first_name, last_name, email, phone, birth_date, ranking_fitp, ranking_int, utr, sex, permissions").eq("id", user.id).single<Profile>(),
   );
-  if (!profile) redirect("/login");
+  if (!profile) redirect(NO_PROFILE_PATH);
   return profile;
 }
 
