@@ -803,7 +803,7 @@ You only find that week's training days and sessions, set in ${l("Impostazioni")
       },
     ],
   },
-  { title: { it: "Preparazione fisica", en: "Fitness training" }, topics: fitnessTopics },
+  { title: { it: "Preparazione fisica", en: "Fitness training" }, topics: fitnessTopics.filter((topic) => topic.id !== "riepilogo-mese") }, // l'admin usa Statistiche
   {
     title: { it: "Statistiche", en: "Statistics" },
     topics: [
@@ -833,6 +833,30 @@ In ${l("Statistiche")}, choose a period to see athletes per day, average attenda
 For camp athletes, the attendance rate counts only the days of the camp.
 
 Anyone who reports an absence in the app is not counted; anyone who does not come without saying so counts as present. For more accurate numbers, remove those who tell you in person from the availability list before the end of the day.`,
+        },
+      },
+      {
+        id: "statistiche-preparazione",
+        title: { it: "Confrontare tennis e preparazione", en: "Compare tennis and fitness training" },
+        body: {
+          it: (l) => `
+In ${l("Statistiche")} la preparazione fisica è accanto al tennis, per lo stesso periodo: in oro il tennis, in nero la preparazione. Trovi le presenze, i tipi di allenamento e le sessioni negative.
+
+- Nell'elenco degli atleti vedi per ognuno la frequenza nel tennis e le presenze in preparazione. Con ${l("Meno preparazione")} trovi per primi quelli che vengono meno, compreso chi non è mai venuto.
+- Tocca un atleta per i suoi numeri e, giorno per giorno, che cosa ha svolto in campo e in preparazione, con le note.
+
+**I due numeri non si sommano.** Il tennis conta chi ha dato la disponibilità, la preparazione chi è venuto davvero. Mattina e pomeriggio dello stesso giorno contano come due presenze in preparazione. Le sessioni negative non contano e sono indicate a parte.
+
+La preparazione in ${l("Statistiche")} la vedono solo gli amministratori. I preparatori hanno il loro ${l("Riepilogo del mese")}, senza i dati del tennis.`,
+          en: (l) => `
+In ${l("Statistiche")}, fitness training is next to tennis for the same period: tennis in gold, fitness training in black. You find attendances, types of training and poor sessions.
+
+- In the list of athletes you see each one's tennis attendance rate and fitness attendances. ${l("Meno preparazione")} puts those who come least first, including those who never came.
+- Tap an athlete for their numbers and, day by day, what they did on court and in fitness training, with the notes.
+
+**The two numbers are not added together.** Tennis counts who signed up, fitness training counts who actually came. Morning and afternoon on the same day count as two fitness attendances. Poor sessions do not count and are shown separately.
+
+Only administrators see fitness training in ${l("Statistiche")}. Fitness trainers have their own ${l("Riepilogo del mese")}, without the tennis data.`,
         },
       },
     ],

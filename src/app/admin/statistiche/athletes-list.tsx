@@ -15,19 +15,26 @@ export type AthleteRow = {
   rate: number;
   sessions: number;
   hours: string;
+  /** solo per l'admin */
+  fitness?: { sessions: number; negative: number };
 };
 
-type Sort = "most" | "least" | "name";
-const SORTS: { id: Sort; label: Key }[] = [
+type Sort = "most" | "least" | "name" | "mostFitness" | "leastFitness";
+const SORTS: { id: Sort; label: Key; fitness?: true }[] = [
   { id: "most", label: "Più presenti" },
   { id: "least", label: "Meno presenti" },
+  { id: "mostFitness", label: "Più preparazione", fitness: true },
+  { id: "leastFitness", label: "Meno preparazione", fitness: true },
   { id: "name", label: "Nome" },
 ];
 
 const byName = (a: AthleteRow, b: AthleteRow) => a.name.localeCompare(b.name, "it");
+const fitness = (r: AthleteRow) => r.fitness?.sessions ?? 0;
 const COMPARE: Record<Sort, (a: AthleteRow, b: AthleteRow) => number> = {
   most: (a, b) => b.rate - a.rate || b.days - a.days || byName(a, b),
   least: (a, b) => a.rate - b.rate || a.days - b.days || byName(a, b),
+  mostFitness: (a, b) => fitness(b) - fitness(a) || byName(a, b),
+  leastFitness: (a, b) => fitness(a) - fitness(b) || byName(a, b),
   name: byName,
 };
 
@@ -35,6 +42,7 @@ export function AthletesList({ rows, query }: { rows: AthleteRow[]; query: strin
   const t = useT();
   const [search, setSearch] = useState("");
   const [sort, setSort] = useState<Sort>("most");
+  const withFitness = rows.some((r) => r.fitness);
   const q = search.trim().toLowerCase();
   const list = rows.filter((r) => r.name.toLowerCase().includes(q)).sort(COMPARE[sort]);
 
@@ -54,7 +62,7 @@ export function AthletesList({ rows, query }: { rows: AthleteRow[]; query: strin
             className="input w-40 py-1"
           />
           <select value={sort} onChange={(e) => setSort(e.target.value as Sort)} aria-label={t("Ordine")} className="input w-auto py-1">
-            {SORTS.map((s) => (
+            {SORTS.filter((s) => withFitness || !s.fitness).map((s) => (
               <option key={s.id} value={s.id}>{t(s.label)}</option>
             ))}
           </select>
@@ -78,11 +86,23 @@ export function AthletesList({ rows, query }: { rows: AthleteRow[]; query: strin
                   <div className="text-xs text-stone-500">
                     {t("giorni presenti: {n} su {tot}", { n: r.days, tot: r.offered })} · {t("allenamenti in orario: {n}, ore: {h}", { n: r.sessions, h: r.hours })}
                   </div>
+                  {r.fitness && r.fitness.negative > 0 && (
+                    <div className="text-xs text-red-800">{t("sessioni negative: {n}", { n: r.fitness.negative })}</div>
+                  )}
                   <div className="mt-1 h-1.5 rounded-full bg-gold-100" aria-hidden>
                     <div className="h-full rounded-full bg-gold-600" style={{ width: `${r.rate}%` }} />
                   </div>
                 </div>
-                <span className="w-12 shrink-0 text-right font-semibold tabular-nums">{r.offered ? `${r.rate}%` : "–"}</span>
+                <span className="w-12 shrink-0 text-right font-semibold tabular-nums">
+                  {r.offered ? `${r.rate}%` : "–"}
+                  {r.fitness && <span className="block text-xs font-normal text-stone-500">{t("Tennis")}</span>}
+                </span>
+                {r.fitness && (
+                  <span className="w-12 shrink-0 text-right font-semibold tabular-nums">
+                    {r.fitness.sessions}
+                    <span className="block text-xs font-normal text-stone-500">{t("Prep.")}</span>
+                  </span>
+                )}
                 <span className="text-stone-400">›</span>
               </Link>
             </li>

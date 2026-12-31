@@ -63,14 +63,14 @@ Se un atleta svolge male l'allenamento o non lo completa, spunta ${l("Sessione n
 - mentre segni i presenti: vale per tutti gli atleti che stai segnando;
 - dopo, con ${l("Modifica")} accanto al nome in ${l("Presenti")}: vale solo per quell'atleta.
 
-Puoi scrivere il motivo nella nota. La sessione resta nel registro con l'etichetta rossa, ma nel riepilogo del mese non conta tra le presenze né tra i tipi di allenamento. Per farla contare di nuovo, togli la spunta.`,
+Puoi scrivere il motivo nella nota. La sessione resta nel registro con l'etichetta rossa, ma nei conteggi non entra tra le presenze né tra i tipi di allenamento. Per farla contare di nuovo, togli la spunta.`,
       en: (l) => `
 If an athlete does the training badly or does not complete it, tick ${l("Sessione negativa")}:
 
 - while marking who attended: it applies to all the athletes you are marking;
 - afterwards, with ${l("Modifica")} next to the name under ${l("Presenti")}: it applies to that athlete only.
 
-You can write the reason in the note. The session stays in the record with a red label, but in the monthly summary it does not count as an attendance or towards the types of training. To make it count again, untick the box.`,
+You can write the reason in the note. The session stays in the record with a red label, but in the totals it does not count as an attendance or towards the types of training. To make it count again, untick the box.`,
     },
   },
   {
