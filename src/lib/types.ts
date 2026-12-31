@@ -106,6 +106,8 @@ export type FitnessRecord = {
   slot: Slot;
   types: string[];
   note: string | null;
+  /** svolta male o non completata: non conta nel riepilogo */
+  negative: boolean;
   recorded_by_name: string | null;
 };
 

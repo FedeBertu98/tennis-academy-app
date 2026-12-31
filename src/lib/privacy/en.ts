@@ -41,7 +41,7 @@ export const privacyEn: PrivacyText = {
           ["Attendance, surface and time preferences, notes", "Athletes", "Attendance yes, to be included in the schedule; the rest no"],
           ["Absences, late requests and change requests, with the reason", "Athletes; for absences, coaches and fitness trainers too", "Yes, when you send one"],
           ["Assigned training sessions: day, time, court, coach, any note", "Athletes and coaches", "Entered by the staff"],
-          ["Attendance at fitness training, type of training, any note", "Athletes", "Entered by the staff"],
+          ["Attendance at fitness training, type of training, any poor session (done badly or not completed), any note", "Athletes", "Entered by the staff"],
           ["Training contract: start and end date", "Athletes", "Entered by administrators"],
           ["Camp: arrival and departure day, morning or afternoon", "Athletes on a camp", "Entered by administrators"],
           ["Preferences for preparing the schedule: preferred coaches for an athlete, ages and rankings best suited to a coach", "Athletes and coaches", "Entered by administrators"],

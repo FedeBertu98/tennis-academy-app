@@ -3,7 +3,7 @@ import Link from "next/link";
 import { requireRole } from "@/lib/auth";
 import { Loading } from "@/components/lang";
 import { addDays, formatDay, todayISO } from "@/lib/dates";
-import { countTypes, type FitnessAthlete } from "@/lib/fitness";
+import { counted, countTypes, type FitnessAthlete } from "@/lib/fitness";
 import { translator } from "@/lib/i18n";
 import { getLang } from "@/lib/i18n/server";
 import { createClient } from "@/lib/supabase/server";
@@ -41,6 +41,7 @@ async function Content({ searchParams }: Pick<PageProps<"/preparazione/riepilogo
   const athletes = (data ?? []) as FitnessAthlete[];
   const sessions = athletes.flatMap((a) => a.sessions);
   const came = athletes.filter((a) => a.sessions.length > 0);
+  const valid = counted(sessions).length;
   const types = countTypes(sessions);
 
   return (
@@ -66,23 +67,32 @@ async function Content({ searchParams }: Pick<PageProps<"/preparazione/riepilogo
       ) : (
         <section className="card">
           <p className="text-sm">
-            {t("Atleti venuti almeno una volta: {n}. Presenze in tutto: {tot}.", { n: came.length, tot: sessions.length })}
+            {t("Atleti venuti almeno una volta: {n}. Presenze in tutto: {tot}.", { n: came.length, tot: valid })}
           </p>
-          <h2 className="mb-2 mt-4 font-semibold">{t("Presenze per tipo di allenamento")}</h2>
-          <ul className="space-y-2 text-sm">
-            {types.map(({ name, count }) => (
-              <li key={name} className="flex items-center gap-2">
-                <span className="w-32 shrink-0 break-words sm:w-48">{name}</span>
-                <span className="flex min-w-0 flex-1 items-center gap-2">
-                  <span className="h-3 rounded-r bg-gold-600" style={{ width: `${(count / types[0].count) * 80}%` }} aria-hidden />
-                  <span className="tabular-nums text-stone-700">{count}</span>
-                </span>
-              </li>
-            ))}
-          </ul>
-          <p className="mt-3 text-xs text-stone-600">
-            {t("Mattina e pomeriggio dello stesso giorno contano come due presenze. Chi ha svolto più tipi nello stesso allenamento conta in ognuno.")}
-          </p>
+          {valid < sessions.length && (
+            <p className="mt-1 text-sm text-stone-600">
+              {t("Sessioni negative, non contate: {n}.", { n: sessions.length - valid })}
+            </p>
+          )}
+          {types.length > 0 && (
+            <>
+              <h2 className="mb-2 mt-4 font-semibold">{t("Presenze per tipo di allenamento")}</h2>
+              <ul className="space-y-2 text-sm">
+                {types.map(({ name, count }) => (
+                  <li key={name} className="flex items-center gap-2">
+                    <span className="w-32 shrink-0 break-words sm:w-48">{name}</span>
+                    <span className="flex min-w-0 flex-1 items-center gap-2">
+                      <span className="h-3 rounded-r bg-gold-600" style={{ width: `${(count / types[0].count) * 80}%` }} aria-hidden />
+                      <span className="tabular-nums text-stone-700">{count}</span>
+                    </span>
+                  </li>
+                ))}
+              </ul>
+              <p className="mt-3 text-xs text-stone-600">
+                {t("Mattina e pomeriggio dello stesso giorno contano come due presenze. Chi ha svolto più tipi nello stesso allenamento conta in ognuno.")}
+              </p>
+            </>
+          )}
         </section>
       )}
 

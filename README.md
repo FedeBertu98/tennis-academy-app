@@ -225,6 +225,9 @@ l'amministratore vede la lista dei disponibili e (dal passo 2) compone e pubblic
   preparatore vede solo il nome.
 - **Riepilogo del mese** (stesse persone): presenze per tipo di allenamento e, per ogni atleta, quante volte è venuto,
   che tipi ha svolto e l'elenco degli allenamenti. Mattina e pomeriggio dello stesso giorno contano come due presenze.
+- **Sessione negativa** (svolta male o non completata): si spunta segnando i presenti o con "Modifica". Resta nel registro con
+  un'etichetta rossa ma non conta nel riepilogo, che ne indica il numero a parte. Serve la migration 40, da eseguire prima di
+  mettere online l'app.
 - Servono le migration 14 e 15.
 
 ## Programma di allenamento

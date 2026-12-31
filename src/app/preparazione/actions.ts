@@ -20,6 +20,7 @@ export async function markPresent(input: {
   athletes: string[];
   types: string[];
   note: string;
+  negative: boolean;
 }): Promise<{ added: number } | Failed> {
   const t = await getT();
   await requireRole("trainer", "admin");
@@ -34,13 +35,17 @@ export async function markPresent(input: {
     p_athletes: input.athletes,
     p_types: types,
     p_note: cleanNote(input.note),
+    p_negative: input.negative === true,
   });
   if (error) return { error: translateKnown(t, error.message) };
   revalidatePath("/preparazione");
   return { added: data as number };
 }
 
-export async function updateRecord(id: number, input: { types: string[]; note: string }): Promise<{ ok: true } | Failed> {
+export async function updateRecord(
+  id: number,
+  input: { types: string[]; note: string; negative: boolean },
+): Promise<{ ok: true } | Failed> {
   const t = await getT();
   await requireRole("trainer", "admin");
   const types = cleanTypes(input.types);
@@ -48,7 +53,7 @@ export async function updateRecord(id: number, input: { types: string[]; note: s
   const supabase = await createClient();
   const { error, count } = await supabase
     .from("fitness_attendance")
-    .update({ types, note: cleanNote(input.note) }, { count: "exact" })
+    .update({ types, note: cleanNote(input.note), negative: input.negative === true }, { count: "exact" })
     .eq("id", id);
   if (error || !count) return { error: t("Operazione non riuscita, riprova") };
   revalidatePath("/preparazione");

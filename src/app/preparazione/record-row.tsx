@@ -4,6 +4,7 @@ import { useState, useTransition } from "react";
 import { useT } from "@/components/lang";
 import type { FitnessRecord } from "@/lib/types";
 import { removeRecord, updateRecord } from "./actions";
+import { NegativeBadge, NegativeCheckbox } from "./negative";
 import { TypeChips } from "./type-chips";
 
 /** Un atleta presente: si possono correggere tipo e nota, o toglierlo. */
@@ -12,6 +13,7 @@ export function RecordRow({ record: r, types }: { record: FitnessRecord; types: 
   const [editing, setEditing] = useState(false);
   const [chosen, setChosen] = useState(r.types);
   const [note, setNote] = useState(r.note ?? "");
+  const [negative, setNegative] = useState(r.negative);
   const [error, setError] = useState<string | null>(null);
   const [pending, startTransition] = useTransition();
   const name = `${r.last_name} ${r.first_name}`.trim();
@@ -31,6 +33,7 @@ export function RecordRow({ record: r, types }: { record: FitnessRecord; types: 
           {!editing && (
             <>
               <div className="mt-1 flex flex-wrap gap-1">
+                {r.negative && <NegativeBadge />}
                 {r.types.map((x) => <span key={x} className="rounded bg-gold-100 px-1.5 py-0.5 text-xs">{x}</span>)}
               </div>
               {r.note && <div className="mt-1 text-stone-700">{r.note}</div>}
@@ -46,6 +49,7 @@ export function RecordRow({ record: r, types }: { record: FitnessRecord; types: 
               onClick={() => {
                 setChosen(r.types);
                 setNote(r.note ?? "");
+                setNegative(r.negative);
                 setEditing(true);
               }}
             >
@@ -67,7 +71,7 @@ export function RecordRow({ record: r, types }: { record: FitnessRecord; types: 
           className="space-y-2"
           onSubmit={(e) => {
             e.preventDefault();
-            run(() => updateRecord(r.id, { types: chosen, note }));
+            run(() => updateRecord(r.id, { types: chosen, note, negative }));
           }}
         >
           {/* anche i tipi già registrati ma tolti dall'elenco */}
@@ -80,6 +84,7 @@ export function RecordRow({ record: r, types }: { record: FitnessRecord; types: 
             value={note}
             onChange={(e) => setNote(e.target.value)}
           />
+          <NegativeCheckbox checked={negative} onChange={setNegative} />
           <div className="flex gap-2">
             <button className="btn py-1" disabled={pending}>{t(pending ? "Salvo…" : "Salva")}</button>
             <button type="button" className="btn-secondary py-1" onClick={() => setEditing(false)}>{t("Annulla")}</button>
