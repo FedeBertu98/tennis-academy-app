@@ -15,7 +15,7 @@ export type AthleteRow = {
   rate: number;
   sessions: number;
   hours: string;
-  /** solo per l'admin */
+  /** manca se la migration 41 non è stata eseguita */
   fitness?: { sessions: number; negative: number };
 };
 

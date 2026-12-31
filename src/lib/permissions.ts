@@ -17,7 +17,7 @@ export const PERMISSION_HELP: Record<Permission, Key> = {
   schedule: "Gestisce i disponibili, risponde alle richieste, compone e pubblica l'orario, annulla per pioggia. Non può modificare i giorni passati.",
   announcements: "Scrive avvisi a chi vuole. Può modificare o eliminare solo i propri.",
   absences: "Vede le assenze di tutti con il motivo, le segna e le toglie.",
-  stats: "Consulta le presenze di tutti gli atleti.",
+  stats: "Consulta le presenze di tutti gli atleti, nel tennis e nella preparazione fisica, con le note dei preparatori.",
   courts: "Modifica campi, superfici, numero di atleti per campo e fasce standard.",
 };
 

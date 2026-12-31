@@ -40,15 +40,14 @@ async function Content({ params, searchParams }: PageProps<"/admin/statistiche/[
   const args = { p_athlete: id, d_from: period.from, d_to: period.to };
   const [{ data, error }, prep] = await Promise.all([
     supabase.rpc("athlete_attendance", args),
-    // solo per l'admin, come nella pagina generale
-    me.role === "admin" ? supabase.rpc("athlete_fitness", args) : null,
+    supabase.rpc("athlete_fitness", args),
   ]);
 
   const days = (data ?? []) as AthleteDay[];
   const present = days.filter((d) => d.slots.length > 0);
   const sessions = days.flatMap((d) => d.sessions);
   const hours = sessions.reduce((n, s) => n + s.minutes, 0) / 60;
-  const fitness = prep && !prep.error ? (prep.data as FitnessSession[]) : null;
+  const fitness = !prep.error ? (prep.data as FitnessSession[]) : null;
   const valid = counted(fitness ?? []);
 
   const tennisByDay = new Map(days.map((d) => [d.day, d]));
@@ -86,7 +85,7 @@ async function Content({ params, searchParams }: PageProps<"/admin/statistiche/[
       </div>
       <PeriodPicker period={period} path={`/admin/statistiche/${id}`} today={todayISO()} t={t} />
 
-      {prep?.error && <StatsError error={prep.error} fitness t={t} />}
+      {prep.error && <StatsError error={prep.error} fitness t={t} />}
       {error ? (
         <StatsError error={error} t={t} />
       ) : allDays.length === 0 ? (

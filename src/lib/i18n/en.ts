@@ -561,7 +561,6 @@ export const en = {
     "Tennis and fitness training are not added together: the first counts who signed up, the second who came.",
   "Per vedere qui la preparazione esegui in Supabase il file 41-statistiche-preparazione.sql.":
     "To see fitness training here, run the file 41-statistiche-preparazione.sql in Supabase.",
-  "Solo i preparatori fisici e gli amministratori possono vedere la preparazione.": "Only fitness trainers and administrators can see fitness training.",
   "Ultimi 7 giorni": "Last 7 days",
   "Ultimi 30 giorni": "Last 30 days",
   "Questo mese": "This month",
@@ -1010,7 +1009,8 @@ export const en = {
   "Gestisce i disponibili, risponde alle richieste, compone e pubblica l'orario, annulla per pioggia. Non può modificare i giorni passati.": "Manages availability, answers requests, builds and publishes the schedule, cancels for rain. Can't change past days.",
   "Scrive avvisi a chi vuole. Può modificare o eliminare solo i propri.": "Writes announcements to anyone. Can edit or delete only their own.",
   "Vede le assenze di tutti con il motivo, le segna e le toglie.": "Sees everyone's absences with the reason, marks and removes them.",
-  "Consulta le presenze di tutti gli atleti.": "Views the attendance of all athletes.",
+  "Consulta le presenze di tutti gli atleti, nel tennis e nella preparazione fisica, con le note dei preparatori.":
+    "Views the attendance of all athletes, in tennis and fitness training, with the fitness trainers' notes.",
   "Modifica campi, superfici, numero di atleti per campo e fasce standard.": "Edits courts, surfaces, athletes per court and standard time slots.",
   "Componi orario": "Build schedule",
   "inviata da {name}": "sent by {name}",

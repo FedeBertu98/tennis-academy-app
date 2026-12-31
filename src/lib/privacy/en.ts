@@ -98,7 +98,7 @@ export const privacyEn: PrivacyText = {
           ["All users", "The published schedule: names of athletes, guests and coaches, guests' level, court, times and any notes next to the name"],
           ["Coaches", "Also athletes' ranking, UTR, sex, camp dates, attendance, preferences, requests and absences with the reasons, and each day's guests with their preferences"],
           ["Fitness trainers", "Athletes' names, attendance days and fitness training records"],
-          ["Coaches and fitness trainers with additional features", "Also the data needed for the feature given to them by administrators: available athletes and schedule, attendance statistics, staff absences, sending announcements"],
+          ["Coaches and fitness trainers with additional features", "Also the data needed for the feature given to them by administrators: available athletes and schedule, attendance statistics for tennis and fitness training (with types of training, poor sessions and notes), staff absences, sending announcements"],
           ["Administrators", "All data, including contact details, date of birth and statistics"],
         ),
         p("Contact details and date of birth are visible only to the person concerned and to administrators, whatever features the staff have."),

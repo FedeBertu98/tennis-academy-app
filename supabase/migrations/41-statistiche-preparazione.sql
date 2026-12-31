@@ -1,21 +1,25 @@
 -- =====================================================================
--- Statistiche: la preparazione fisica accanto al tennis, per l'admin.
+-- Statistiche: la preparazione fisica accanto al tennis, per gli admin e per
+-- chi ha il permesso Statistiche.
 -- Solo lettura: aggiunge due funzioni e non cambia nessun dato.
 -- Si può eseguire anche più di una volta, prima della messa online.
--- Richiede le migration 14 e 40.
+-- Richiede le migration 14, 32 e 40.
 --
 -- Le sessioni negative non contano tra le presenze né tra i tipi: il loro
 -- numero è a parte. Mattina e pomeriggio sono due presenze.
+--
+-- "security definer" perché il registro della preparazione lo leggono solo preparatori e
+-- admin: chi ha il permesso Statistiche lo vede da queste due funzioni e non può modificarlo.
 -- =====================================================================
 
 -- Totali per giorno, per atleta e per tipo. Un solo valore jsonb: non risente del limite di righe dell'API.
 create or replace function public.fitness_stats(d_from date, d_to date)
 returns jsonb
-language plpgsql stable security invoker set search_path = public
+language plpgsql stable security definer set search_path = public
 as $$
 begin
-  if not public.is_fitness_staff() then
-    raise exception 'Solo i preparatori fisici e gli amministratori possono vedere la preparazione.';
+  if not public.has_permission('stats') then
+    raise exception 'Solo un amministratore può vedere le statistiche';
   end if;
   return (
     with f as (
@@ -51,11 +55,11 @@ $$;
 -- Le sessioni di un atleta, dalla più recente, negative comprese
 create or replace function public.athlete_fitness(p_athlete uuid, d_from date, d_to date)
 returns jsonb
-language plpgsql stable security invoker set search_path = public
+language plpgsql stable security definer set search_path = public
 as $$
 begin
-  if not public.is_fitness_staff() then
-    raise exception 'Solo i preparatori fisici e gli amministratori possono vedere la preparazione.';
+  if not public.has_permission('stats') then
+    raise exception 'Solo un amministratore può vedere le statistiche';
   end if;
   return (
     select coalesce(jsonb_agg(jsonb_build_object(

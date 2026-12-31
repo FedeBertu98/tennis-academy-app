@@ -42,17 +42,15 @@ export default function StatistichePage({ searchParams }: PageProps<"/admin/stat
 }
 
 async function Content({ searchParams }: Pick<PageProps<"/admin/statistiche">, "searchParams">) {
-  const me = await requirePermission("stats");
+  await requirePermission("stats");
   const lang = await getLang();
   const t = translator(lang);
   const period = parsePeriod(await searchParams);
   const supabase = await createClient();
 
-  // la preparazione la vede solo l'admin: i preparatori hanno il loro riepilogo, gli allenatori con il permesso no
-  const isAdmin = me.role === "admin";
   const [{ data, error }, prep, { data: profiles }, off] = await Promise.all([
     supabase.rpc("attendance_stats", { d_from: period.from, d_to: period.to }),
-    isAdmin ? supabase.rpc("fitness_stats", { d_from: period.from, d_to: period.to }) : null,
+    supabase.rpc("fitness_stats", { d_from: period.from, d_to: period.to }),
     supabase
       .from("profiles")
       .select("id, first_name, last_name, ranking_fitp, ranking_int, utr")
@@ -63,7 +61,7 @@ async function Content({ searchParams }: Pick<PageProps<"/admin/statistiche">, "
   if (error) return <>{picker}<StatsError error={error} t={t} /></>;
 
   const { days, athletes } = data as Stats;
-  const fitness = prep && !prep.error ? (prep.data as FitnessStats) : null;
+  const fitness = !prep.error ? (prep.data as FitnessStats) : null;
   const fitnessOf = new Map(fitness?.athletes.map((a) => [a.id, a]));
   const listed = new Set(athletes.map((a) => a.id));
   // chi ha fatto solo preparazione e non è più un atleta manca dalle statistiche del tennis
@@ -91,7 +89,7 @@ async function Content({ searchParams }: Pick<PageProps<"/admin/statistiche">, "
       };
     });
 
-  const prepError = prep?.error && <StatsError error={prep.error} fitness t={t} />;
+  const prepError = prep.error && <StatsError error={prep.error} fitness t={t} />;
   if (days.length === 0 && !fitness?.days.length)
     return (
       <>

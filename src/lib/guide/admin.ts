@@ -698,7 +698,7 @@ Così una persona dello staff può aiutarti senza diventare amministratore. Le s
 - ${l("Disponibili e orario")}: gestisce i disponibili, risponde alle richieste, compone e pubblica l'orario, annulla per pioggia. Riceve le notifiche di richieste e assenze degli atleti, e le richieste in attesa contano nel numero sull'icona. Non può modificare i giorni passati.
 - ${l("Inviare comunicazioni")}: scrive avvisi, e può modificare o eliminare solo i propri. Tu vedi chi li ha inviati.
 - ${l("Assenze di tutto lo staff")}: vede le assenze di tutti con il motivo, le segna e le toglie. Riceve le notifiche.
-- ${l("Statistiche")}: consulta le presenze di tutti gli atleti.
+- ${l("Statistiche")}: consulta le presenze di tutti gli atleti, nel tennis e nella preparazione fisica, con le note dei preparatori.
 - ${l("Campi e fasce standard")}: modifica campi, superfici, atleti per campo e fasce standard.
 
 Utenti, ruoli, permessi, impostazioni generali e programma di allenamento restano solo agli amministratori. Nemmeno chi ha tutti i permessi vede email, telefono e data di nascita degli altri.
@@ -714,7 +714,7 @@ This lets a member of staff help you without becoming an administrator. They kee
 - ${l("Disponibili e orario")}: manages availability, answers requests, builds and publishes the schedule, cancels for rain. They get notifications of athletes' requests and absences, and waiting requests count in the number on the icon. They can't change past days.
 - ${l("Inviare comunicazioni")}: writes announcements, and can edit or delete only their own. You can see who sent them.
 - ${l("Assenze di tutto lo staff")}: sees everyone's absences with the reason, marks and removes them. They get the notifications.
-- ${l("Statistiche")}: views the attendance of all athletes.
+- ${l("Statistiche")}: views the attendance of all athletes, in tennis and fitness training, with the fitness trainers' notes.
 - ${l("Campi e fasce standard")}: edits courts, surfaces, athletes per court and standard time slots.
 
 Users, roles, permissions, general settings and the training programme stay with administrators only. Not even someone with every permission can see other people's email, phone number or date of birth.
@@ -847,7 +847,7 @@ In ${l("Statistiche")} la preparazione fisica è accanto al tennis, per lo stess
 
 **I due numeri non si sommano.** Il tennis conta chi ha dato la disponibilità, la preparazione chi è venuto davvero. Mattina e pomeriggio dello stesso giorno contano come due presenze in preparazione. Le sessioni negative non contano e sono indicate a parte.
 
-La preparazione in ${l("Statistiche")} la vedono solo gli amministratori. I preparatori hanno il loro ${l("Riepilogo del mese")}, senza i dati del tennis.`,
+La pagina ${l("Statistiche")} la vedono gli amministratori e chi nello staff ha il permesso ${l("Statistiche")}. Gli altri preparatori hanno solo il ${l("Riepilogo del mese")}, senza i dati del tennis.`,
           en: (l) => `
 In ${l("Statistiche")}, fitness training is next to tennis for the same period: tennis in gold, fitness training in black. You find attendances, types of training and poor sessions.
 
@@ -856,7 +856,7 @@ In ${l("Statistiche")}, fitness training is next to tennis for the same period: 
 
 **The two numbers are not added together.** Tennis counts who signed up, fitness training counts who actually came. Morning and afternoon on the same day count as two fitness attendances. Poor sessions do not count and are shown separately.
 
-Only administrators see fitness training in ${l("Statistiche")}. Fitness trainers have their own ${l("Riepilogo del mese")}, without the tennis data.`,
+The ${l("Statistiche")} page is for administrators and for staff with the ${l("Statistiche")} permission. Other fitness trainers only have the ${l("Riepilogo del mese")}, without the tennis data.`,
         },
       },
     ],
