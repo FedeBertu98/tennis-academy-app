@@ -16,6 +16,7 @@ import { isPermission } from "@/lib/permissions";
 import { setAccountActive } from "@/lib/account-active";
 import { parseContract } from "@/lib/contracts";
 import { parseStage } from "@/lib/stage";
+import { WEEKLY_MAX } from "@/lib/weekly-limits";
 import { ROLE_LABEL, isAssignableRole, isRequestableRole, type Role, type Slot } from "@/lib/types";
 
 const NO_KEY =
@@ -122,6 +123,21 @@ export async function saveCoachGroups(_: AdminState, formData: FormData): Promis
   if (error) return { error: t("Non riuscito: {error}", { error: translateKnown(t, error.message) }) };
   revalidatePath(`/admin/utenti/${id}`);
   return { ok: t("Età e classifiche salvate ✓") };
+}
+
+/** Massimo di sessioni settimanali di un atleta: campo vuoto = nessun massimo. */
+export async function saveWeeklyLimit(_: AdminState, formData: FormData): Promise<AdminState> {
+  const t = await getT();
+  await requireRole("admin");
+  const text = String(formData.get("max_sessions") ?? "").trim();
+  const max = text ? Number(text) : null;
+  if (max !== null && !(Number.isInteger(max) && max >= 1 && max <= WEEKLY_MAX))
+    return { error: t("Scrivi un numero da 1 a {max}, o lascia vuoto.", { max: WEEKLY_MAX }) };
+  const supabase = await createClient();
+  const { error } = await supabase.rpc("set_weekly_limit", { p_athlete: String(formData.get("id") ?? ""), p_max: max });
+  if (error) return { error: t("Non riuscito: {error}", { error: translateKnown(t, error.message) }) };
+  revalidatePath("/admin", "layout");
+  return { ok: t(max === null ? "Massimo tolto ✓" : "Massimo salvato ✓") };
 }
 
 /** Periodo del contratto di allenamento di un atleta: sostituisce quello salvato. */

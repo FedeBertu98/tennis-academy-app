@@ -393,7 +393,8 @@ In alto vedi quanti sono: tocca la riga rossa per leggere quali. Sono segnati in
 - Un allenatore è su due campi alla stessa ora.
 - Una sessione ha meno atleti del minimo del campo. In alto una riga gialla dice quante sono: toccala per leggere quali. Le sessioni ancora vuote non contano.
 - Superficie, orario o disponibilità dell'atleta non sono rispettati.
-- Un atleta o un allenatore inserito ha comunicato l'assenza.`,
+- Un atleta o un allenatore inserito ha comunicato l'assenza.
+- Un atleta ha più sessioni in settimana del suo massimo. In alto una riga gialla dice quanti sono: toccala per leggere chi. Il massimo si imposta nella scheda dell'atleta.`,
           en: () => `
 **These block publishing**
 
@@ -409,7 +410,8 @@ At the top you see how many there are: tap the red line to read which ones. They
 - A coach is on two courts at the same time.
 - A session has fewer athletes than the court's minimum. A yellow line at the top says how many: tap it to read which ones. Sessions that are still empty do not count.
 - An athlete's surface, time or availability is not respected.
-- An athlete or coach in the schedule has reported an absence.`,
+- An athlete or coach in the schedule has reported an absence.
+- An athlete has more sessions in the week than their maximum. A yellow line at the top says how many athletes: tap it to read who. You set the maximum on the athlete's page.`,
         },
       },
       {
@@ -634,6 +636,38 @@ Nell'elenco ${l("Utenti")} vedi chi ha il contratto in scadenza o scaduto. Le da
 - **Renewal:** enter the new dates and save. The notice goes away.
 
 The ${l("Utenti")} list shows whose contract is about to expire or has expired. Only administrators and the athlete, on their ${l("Profilo")} page, can see the dates: coaches and fitness trainers can't. If you don't enter a contract, the athlete gets no notices.`,
+        },
+      },
+      {
+        id: "massimo-settimanale",
+        title: { it: "Impostare il massimo di sessioni settimanali di un atleta", en: "Set an athlete's maximum weekly sessions" },
+        body: {
+          it: (l) => `
+1. In ${l("Utenti")} tocca il nome dell'atleta.
+1. In ${l("Massimo di sessioni settimanali")} scrivi il numero. Per toglierlo svuota la casella.
+1. Tocca ${l("Salva massimo")}.
+
+La settimana va da lunedì a domenica. Quando un atleta supera il massimo vedi un avviso, ma **non si blocca nulla**:
+
+- **In ${l("Orario")}:** accanto a chi ha un massimo leggi a quante sessioni è, per esempio «3 su 4 in settimana». Contano quelle in cui è inserito, anche se l'orario non è ancora pubblicato. Non contano gli allenamenti annullati e quelli da cui è assente.
+- **In ${l("Disponibili")}:** un avviso sotto il nome segnala chi si è prenotato per più mattine e pomeriggi del suo massimo.
+
+Mattina e pomeriggio dello stesso giorno contano come due sessioni. La preparazione fisica non conta.
+
+Il numero lo impostano solo gli amministratori. Gli avvisi li vede anche chi ha il permesso ${l("Disponibili e orario")}; l'atleta no.`,
+          en: (l) => `
+1. In ${l("Utenti")}, tap the athlete's name.
+1. Under ${l("Massimo di sessioni settimanali")}, enter the number. To remove it, empty the box.
+1. Tap ${l("Salva massimo")}.
+
+The week runs from Monday to Sunday. When an athlete goes over the maximum you see a warning, but **nothing is blocked**:
+
+- **In ${l("Orario")}:** next to anyone with a maximum you read how many sessions they have, for example “3 of 4 this week”. It counts the ones they are in, even if the schedule is not published yet. Cancelled sessions and those they are absent from do not count.
+- **In ${l("Disponibili")}:** a warning under the name marks anyone who booked more mornings and afternoons than their maximum.
+
+Morning and afternoon on the same day count as two sessions. Fitness training does not count.
+
+Only administrators set the number. People with the ${l("Disponibili e orario")} permission see the warnings too; the athlete does not.`,
         },
       },
       {

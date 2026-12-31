@@ -1088,6 +1088,25 @@ export const en = {
   "Solo un amministratore può gestire i contratti": "Only an administrator can manage contracts",
   "Il contratto si inserisce solo per gli atleti": "Contracts can only be entered for athletes",
 
+  // massimo di sessioni settimanali
+  "Massimo di sessioni settimanali": "Maximum weekly sessions",
+  "Se lo supera vedi un avviso in Orario e in Disponibili, ma non si blocca nulla. L'atleta non vede questo numero.":
+    "If they go over it you see a warning in Schedule and Availability, but nothing is blocked. The athlete doesn't see this number.",
+  "Sessioni a settimana, da lunedì a domenica": "Sessions per week, Monday to Sunday",
+  "Vuoto = nessun massimo.": "Empty = no maximum.",
+  "Salva massimo": "Save maximum",
+  "Massimo salvato ✓": "Maximum saved ✓",
+  "Massimo tolto ✓": "Maximum removed ✓",
+  "Scrivi un numero da 1 a {max}, o lascia vuoto.": "Enter a number from 1 to {max}, or leave it empty.",
+  "Solo un amministratore può impostare il massimo di sessioni": "Only an administrator can set the maximum number of sessions",
+  "Il massimo di sessioni si imposta solo per gli atleti": "The maximum number of sessions can only be set for athletes",
+  "{n} su {max} in settimana": "{n} of {max} this week",
+  "al massimo": "at the maximum",
+  "{n} prenotate in settimana, massimo {max}": "{n} booked this week, maximum {max}",
+  "{n} sessioni in settimana, massimo {max}": "{n} sessions this week, maximum {max}",
+  "1 atleta oltre il massimo di sessioni settimanali": "1 athlete over the maximum weekly sessions",
+  "{n} atleti oltre il massimo di sessioni settimanali": "{n} athletes over the maximum weekly sessions",
+
   // programma di allenamento
   "Programma di allenamento": "Training programme",
   Programma: "Programme",

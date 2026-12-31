@@ -38,6 +38,8 @@ import {
 type Person = { id: string; name: string };
 const MOVE_BUTTON =
   "w-full rounded-lg border border-dashed border-gold-600 bg-gold-100 py-1.5 text-xs font-medium text-brand-900 hover:bg-gold-200 disabled:opacity-50";
+/** sessioni in cui un atleta è inserito nella settimana (`today`: solo nel giorno aperto) e il suo massimo */
+type Weekly = { n: number; max: number; today: number };
 type Result = { ok: true; info?: string } | { error: string };
 
 function addMinutes(t: string, min: number) {
@@ -168,6 +170,21 @@ export function Editor({
       }
     return m;
   }, [playing]);
+
+  /** sessioni della settimana per chi ha un massimo: gli altri giorni più quelle di oggi, senza le fasce da cui è assente */
+  const weekly = useMemo(() => {
+    const m = new Map<string, Weekly>();
+    for (const a of athletes) {
+      if (!a.weekly) continue;
+      const today = SLOTS.reduce((n, slot) => n + (a.absent?.includes(slot) ? 0 : (assigned.get(a.id)?.[slot] ?? 0)), 0);
+      m.set(a.id, { n: a.weekly.otherDays + today, max: a.weekly.max, today });
+    }
+    return m;
+  }, [athletes, assigned]);
+  const overWeekly = athletes.flatMap((a) => {
+    const w = weekly.get(a.id);
+    return w && w.today > 0 && w.n > w.max ? [{ id: a.id, name: a.name, ...w }] : [];
+  });
 
   const visibleCourts = courts.filter((c) => c.active || sessions.some((s) => s.court_id === c.id));
   const selected = selection.flatMap(({ id }) => athleteMap.get(id) ?? []);
@@ -415,6 +432,21 @@ export function Editor({
           </div>
         </details>
       )}
+      {!readOnly && overWeekly.length > 0 && (
+        <details className="rounded-lg border border-amber-300 bg-amber-50 px-3 py-2 text-sm text-amber-900">
+          <summary className="cursor-pointer">
+            {overWeekly.length === 1
+              ? t("1 atleta oltre il massimo di sessioni settimanali")
+              : t("{n} atleti oltre il massimo di sessioni settimanali", { n: overWeekly.length })}{" "}
+            {t("(non blocca la pubblicazione)")}
+          </summary>
+          <div className="mt-2 max-h-60 overflow-y-auto text-xs">
+            {overWeekly.map((a) => (
+              <div key={a.id}>{a.name}: {t("{n} sessioni in settimana, massimo {max}", { n: a.n, max: a.max })}</div>
+            ))}
+          </div>
+        </details>
+      )}
       {!readOnly && warningCount > 0 && (
         <p className="text-center text-xs text-amber-800">
           ⚠ {t("{n} preferenze non rispettate (non bloccano la pubblicazione)", { n: warningCount })}
@@ -440,6 +472,7 @@ export function Editor({
               surfaces={surfaces}
               athletes={athletes}
               assigned={assigned}
+              weekly={weekly}
               selected={selectedIds}
               onSelect={select}
               coaches={
@@ -580,6 +613,7 @@ export function Editor({
                           if (moving) run(() => swapSessions(moving.id, s.id), t("Sessioni scambiate ✓"), () => setMovingId(null));
                         }}
                         warnings={issues.athleteWarnings}
+                        weekly={weekly}
                         problems={issues.sessionProblems[s.id]}
                         pending={pending}
                         run={run}
@@ -626,6 +660,7 @@ function Pool({
   surfaces,
   athletes,
   assigned,
+  weekly,
   selected,
   onSelect,
   coaches,
@@ -634,6 +669,7 @@ function Pool({
   surfaces: SurfaceInfo[];
   athletes: PoolAthlete[];
   assigned: Map<string, Record<Slot, number>>;
+  weekly: Map<string, Weekly>;
   selected: Set<string>;
   onSelect: (id: string) => void;
   /** contenuto della scheda Allenatori */
@@ -721,6 +757,7 @@ function Pool({
                         </span>
                         <span className="shrink-0 text-xs opacity-75">{a.sex ? `${a.sex} · ` : ""}{a.ranking}</span>
                       </div>
+                      <WeeklyCount weekly={weekly.get(a.id)} selected={selected.has(a.id)} />
                       {(p.surface !== "indifferente" || time || p.note) && (
                         <div className="mt-0.5 truncate text-xs opacity-80">
                           {[p.surface !== "indifferente" && surfaceName(surfaces, p.surface, t), time && `⏰ ${time}`, p.note && `“${p.note}”`]
@@ -757,6 +794,7 @@ function Pool({
                 }`}
               >
                 {a.name} <span className="text-xs opacity-75">{a.ranking}{a.absent && ` · ${t("assente")}`}</span>
+                <WeeklyCount weekly={weekly.get(a.id)} selected={selected.has(a.id)} />
               </button>
             </li>
           ))}
@@ -764,6 +802,20 @@ function Pool({
       </div>
       </>}
     </aside>
+  );
+}
+
+/** Quante sessioni ha in settimana chi ha un massimo; in evidenza quando lo ha raggiunto o superato. */
+function WeeklyCount({ weekly: w, selected }: { weekly?: Weekly; selected: boolean }) {
+  const t = useT();
+  if (!w) return null;
+  const color = selected ? "" : w.n > w.max ? "font-medium text-red-800" : w.n === w.max ? "font-medium text-amber-800" : "opacity-80";
+  return (
+    <div className={`mt-0.5 text-xs ${color}`}>
+      {w.n > w.max && "⚠ "}
+      {t("{n} su {max} in settimana", { n: w.n, max: w.max })}
+      {w.n === w.max && ` · ${t("al massimo")}`}
+    </div>
   );
 }
 
@@ -923,6 +975,7 @@ function SessionCard({
   onMove,
   onSwap,
   warnings,
+  weekly,
   problems,
   pending,
   run,
@@ -944,6 +997,7 @@ function SessionCard({
   onMove: () => void;
   onSwap: () => void;
   warnings: Record<string, string[]>;
+  weekly: Map<string, Weekly>;
   problems?: { blocking: string[]; warnings: string[] };
   pending: boolean;
   run: (fn: () => Promise<Result>, ok?: string) => void;
@@ -1076,7 +1130,13 @@ function SessionCard({
         <div className="text-xs font-medium text-stone-500">{t("Atleti")} ({s.athletes.length})</div>
         <ul className="space-y-0.5">
           {s.athletes.map((a) => {
-            const w = warnings[`${s.id}|${a}`];
+            const load = weekly.get(a);
+            const over = load && load.n > load.max && !athletes.get(a)?.absent?.includes(slotOf(s.start));
+            const list = [
+              ...(warnings[`${s.id}|${a}`] ?? []),
+              ...(over ? [t("{n} sessioni in settimana, massimo {max}", { n: load.n, max: load.max })] : []),
+            ];
+            const w = list.length ? list : null;
             return (
               <li key={a}>
                 <div className="flex items-center justify-between gap-1">

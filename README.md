@@ -133,6 +133,15 @@ l'amministratore vede la lista dei disponibili e (dal passo 2) compone e pubblic
   **Promemoria automatico**. Chi non viene raggiunto resta da avvisare e la riceve quando attiva le notifiche.
 - Serve la migration 36, da eseguire prima di mettere online l'app; senza, il contratto non compare.
 
+## Massimo di sessioni settimanali
+
+- **Utenti → scheda di un atleta → Massimo di sessioni settimanali**: lo imposta l'admin; vuoto = nessun massimo. Superarlo **non blocca
+  nulla**: compare solo un avviso, a chi vede **Orario** e ha il permesso (admin e *Disponibili e orario*). L'atleta non lo vede.
+- **Orario** conta le sessioni in cui l'atleta è inserito da lunedì a domenica, bozze comprese, senza quelle annullate e quelle da cui è
+  assente. **Disponibili** segnala chi si è segnato per più mattine e pomeriggi del massimo. La preparazione fisica non conta.
+- Tabella `weekly_limits`, conteggi nella funzione `weekly_sessions(giorno)`. Serve la migration 43, da eseguire prima di mettere online
+  l'app; senza, il massimo e gli avvisi non compaiono.
+
 ## Permessi per lo staff
 
 - **Utenti → scheda di un allenatore o preparatore → Permessi**: l'admin accende, una per una, alcune funzioni da admin

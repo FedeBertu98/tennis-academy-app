@@ -15,12 +15,14 @@ import { loadCoachGroups } from "@/lib/coach-groups";
 import { loadCoachChoices } from "@/lib/preferred-coaches";
 import { contractStatus, loadContracts } from "@/lib/contracts";
 import { loadStages } from "@/lib/stage";
+import { loadWeeklyLimit } from "@/lib/weekly-limits";
 import { CoachGroupsForm } from "../coach-groups-form";
 import { ContractForm } from "../contract-form";
 import { SetEmailForm, SetPasswordForm } from "../admin-forms";
 import { PermissionsForm } from "../permissions-form";
 import { PreferredCoachesForm } from "../preferred-coaches-form";
 import { StageCard } from "../stage-forms";
+import { WeeklyLimitForm } from "../weekly-limit-form";
 import { ConfirmButton } from "@/components/confirm-button";
 
 export default function UtentePage({ params }: PageProps<"/admin/utenti/[id]">) {
@@ -45,10 +47,11 @@ async function Content({ params }: Pick<PageProps<"/admin/utenti/[id]">, "params
   if (!u) notFound();
   // chi aspetta l'approvazione trova già proposto il ruolo che ha chiesto
   const requested = u.role === "pending" ? await requestedRole(supabase, u.id) : null;
-  const [off, stages, contracts, coaches, groups] = await Promise.all([
+  const [off, stages, contracts, weekly, coaches, groups] = await Promise.all([
     inactiveIds(supabase),
     loadStages(supabase, u.id),
     u.role === "athlete" ? loadContracts(supabase, u.id) : null,
+    u.role === "athlete" ? loadWeeklyLimit(supabase, u.id) : null,
     u.role === "athlete" ? loadCoachChoices(supabase, u.id) : null,
     // anche gli admin possono allenare
     u.role === "coach" || u.role === "admin" ? loadCoachGroups(supabase, u.id) : null,
@@ -84,6 +87,8 @@ async function Content({ params }: Pick<PageProps<"/admin/utenti/[id]">, "params
       )}
 
       {contracts && <ContractForm id={u.id} contract={contract} status={contract && contractStatus(contract)} />}
+
+      {weekly && <WeeklyLimitForm id={u.id} max={weekly.max} />}
 
       {u.role === "athlete" && <StageCard id={u.id} stage={stages.get(u.id) ?? null} inactive={inactive} />}
 

@@ -43,6 +43,7 @@ export const privacyIt: PrivacyText = {
           ["Allenamenti assegnati: giorno, ora, campo, allenatore, eventuale nota", "Atleti e allenatori", "Li inserisce lo staff"],
           ["Presenze alla preparazione fisica, tipo di allenamento, eventuale sessione negativa (svolta male o non completata), eventuale nota", "Atleti", "Li inserisce lo staff"],
           ["Contratto di allenamento: data di inizio e di fine", "Atleti", "Le inseriscono gli amministratori"],
+          ["Numero massimo di sessioni settimanali", "Atleti", "Lo inseriscono gli amministratori"],
           ["Stage: giorno di arrivo e di partenza, mattina o pomeriggio", "Atleti in stage", "Li inseriscono gli amministratori"],
           ["Preferenze per comporre l'orario: allenatori preferiti per un atleta, età e classifiche più adatte a un allenatore", "Atleti e allenatori", "Le inseriscono gli amministratori"],
           ["Nome, giorno dell'allenamento, livello, preferenze di superficie e orario, eventuale nota", "Ospiti senza account", "Nome e giorno sì; il resto no"],
@@ -62,7 +63,7 @@ export const privacyIt: PrivacyText = {
         table(
           ["Finalità", "Base giuridica (art. 6 GDPR)"],
           ["Creare e gestire l'account, comprese le richieste di registrazione dello staff", "Esecuzione del contratto di iscrizione, di stage o di collaborazione, o dei passi che lo precedono, lett. b"],
-          ["Raccogliere le presenze, comporre e pubblicare l'orario, gestire assenze e cambi", "Esecuzione del contratto, lett. b"],
+          ["Raccogliere le presenze, comporre e pubblicare l'orario, controllare il numero di sessioni settimanali, gestire assenze e cambi", "Esecuzione del contratto, lett. b"],
           ["Organizzare l'allenamento di un ospite", "Esecuzione dell'accordo con l'ospite, lett. b"],
           ["Registrare la preparazione fisica svolta", "Esecuzione del contratto, lett. b"],
           ["Inviare comunicazioni dell'academy, promemoria ed email di servizio", "Esecuzione del contratto, lett. b"],
@@ -103,7 +104,7 @@ export const privacyIt: PrivacyText = {
         ),
         p("Contatti e data di nascita li vedono solo l'interessato e gli amministratori, qualunque funzione abbia lo staff."),
         p("Il motivo dell'assenza di un allenatore o di un preparatore lo vedono solo lui, gli amministratori e chi gestisce le assenze dello staff."),
-        p("Le date del contratto di allenamento le vedono solo l'atleta e gli amministratori. Le preferenze per comporre l'orario le vedono solo gli amministratori."),
+        p("Le date del contratto di allenamento le vedono solo l'atleta e gli amministratori. Il numero massimo di sessioni settimanali lo vedono gli amministratori e chi dello staff compone l'orario. Le preferenze per comporre l'orario le vedono solo gli amministratori."),
         p("Chi si registra come allenatore o preparatore vede solo il proprio profilo finché un amministratore non approva la richiesta."),
       ],
     },
@@ -129,7 +130,7 @@ export const privacyIt: PrivacyText = {
       blocks: [
         table(
           ["Dati", "Durata"],
-          ["Profilo, date del contratto e dello stage, preferenze, presenze, assenze, orari, preparazione fisica", "Per tutta l'iscrizione, lo stage o la collaborazione e fino a 12 mesi dopo la fine"],
+          ["Profilo, date del contratto e dello stage, massimo di sessioni settimanali, preferenze, presenze, assenze, orari, preparazione fisica", "Per tutta l'iscrizione, lo stage o la collaborazione e fino a 12 mesi dopo la fine"],
           ["Dati degli ospiti", "Fino a 12 mesi dopo l'allenamento"],
           ["Richieste di registrazione dello staff", "Fino alla risposta; se è negativa, l'account viene eliminato"],
           ["Codici per le notifiche", "Finché le notifiche restano attive o l'account viene disattivato"],

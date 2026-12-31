@@ -2,6 +2,7 @@ import { inactiveIds } from "@/lib/inactive";
 import { GuestTag } from "@/components/guest-tag";
 import { StageTag } from "@/components/stage-tag";
 import { loadStages } from "@/lib/stage";
+import { loadWeeklyLoads } from "@/lib/weekly-limits";
 import { Suspense } from "react";
 import Link from "next/link";
 import { getCurrentProfile } from "@/lib/auth";
@@ -139,7 +140,7 @@ async function Content({ searchParams }: Pick<PageProps<"/admin">, "searchParams
       ranking: `${p.sex ? `${p.sex} · ` : ""}${rankingLabel(p)}`,
     }));
 
-  const [off, stages] = await Promise.all([inactiveIds(supabase), loadStages(supabase)]);
+  const [off, stages, weekly] = await Promise.all([inactiveIds(supabase), loadStages(supabase), loadWeeklyLoads(supabase, day)]);
   const deadline = (dl as { deadline_at: string; is_custom: boolean; slots: Slot[] | null }[] | null)?.[0];
   const { data: td } = await supabase.from("training_days").select("slots").eq("day", day).maybeSingle();
   const customSlots = td?.slots != null;
@@ -329,6 +330,7 @@ async function Content({ searchParams }: Pick<PageProps<"/admin">, "searchParams
                     ))}
                     {list.map((r) => {
                       const p = r.profiles;
+                      const load = weekly.get(p.id);
                       return (
                         <li key={p.id} className="py-2 text-sm">
                           <div className="flex items-center justify-between gap-2">
@@ -368,6 +370,11 @@ async function Content({ searchParams }: Pick<PageProps<"/admin">, "searchParams
                               )}
                             </span>
                           </div>
+                          {load && load.booked > load.max && (
+                            <p className="mt-1 text-xs text-amber-800">
+                              ⚠ {t("{n} prenotate in settimana, massimo {max}", { n: load.booked, max: load.max })}
+                            </p>
+                          )}
                           <PreferenceTags prefs={r} surfaces={choices.surfaces} t={t} />
                           {editable && (
                             <EditAvailability
