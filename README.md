@@ -290,6 +290,10 @@ l'amministratore vede la lista dei disponibili e (dal passo 2) compone e pubblic
   admin e chi ha il permesso *Statistiche*, allenatori compresi, in sola lettura. I due numeri non si sommano: il tennis conta le disponibilità, la preparazione chi è
   venuto. Funzioni `fitness_stats` e `athlete_fitness`: serve la migration 41, da eseguire prima di mettere online l'app; senza, le
   statistiche del tennis funzionano e un avviso indica il file da eseguire.
+- **Compagni di campo**, nella scheda di un atleta: con chi si è allenato nel periodo (quante volte, l'ultima) e gli atleti di livello simile con cui non
+  è mai stato in campo, da sempre. Conta chi è nella stessa sessione pubblicata, senza annullate, assenti e ospiti. "Livello simile" è
+  in `src/lib/partners.ts`: stesso sesso ed entro due classifiche FITP (se manca, un punto UTR, poi l'internazionale). Funzione
+  `athlete_partners`: serve la migration 42, da eseguire prima di mettere online l'app; senza, un avviso indica il file da eseguire.
 
 ## Privacy
 

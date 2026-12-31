@@ -615,6 +615,21 @@ export const en = {
   "Giorno per giorno": "Day by day",
   "nessuna presenza": "not present",
   "in orario {time}": "scheduled {time}",
+  "Con chi si è allenato": "Trained with",
+  "Gli atleti nello stesso allenamento, in questo periodo. Se in campo sono in quattro risultano tutti compagni tra loro.":
+    "Athletes in the same session, in this period. If four are on court, they all count as having trained together.",
+  "Nessun compagno di campo in questo periodo.": "Nobody on the same court in this period.",
+  "1 volta": "once",
+  "{n} volte": "{n} times",
+  "ultima: {day}": "last: {day}",
+  "Mostra tutti ({n})": "Show all ({n})",
+  "Livello simile, mai insieme": "Similar level, never together",
+  "Atleti di livello simile, dello stesso sesso, con cui non è mai stato in campo: qui il periodo scelto non conta. Prima i più vicini di classifica.":
+    "Athletes of a similar level and the same sex who have never been on court with them: the chosen period does not matter here. Closest ranking first.",
+  "Nessuno: ha già giocato con tutti quelli di livello simile, oppure non ce ne sono.":
+    "Nobody: they have already played with everyone of a similar level, or there is no one.",
+  "Per vedere qui i compagni di campo esegui in Supabase il file 42-partner-allenamento.sql.":
+    "To see training partners here, run the file 42-partner-allenamento.sql in Supabase.",
 
   // Campi
   "I campi attivi compaiono nella griglia dell'orario. Ogni giorno usi solo quelli in cui crei delle sessioni.":

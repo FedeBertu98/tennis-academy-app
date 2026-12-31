@@ -8,11 +8,17 @@ import { getLang } from "@/lib/i18n/server";
 import { createClient } from "@/lib/supabase/server";
 import { formatDay, todayISO } from "@/lib/dates";
 import { counted, countTypes, type FitnessSession } from "@/lib/fitness";
+import { inactiveIds } from "@/lib/inactive";
+import { levelDistance, type Partner } from "@/lib/partners";
 import { rankingLabel } from "@/lib/ranking";
+import { loadStages } from "@/lib/stage";
 import { bucketOf, formatNumber, groupBy, parsePeriod, percent, type AthleteDay } from "@/lib/stats";
 import { SLOTS, type Profile } from "@/lib/types";
 import { NegativeBadge } from "@/app/preparazione/negative";
 import { Bars, ChartCard, Explanation, Pair, PeriodPicker, StatsError, Tile, TileGroup, TypesCard } from "../parts";
+import { NeverTogether, PartnersCard } from "./partners";
+
+type Person = Pick<Profile, "id" | "role" | "first_name" | "last_name" | "ranking_fitp" | "ranking_int" | "utr" | "sex">;
 
 export default function StatisticheAtletaPage({ params, searchParams }: PageProps<"/admin/statistiche/[id]">) {
   return (
@@ -31,17 +37,40 @@ async function Content({ params, searchParams }: PageProps<"/admin/statistiche/[
   const { id } = await params;
   const period = parsePeriod(await searchParams);
   const supabase = await createClient();
-  const { data: athlete } = await supabase
+  const { data: profiles } = await supabase
     .from("profiles")
-    .select("id, first_name, last_name, ranking_fitp, ranking_int, utr")
-    .eq("id", id)
-    .maybeSingle<Pick<Profile, "id" | "first_name" | "last_name" | "ranking_fitp" | "ranking_int" | "utr">>();
+    .select("id, role, first_name, last_name, ranking_fitp, ranking_int, utr, sex")
+    .returns<Person[]>();
+  const people = new Map((profiles ?? []).map((p) => [p.id, p]));
+  const athlete = people.get(id);
   if (!athlete) notFound();
   const args = { p_athlete: id, d_from: period.from, d_to: period.to };
-  const [{ data, error }, prep] = await Promise.all([
+  const [{ data, error }, prep, together, off, stages] = await Promise.all([
     supabase.rpc("athlete_attendance", args),
     supabase.rpc("athlete_fitness", args),
+    supabase.rpc("athlete_partners", args),
+    inactiveIds(supabase),
+    loadStages(supabase),
   ]);
+
+  const today = todayISO();
+  const nameOf = (p: Person) => `${p.last_name} ${p.first_name}`.trim();
+  const partners = !together.error ? (together.data as Partner[]) : null;
+  const partnerRows = (partners ?? []).flatMap((x) => {
+    const p = people.get(x.id);
+    return p && x.sessions > 0 && x.last_day
+      ? [{ id: x.id, name: nameOf(p), ranking: rankingLabel(p), sessions: x.sessions, lastDay: x.last_day }]
+      : [];
+  });
+  const known = new Set(partners?.map((x) => x.id));
+  // chi non c'è più (disattivato o a stage finito) non si può più mettere in campo insieme
+  const never = [...people.values()]
+    .filter((p) => p.id !== id && p.role === "athlete" && !known.has(p.id) && !off.has(p.id) && (stages.get(p.id)?.to ?? today) >= today)
+    .flatMap((p) => {
+      const distance = levelDistance(athlete, p);
+      return distance === null ? [] : [{ id: p.id, name: nameOf(p), ranking: rankingLabel(p), distance }];
+    })
+    .sort((x, y) => x.distance - y.distance || x.name.localeCompare(y.name, "it"));
 
   const days = (data ?? []) as AthleteDay[];
   const present = days.filter((d) => d.slots.length > 0);
@@ -66,6 +95,8 @@ async function Content({ params, searchParams }: PageProps<"/admin/statistiche/[
     />
   );
 
+  const similar = partners && <NeverTogether rows={never} query={period.query} t={t} />;
+
   return (
     <>
       <Link href={`/admin/statistiche?${period.query}`} className="text-sm text-brand-800 underline">
@@ -83,13 +114,17 @@ async function Content({ params, searchParams }: PageProps<"/admin/statistiche/[
           )}
         </p>
       </div>
-      <PeriodPicker period={period} path={`/admin/statistiche/${id}`} today={todayISO()} t={t} />
+      <PeriodPicker period={period} path={`/admin/statistiche/${id}`} today={today} t={t} />
 
-      {prep.error && <StatsError error={prep.error} fitness t={t} />}
+      {prep.error && <StatsError error={prep.error} file="fitness" t={t} />}
+      {together.error && <StatsError error={together.error} file="partners" t={t} />}
       {error ? (
         <StatsError error={error} t={t} />
       ) : allDays.length === 0 ? (
-        <p className="card text-sm text-stone-600">{t("Nessun giorno di allenamento in questo periodo.")}</p>
+        <>
+          <p className="card text-sm text-stone-600">{t("Nessun giorno di allenamento in questo periodo.")}</p>
+          {similar}
+        </>
       ) : (
         <>
           <Pair>
@@ -151,6 +186,9 @@ async function Content({ params, searchParams }: PageProps<"/admin/statistiche/[
           )}
 
           {valid.length > 0 && <TypesCard types={countTypes(valid)} t={t} />}
+
+          {partners && <PartnersCard rows={partnerRows} query={period.query} lang={lang} t={t} />}
+          {similar}
 
           <section className="card">
             <h2 className="mb-2 font-semibold">{t("Giorno per giorno")}</h2>
