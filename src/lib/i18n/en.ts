@@ -861,6 +861,11 @@ export const en = {
   "Preparazione fisica": "Fitness training",
   "Sezione non ancora attiva: esegui 14-preparazione-fisica.sql in Supabase.": "Section not active yet: run 14-preparazione-fisica.sql in Supabase.",
   "Segna i presenti": "Mark who attended",
+  "Sessione negativa": "Poor session",
+  "Svolta male o non completata: resta nel registro ma non conta nel riepilogo.":
+    "Done badly or not completed: it stays in the record but does not count in the summary.",
+  "sessioni negative: {n}": "poor sessions: {n}",
+  "Sessioni negative, non contate: {n}.": "Poor sessions, not counted: {n}.",
   "Che allenamento hanno svolto?": "What training did they do?",
   "Puoi sceglierne più di uno.": "You can choose more than one.",
   "Chi si è presentato?": "Who attended?",

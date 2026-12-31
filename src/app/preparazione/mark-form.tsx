@@ -4,6 +4,7 @@ import { useState, useTransition } from "react";
 import { useT } from "@/components/lang";
 import type { Slot } from "@/lib/types";
 import { markPresent } from "./actions";
+import { NegativeCheckbox } from "./negative";
 import { TypeChips } from "./type-chips";
 
 type Athlete = { id: string; name: string; available: boolean };
@@ -13,6 +14,7 @@ export function MarkForm({ day, slot, athletes, types }: { day: string; slot: Sl
   const [picked, setPicked] = useState<string[]>([]);
   const [chosen, setChosen] = useState<string[]>([]);
   const [note, setNote] = useState("");
+  const [negative, setNegative] = useState(false);
   const [query, setQuery] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [saved, setSaved] = useState<number | null>(null);
@@ -56,12 +58,13 @@ export function MarkForm({ day, slot, athletes, types }: { day: string; slot: Sl
         setSaved(null);
         setError(null);
         startTransition(async () => {
-          const res = await markPresent({ day, slot, athletes: selected, types: selectedTypes, note });
+          const res = await markPresent({ day, slot, athletes: selected, types: selectedTypes, note, negative });
           if ("error" in res) return setError(res.error);
           setSaved(res.added);
           setPicked([]);
           setChosen([]);
           setNote("");
+          setNegative(false);
           setQuery("");
         });
       }}
@@ -104,6 +107,7 @@ export function MarkForm({ day, slot, athletes, types }: { day: string; slot: Sl
         <label className="label" htmlFor="note">{t("Nota (facoltativa)")}</label>
         <input id="note" className="input" maxLength={300} value={note} onChange={(e) => setNote(e.target.value)} />
       </div>
+      <NegativeCheckbox checked={negative} onChange={setNegative} />
       {error && <p className="text-sm text-red-700" role="alert">{error}</p>}
       {saved !== null && <p className="text-sm text-emerald-700" role="status">✓ {t("Atleti segnati: {n}.", { n: saved })}</p>}
       <button className="btn w-full sm:w-auto" disabled={pending}>

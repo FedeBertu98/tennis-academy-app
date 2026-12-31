@@ -41,7 +41,7 @@ export const privacyIt: PrivacyText = {
           ["Presenze, preferenze di superficie e orario, note", "Atleti", "Le presenze sì, per essere inseriti nell'orario; il resto no"],
           ["Assenze, richieste in ritardo o di cambio, con il motivo", "Atleti; per le assenze anche allenatori e preparatori", "Sì, quando si invia la comunicazione"],
           ["Allenamenti assegnati: giorno, ora, campo, allenatore, eventuale nota", "Atleti e allenatori", "Li inserisce lo staff"],
-          ["Presenze alla preparazione fisica, tipo di allenamento, eventuale nota", "Atleti", "Li inserisce lo staff"],
+          ["Presenze alla preparazione fisica, tipo di allenamento, eventuale sessione negativa (svolta male o non completata), eventuale nota", "Atleti", "Li inserisce lo staff"],
           ["Contratto di allenamento: data di inizio e di fine", "Atleti", "Le inseriscono gli amministratori"],
           ["Stage: giorno di arrivo e di partenza, mattina o pomeriggio", "Atleti in stage", "Li inseriscono gli amministratori"],
           ["Preferenze per comporre l'orario: allenatori preferiti per un atleta, età e classifiche più adatte a un allenatore", "Atleti e allenatori", "Le inseriscono gli amministratori"],

@@ -40,17 +40,37 @@ Only fitness trainers and administrators can see this record.`,
       it: (l) => `
 Nell'elenco ${l("Presenti")}:
 
-- ${l("Modifica")} cambia tipo e nota;
+- ${l("Modifica")} cambia tipo e nota, o segna la sessione come negativa;
 - ${l("Togli")} cancella la presenza.
 
 Ogni atleta ha una sola riga per fascia: se ha svolto un altro lavoro nella stessa mattina, aggiungi il tipo con ${l("Modifica")}. Da lì puoi anche scrivere una nota solo per quell'atleta.`,
       en: (l) => `
 In the ${l("Presenti")} list:
 
-- ${l("Modifica")} changes the type and the note;
+- ${l("Modifica")} changes the type and the note, or marks the session as poor;
 - ${l("Togli")} deletes the attendance.
 
 Each athlete has one line per session: if they did other work the same morning, add the type with ${l("Modifica")}. You can also use it to write a note for that athlete only.`,
+    },
+  },
+  {
+    id: "sessione-negativa",
+    title: { it: "Segnare una sessione negativa", en: "Mark a poor session" },
+    body: {
+      it: (l) => `
+Se un atleta svolge male l'allenamento o non lo completa, spunta ${l("Sessione negativa")}:
+
+- mentre segni i presenti: vale per tutti gli atleti che stai segnando;
+- dopo, con ${l("Modifica")} accanto al nome in ${l("Presenti")}: vale solo per quell'atleta.
+
+Puoi scrivere il motivo nella nota. La sessione resta nel registro con l'etichetta rossa, ma nel riepilogo del mese non conta tra le presenze né tra i tipi di allenamento. Per farla contare di nuovo, togli la spunta.`,
+      en: (l) => `
+If an athlete does the training badly or does not complete it, tick ${l("Sessione negativa")}:
+
+- while marking who attended: it applies to all the athletes you are marking;
+- afterwards, with ${l("Modifica")} next to the name under ${l("Presenti")}: it applies to that athlete only.
+
+You can write the reason in the note. The session stays in the record with a red label, but in the monthly summary it does not count as an attendance or towards the types of training. To make it count again, untick the box.`,
     },
   },
   {
@@ -74,7 +94,7 @@ In ${l("Preparazione")} tocca ${l("Riepilogo del mese")}. Con le frecce cambi me
 - Sotto trovi gli atleti, dal più presente. Tocca un nome per vedere i singoli allenamenti con le note.
 - In fondo, ${l("Mai presenti in questo mese")} elenca chi non è mai venuto.
 
-Mattina e pomeriggio dello stesso giorno contano come due presenze. Chi ha svolto più tipi nello stesso allenamento conta in ognuno.`,
+Mattina e pomeriggio dello stesso giorno contano come due presenze. Chi ha svolto più tipi nello stesso allenamento conta in ognuno. Le sessioni negative non contano: il loro numero è indicato a parte.`,
       en: (l) => `
 In ${l("Preparazione")}, tap ${l("Riepilogo del mese")}. Use the arrows to change month.
 
@@ -82,7 +102,7 @@ In ${l("Preparazione")}, tap ${l("Riepilogo del mese")}. Use the arrows to chang
 - Below are the athletes, starting with the most present. Tap a name to see each session with its notes.
 - At the bottom, ${l("Mai presenti in questo mese")} lists those who never came.
 
-Morning and afternoon on the same day count as two attendances. Anyone who did several types in one session counts in each.`,
+Morning and afternoon on the same day count as two attendances. Anyone who did several types in one session counts in each. Poor sessions do not count: their number is shown separately.`,
     },
   },
 ];
