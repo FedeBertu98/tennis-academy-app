@@ -212,16 +212,17 @@ export function TypesCard({ types, t }: { types: { name: string; count: number }
   );
 }
 
-export function StatsError({ error, fitness, t }: { error: { code?: string; message: string }; fitness?: boolean; t: Translate }) {
+const MISSING: Record<"stats" | "fitness" | "partners", Key> = {
+  stats: "Per attivare le statistiche esegui in Supabase il file 11-statistiche.sql.",
+  fitness: "Per vedere qui la preparazione esegui in Supabase il file 41-statistiche-preparazione.sql.",
+  partners: "Per vedere qui i compagni di campo esegui in Supabase il file 42-partner-allenamento.sql.",
+};
+
+/** `file` = quale migration manca, se la funzione non c'è ancora nel database. */
+export function StatsError({ error, file = "stats", t }: { error: { code?: string; message: string }; file?: keyof typeof MISSING; t: Translate }) {
   return (
     <p className="card text-sm text-red-700">
-      {error.code === "PGRST202"
-        ? t(
-            fitness
-              ? "Per vedere qui la preparazione esegui in Supabase il file 41-statistiche-preparazione.sql."
-              : "Per attivare le statistiche esegui in Supabase il file 11-statistiche.sql.",
-          )
-        : t("Errore nel caricamento: {error}", { error: error.message })}
+      {error.code === "PGRST202" ? t(MISSING[file]) : t("Errore nel caricamento: {error}", { error: error.message })}
     </p>
   );
 }

@@ -836,6 +836,30 @@ Anyone who reports an absence in the app is not counted; anyone who does not com
         },
       },
       {
+        id: "statistiche-compagni",
+        title: { it: "Vedere con chi si allena un atleta", en: "See who an athlete trains with" },
+        body: {
+          it: (l) => `
+In ${l("Statistiche")} tocca un atleta.
+
+- ${l("Con chi si è allenato")}: i compagni di campo nel periodo scelto, con quante volte e quando l'ultima.
+- ${l("Livello simile, mai insieme")}: gli atleti con cui non è mai stato in campo, qualunque periodo tu scelga. Ti serve per variare le coppie.
+
+Contano gli orari pubblicati fino a oggi, senza allenamenti annullati, assenti e ospiti. **Se in campo sono in quattro risultano tutti compagni tra loro:** l'app non sa chi ha palleggiato con chi.
+
+Il livello è simile entro due classifiche FITP, per esempio 3.2 con 2.8 e 3.4. Se la FITP manca a uno dei due conta l'UTR, entro un punto, poi la classifica internazionale. Chi non ha classifiche si confronta con chi non ne ha. Sono sempre atleti dello stesso sesso.`,
+          en: (l) => `
+In ${l("Statistiche")}, tap an athlete.
+
+- ${l("Con chi si è allenato")}: who was on court with them in the chosen period, how many times and when they last were.
+- ${l("Livello simile, mai insieme")}: athletes who have never been on court with them, whichever period you choose. Use it to vary the pairs.
+
+Published schedules up to today count, without cancelled sessions, absent athletes and guests. **If four are on court, they all count as having trained together:** the app does not know who hit with whom.
+
+A level is similar within two FITP rankings, for example 3.2 with 2.8 and 3.4. If either has no FITP ranking, UTR counts, within one point, then the international ranking. Athletes with no ranking are compared with others who have none. They are always athletes of the same sex.`,
+        },
+      },
+      {
         id: "statistiche-preparazione",
         title: { it: "Confrontare tennis e preparazione", en: "Compare tennis and fitness training" },
         body: {

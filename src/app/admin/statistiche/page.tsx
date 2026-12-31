@@ -89,7 +89,7 @@ async function Content({ searchParams }: Pick<PageProps<"/admin/statistiche">, "
       };
     });
 
-  const prepError = prep.error && <StatsError error={prep.error} fitness t={t} />;
+  const prepError = prep.error && <StatsError error={prep.error} file="fitness" t={t} />;
   if (days.length === 0 && !fitness?.days.length)
     return (
       <>

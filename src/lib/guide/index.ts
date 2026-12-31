@@ -24,7 +24,7 @@ const PERMISSION_TOPICS: Record<Permission, string[]> = {
   ],
   announcements: ["inviare-comunicazione"],
   absences: ["assenze-staff"],
-  stats: ["statistiche", "statistiche-preparazione"],
+  stats: ["statistiche", "statistiche-compagni", "statistiche-preparazione"],
   courts: ["campi", "fasce-standard"],
 };
 
