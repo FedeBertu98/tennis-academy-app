@@ -43,6 +43,7 @@ export const privacyEn: PrivacyText = {
           ["Assigned training sessions: day, time, court, coach, any note", "Athletes and coaches", "Entered by the staff"],
           ["Attendance at fitness training, type of training, any poor session (done badly or not completed), any note", "Athletes", "Entered by the staff"],
           ["Training contract: start and end date", "Athletes", "Entered by administrators"],
+          ["Maximum number of weekly sessions", "Athletes", "Entered by administrators"],
           ["Camp: arrival and departure day, morning or afternoon", "Athletes on a camp", "Entered by administrators"],
           ["Preferences for preparing the schedule: preferred coaches for an athlete, ages and rankings best suited to a coach", "Athletes and coaches", "Entered by administrators"],
           ["Name, training day, level, surface and time preferences, any note", "Guests without an account", "Name and day yes; the rest no"],
@@ -62,7 +63,7 @@ export const privacyEn: PrivacyText = {
         table(
           ["Purpose", "Legal basis (Art. 6 GDPR)"],
           ["Creating and managing the account, including staff sign-up requests", "Performance of the enrolment, camp or collaboration contract, or of the steps before it, point (b)"],
-          ["Collecting attendance, preparing and publishing the schedule, handling absences and changes", "Performance of the contract, point (b)"],
+          ["Collecting attendance, preparing and publishing the schedule, checking the number of weekly sessions, handling absences and changes", "Performance of the contract, point (b)"],
           ["Organising a guest's training session", "Performance of the agreement with the guest, point (b)"],
           ["Recording the fitness training done", "Performance of the contract, point (b)"],
           ["Sending academy announcements, reminders and service emails", "Performance of the contract, point (b)"],
@@ -103,7 +104,7 @@ export const privacyEn: PrivacyText = {
         ),
         p("Contact details and date of birth are visible only to the person concerned and to administrators, whatever features the staff have."),
         p("The reason for a coach's or fitness trainer's absence is visible only to them, to administrators and to whoever manages staff absences."),
-        p("Training contract dates are visible only to the athlete and to administrators. Preferences for preparing the schedule are visible only to administrators."),
+        p("Training contract dates are visible only to the athlete and to administrators. The maximum number of weekly sessions is visible to administrators and to staff who prepare the schedule. Preferences for preparing the schedule are visible only to administrators."),
         p("Anyone who signs up as a coach or fitness trainer sees only their own profile until an administrator approves the request."),
       ],
     },
@@ -129,7 +130,7 @@ export const privacyEn: PrivacyText = {
       blocks: [
         table(
           ["Data", "How long"],
-          ["Profile, contract and camp dates, preferences, attendance, absences, schedules, fitness training", "For the whole enrolment, camp or collaboration and up to 12 months after it ends"],
+          ["Profile, contract and camp dates, maximum weekly sessions, preferences, attendance, absences, schedules, fitness training", "For the whole enrolment, camp or collaboration and up to 12 months after it ends"],
           ["Guests' data", "Up to 12 months after the training session"],
           ["Staff sign-up requests", "Until we reply; if the answer is no, the account is deleted"],
           ["Notification codes", "As long as notifications stay on, or until the account is deactivated"],

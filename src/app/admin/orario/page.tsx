@@ -12,6 +12,7 @@ import { rankingLabel } from "@/lib/ranking";
 import { fingerprint, type DraftSession, type PoolAthlete } from "@/lib/schedule";
 import { guestKey } from "@/lib/guests";
 import type { Court, GuestRow, Preferences, Profile, PublishedSnapshot, Slot } from "@/lib/types";
+import { loadWeeklyLoads } from "@/lib/weekly-limits";
 import { getT } from "@/lib/i18n/server";
 import { readSlotSets } from "@/lib/slot-sets";
 import { loadSurfaceChoices } from "@/lib/surfaces-server";
@@ -82,7 +83,7 @@ async function Content({ searchParams }: Pick<PageProps<"/admin/orario">, "searc
     };
   });
 
-  const [off, stages] = await Promise.all([inactiveIds(supabase), loadStages(supabase)]);
+  const [off, stages, weekly] = await Promise.all([inactiveIds(supabase), loadStages(supabase), loadWeeklyLoads(supabase, day)]);
   const athletes: PoolAthlete[] = (athletesRes.data ?? []).map((a) => ({
     id: a.id,
     name: `${a.last_name} ${a.first_name}`.trim(),
@@ -91,6 +92,7 @@ async function Content({ searchParams }: Pick<PageProps<"/admin/orario">, "searc
     slots: {},
     inactive: off.has(a.id),
     stage: stages.has(a.id),
+    weekly: weekly.get(a.id),
   }));
   const byId = new Map(athletes.map((a) => [a.id, a]));
   for (const r of (availRes.data ?? []) as (Preferences & { athlete_id: string; slot: Slot })[]) {

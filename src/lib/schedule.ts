@@ -40,6 +40,8 @@ export type PoolAthlete = {
   stage?: boolean;
   /** ospite per un solo allenamento, senza account */
   guest?: boolean;
+  /** massimo di sessioni settimanali e quante ne ha già negli altri giorni della settimana */
+  weekly?: { max: number; otherDays: number };
 };
 
 export const overlaps = (a: { start: string; end: string }, b: { start: string; end: string }) =>
