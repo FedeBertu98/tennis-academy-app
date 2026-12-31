@@ -1,5 +1,6 @@
+import type { ReactNode } from "react";
 import Link from "next/link";
-import type { Translate } from "@/lib/i18n";
+import type { Key, Translate } from "@/lib/i18n";
 import { PERIODS, type Period } from "@/lib/stats";
 
 export function PeriodPicker({ period, path, today, t }: { period: Period; path: string; today: string; t: Translate }) {
@@ -32,6 +33,48 @@ export function PeriodPicker({ period, path, today, t }: { period: Period; path:
   );
 }
 
+/** Oro per il tennis, nero per la preparazione, in tutta la pagina. */
+export type Sport = "tennis" | "fitness";
+const SPORT: Record<Sport, { label: Key; bar: string; hover: string }> = {
+  tennis: { label: "Tennis", bar: "bg-gold-600", hover: "group-hover:bg-gold-700 group-focus:bg-gold-700" },
+  fitness: { label: "Preparazione fisica", bar: "bg-brand-600", hover: "group-hover:bg-brand-900 group-focus:bg-brand-900" },
+};
+
+export function SportName({ sport, t }: { sport: Sport; t: Translate }) {
+  return (
+    <span className="flex items-center gap-1.5">
+      <span className={`h-3 w-3 shrink-0 rounded-sm ${SPORT[sport].bar}`} aria-hidden />
+      {t(SPORT[sport].label)}
+    </span>
+  );
+}
+
+/** Tennis e preparazione uno accanto all'altro; sul telefono uno sotto l'altro. */
+export function Pair({ children }: { children: ReactNode }) {
+  return <div className="grid gap-4 sm:auto-cols-fr sm:grid-flow-col">{children}</div>;
+}
+
+/** I numeri principali di tennis o preparazione. Da soli occupano tutta la larghezza. */
+export function TileGroup({ sport, note, alone, t, children }: { sport: Sport; note?: string; alone?: boolean; t: Translate; children: ReactNode }) {
+  return (
+    <section className="flex min-w-0 flex-col gap-2">
+      <h2 className="font-semibold"><SportName sport={sport} t={t} /></h2>
+      {note && <p className="text-sm text-stone-600">{note}</p>}
+      <div className={`grid flex-1 grid-cols-2 gap-3 ${alone ? "sm:grid-cols-4" : ""}`}>{children}</div>
+    </section>
+  );
+}
+
+export function ChartCard({ sport, title, t, children }: { sport: Sport; title: string; t: Translate; children: ReactNode }) {
+  return (
+    <section className="card min-w-0">
+      <p className="text-xs text-stone-600"><SportName sport={sport} t={t} /></p>
+      <h2 className="mb-4 mt-1 font-semibold">{title}</h2>
+      {children}
+    </section>
+  );
+}
+
 export function Tile({ label, value, note }: { label: string; value: string; note?: string }) {
   return (
     <div className="card">
@@ -42,8 +85,8 @@ export function Tile({ label, value, note }: { label: string; value: string; not
   );
 }
 
-/** Che cosa viene contato: l'app non registra chi si è allenato davvero. */
-export function Explanation({ t }: { t: Translate }) {
+/** Che cosa viene contato: in campo l'app non registra chi si è allenato davvero, in preparazione sì. */
+export function Explanation({ fitness, t }: { fitness: boolean; t: Translate }) {
   return (
     <div className="card space-y-1 text-sm text-stone-700">
       <h2 className="font-semibold">{t("Che cosa viene contato")}</h2>
@@ -57,15 +100,23 @@ export function Explanation({ t }: { t: Translate }) {
         <strong>{t("Giorno di allenamento")}</strong>: {t("un giorno con almeno un atleta disponibile o in orario. Per ogni atleta si contano solo quelli da quando è iscritto.")}
       </p>
       <p>{t("L'app non registra chi si è poi presentato in campo: chi segna la presenza e non viene risulta comunque presente.")}</p>
+      {fitness && (
+        <>
+          <p>
+            <strong>{t("Preparazione fisica")}</strong>: {t("chi si è presentato davvero, segnato dal preparatore. Mattina e pomeriggio dello stesso giorno contano come due presenze; le sessioni negative non contano e sono indicate a parte.")}
+          </p>
+          <p>{t("Tennis e preparazione non si sommano: il primo conta chi ha dato la disponibilità, la seconda chi è venuto.")}</p>
+        </>
+      )}
     </div>
   );
 }
 
 export type Column = { key: string; label: string; title: string; value: number; text: string };
 
-/** Grafico a colonne con una sola serie; il valore compare toccando o passando sulla colonna. */
-export function Columns({ items, label }: { items: Column[]; label: string }) {
-  const top = niceMax(Math.max(...items.map((i) => i.value)));
+/** Grafico a colonne con una sola serie, con `max` in comune tra due grafici da confrontare; il valore compare toccando o passando sulla colonna. */
+export function Columns({ items, label, max, sport = "tennis" }: { items: Column[]; label: string; max: number; sport?: Sport }) {
+  const top = niceMax(max);
   // sul cellulare ci stanno circa 6 etichette
   const every = Math.ceil(items.length / 6);
   return (
@@ -88,7 +139,7 @@ export function Columns({ items, label }: { items: Column[]; label: string }) {
                 className="group relative flex h-full flex-1 items-end justify-center px-px outline-none"
               >
                 <div
-                  className="w-full max-w-6 rounded-t bg-gold-600 group-hover:bg-gold-700 group-focus:bg-gold-700"
+                  className={`w-full max-w-6 rounded-t ${SPORT[sport].bar} ${SPORT[sport].hover}`}
                   style={{ height: `${(i.value / top) * 100}%` }}
                 />
                 <div
@@ -125,15 +176,18 @@ function niceMax(max: number) {
   return step ?? Math.ceil(max / 50) * 50;
 }
 
-export function Bars({ items }: { items: { key: string; label: string; value: number; max: number; text: string }[] }) {
+type Bar = { key: string; label: string; value: number; max: number; text: string };
+
+/** `wide` = etichette lunghe, come i tipi di allenamento. */
+export function Bars({ items, sport = "tennis", wide }: { items: Bar[]; sport?: Sport; wide?: boolean }) {
   return (
     <ul className="space-y-2 text-sm">
       {items.map((i) => (
         <li key={i.key} className="flex items-center gap-2">
-          <span className="w-24 shrink-0 capitalize">{i.label}</span>
+          <span className={`shrink-0 ${wide ? "w-32 break-words sm:w-48" : "w-24 capitalize"}`}>{i.label}</span>
           <span className="flex min-w-0 flex-1 items-center gap-2">
             <span
-              className="h-3 rounded-r bg-gold-600"
+              className={`h-3 rounded-r ${SPORT[sport].bar}`}
               style={{ width: `${i.max ? (i.value / i.max) * 80 : 0}%` }}
               aria-hidden
             />
@@ -145,11 +199,28 @@ export function Bars({ items }: { items: { key: string; label: string; value: nu
   );
 }
 
-export function StatsError({ error, t }: { error: { code?: string; message: string }; t: Translate }) {
+export function TypesCard({ types, t }: { types: { name: string; count: number }[]; t: Translate }) {
+  return (
+    <ChartCard sport="fitness" title={t("Presenze per tipo di allenamento")} t={t}>
+      <Bars
+        items={types.map(({ name, count }) => ({ key: name, label: name, value: count, max: types[0].count, text: String(count) }))}
+        sport="fitness"
+        wide
+      />
+      <p className="mt-3 text-xs text-stone-600">{t("Chi ha svolto più tipi nello stesso allenamento conta in ognuno.")}</p>
+    </ChartCard>
+  );
+}
+
+export function StatsError({ error, fitness, t }: { error: { code?: string; message: string }; fitness?: boolean; t: Translate }) {
   return (
     <p className="card text-sm text-red-700">
       {error.code === "PGRST202"
-        ? t("Per attivare le statistiche esegui in Supabase il file 11-statistiche.sql.")
+        ? t(
+            fitness
+              ? "Per vedere qui la preparazione esegui in Supabase il file 41-statistiche-preparazione.sql."
+              : "Per attivare le statistiche esegui in Supabase il file 11-statistiche.sql.",
+          )
         : t("Errore nel caricamento: {error}", { error: error.message })}
     </p>
   );

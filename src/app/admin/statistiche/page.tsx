@@ -5,6 +5,7 @@ import { translator, type Key } from "@/lib/i18n";
 import { getLang } from "@/lib/i18n/server";
 import { createClient } from "@/lib/supabase/server";
 import { formatDay, todayISO } from "@/lib/dates";
+import type { FitnessStats } from "@/lib/fitness";
 import { inactiveIds } from "@/lib/inactive";
 import { rankingLabel } from "@/lib/ranking";
 import {
@@ -21,7 +22,7 @@ import {
 } from "@/lib/stats";
 import type { Profile } from "@/lib/types";
 import { AthletesList, type AthleteRow } from "./athletes-list";
-import { Bars, Columns, Explanation, PeriodPicker, StatsError, Tile } from "./parts";
+import { Bars, ChartCard, Columns, Explanation, Pair, PeriodPicker, StatsError, Tile, TileGroup, TypesCard } from "./parts";
 
 const TREND_TITLE: Record<Grouping, Key> = {
   day: "Atleti presenti per giorno",
@@ -32,7 +33,7 @@ const TREND_TITLE: Record<Grouping, Key> = {
 export default function StatistichePage({ searchParams }: PageProps<"/admin/statistiche">) {
   return (
     <div className="mx-auto max-w-3xl space-y-4">
-      <h1 className="text-xl font-semibold"><T k="Statistiche presenze" /></h1>
+      <h1 className="text-xl font-semibold"><T k="Statistiche" /></h1>
       <Suspense fallback={<Loading />}>
         <Content searchParams={searchParams} />
       </Suspense>
@@ -47,8 +48,9 @@ async function Content({ searchParams }: Pick<PageProps<"/admin/statistiche">, "
   const period = parsePeriod(await searchParams);
   const supabase = await createClient();
 
-  const [{ data, error }, { data: profiles }, off] = await Promise.all([
+  const [{ data, error }, prep, { data: profiles }, off] = await Promise.all([
     supabase.rpc("attendance_stats", { d_from: period.from, d_to: period.to }),
+    supabase.rpc("fitness_stats", { d_from: period.from, d_to: period.to }),
     supabase
       .from("profiles")
       .select("id, first_name, last_name, ranking_fitp, ranking_int, utr")
@@ -59,11 +61,18 @@ async function Content({ searchParams }: Pick<PageProps<"/admin/statistiche">, "
   if (error) return <>{picker}<StatsError error={error} t={t} /></>;
 
   const { days, athletes } = data as Stats;
+  const fitness = !prep.error ? (prep.data as FitnessStats) : null;
+  const fitnessOf = new Map(fitness?.athletes.map((a) => [a.id, a]));
+  const listed = new Set(athletes.map((a) => a.id));
+  // chi ha fatto solo preparazione e non è più un atleta manca dalle statistiche del tennis
+  const onlyFitness = (fitness?.athletes ?? [])
+    .filter((a) => !listed.has(a.id))
+    .map((a) => ({ id: a.id, days: 0, offered: 0, sessions: 0, minutes: 0 }));
   const num = (n: number) => formatNumber(n, lang);
   const people = new Map((profiles ?? []).map((p) => [p.id, p]));
-  const rows: AthleteRow[] = athletes
+  const rows: AthleteRow[] = [...athletes, ...onlyFitness]
     // chi è disattivato resta solo se nel periodo c'era
-    .filter((a) => !off.has(a.id) || a.days > 0 || a.sessions > 0)
+    .filter((a) => !off.has(a.id) || a.days > 0 || a.sessions > 0 || fitnessOf.has(a.id))
     .map((a) => {
       const p = people.get(a.id);
       return {
@@ -76,117 +85,190 @@ async function Content({ searchParams }: Pick<PageProps<"/admin/statistiche">, "
         rate: percent(a.days, a.offered),
         sessions: a.sessions,
         hours: num(a.minutes / 60),
+        fitness: fitness ? { sessions: fitnessOf.get(a.id)?.sessions ?? 0, negative: fitnessOf.get(a.id)?.negative ?? 0 } : undefined,
       };
     });
 
-  if (days.length === 0)
+  const prepError = prep.error && <StatsError error={prep.error} fitness t={t} />;
+  if (days.length === 0 && !fitness?.days.length)
     return (
       <>
         {picker}
+        {prepError}
         <p className="card text-sm text-stone-600">{t("Nessuna presenza registrata in questo periodo.")}</p>
-        <Explanation t={t} />
+        <Explanation fitness={fitness !== null} t={t} />
       </>
     );
 
   const sum = (f: (a: Stats["athletes"][number]) => number) => athletes.reduce((n, a) => n + f(a), 0);
   // la media di chi è in orario conta solo i giorni con un orario pubblicato
   const published = days.filter((d) => d.scheduled > 0);
-  const grouping = groupingFor(days);
-  const trend = [...groupBy(days, (d) => bucketOf(d.day, grouping))].map(([start, list]) => {
-    const value = average(list.map((d) => d.athletes));
-    const title =
-      grouping === "day"
-        ? formatDay(start, lang)
-        : grouping === "week"
-          ? t("settimana del {day}", { day: formatDay(start, lang, { weekday: undefined }) })
-          : formatDay(start, lang, { weekday: undefined, day: undefined, year: "numeric" });
-    const label =
-      grouping === "month"
-        ? formatDay(start, lang, { weekday: undefined, day: undefined, month: "short" })
-        : formatDay(start, lang, { weekday: undefined, month: "numeric" });
-    return { key: start, label, title, value, text: num(value) };
-  });
-  const weekdays = [...groupBy(days, (d) => String(isoWeekday(d.day)))]
-    .sort(([a], [b]) => a.localeCompare(b))
-    .map(([key, list]) => {
-      const value = average(list.map((d) => d.athletes));
-      return { key, label: formatDay(list[0].day, lang, { day: undefined, month: undefined }), value, text: num(value) };
+  const fitnessDays = fitness?.days ?? [];
+  // gli stessi giorni per tennis e preparazione, così i due grafici si confrontano a colpo d'occhio
+  const allDays = [...new Set([...days, ...fitnessDays].map((d) => d.day))].sort().map((day) => ({ day }));
+  const grouping = groupingFor(allDays);
+  const trendOf = (list: { day: string; athletes: number }[]) => {
+    const groups = groupBy(list, (d) => bucketOf(d.day, grouping));
+    return [...groupBy(allDays, (d) => bucketOf(d.day, grouping)).keys()].map((start) => {
+      const value = average((groups.get(start) ?? []).map((d) => d.athletes));
+      const title =
+        grouping === "day"
+          ? formatDay(start, lang)
+          : grouping === "week"
+            ? t("settimana del {day}", { day: formatDay(start, lang, { weekday: undefined }) })
+            : formatDay(start, lang, { weekday: undefined, day: undefined, year: "numeric" });
+      const label =
+        grouping === "month"
+          ? formatDay(start, lang, { weekday: undefined, day: undefined, month: "short" })
+          : formatDay(start, lang, { weekday: undefined, month: "numeric" });
+      return { key: start, label, title, value, text: num(value) };
     });
-  const busiest = Math.max(...weekdays.map((w) => w.value));
+  };
+  const weekdaysOf = (list: { day: string; athletes: number }[]) => {
+    const groups = groupBy(list, (d) => String(isoWeekday(d.day)));
+    return [...groupBy(allDays, (d) => String(isoWeekday(d.day)))]
+      .sort(([a], [b]) => a.localeCompare(b))
+      .map(([key, [{ day }]]) => {
+        const value = average((groups.get(key) ?? []).map((d) => d.athletes));
+        return { key, label: formatDay(day, lang, { day: undefined, month: undefined }), value, text: num(value) };
+      });
+  };
+  const sports = [
+    { sport: "tennis" as const, trend: trendOf(days), weekdays: weekdaysOf(days) },
+    ...(fitness ? [{ sport: "fitness" as const, trend: trendOf(fitnessDays), weekdays: weekdaysOf(fitnessDays) }] : []),
+  ];
+  // stessa scala nei due grafici
+  const top = Math.max(...sports.flatMap((s) => s.trend.map((x) => x.value)));
+  const busiest = Math.max(...sports.flatMap((s) => s.weekdays.map((x) => x.value)));
+  const range = (list: { day: string }[]) => ({
+    from: formatDay(list[0].day, lang, { weekday: undefined, year: "numeric" }),
+    to: formatDay(list[list.length - 1].day, lang, { weekday: undefined, year: "numeric" }),
+    n: list.length,
+  });
+  const tennisByDay = new Map(days.map((d) => [d.day, d]));
+  const fitnessByDay = new Map(fitnessDays.map((d) => [d.day, d]));
+  const came = (fitness?.athletes ?? []).filter((a) => a.sessions > 0);
 
   return (
     <>
       {picker}
-      <p className="text-sm text-stone-600">
-        {t("Dal {from} al {to}, giorni di allenamento: {n}", {
-          from: formatDay(days[0].day, lang, { weekday: undefined, year: "numeric" }),
-          to: formatDay(days[days.length - 1].day, lang, { weekday: undefined, year: "numeric" }),
-          n: days.length,
-        })}
-      </p>
+      {prepError}
 
-      <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
-        <Tile
-          label={t("Atleti al giorno")}
-          value={num(average(days.map((d) => d.athletes)))}
-          note={t("in media · massimo {n}", { n: Math.max(...days.map((d) => d.athletes)) })}
-        />
-        <Tile
-          label={t("Frequenza media")}
-          value={`${percent(sum((a) => a.days), sum((a) => a.offered))}%`}
-          note={t("giorni di presenza su giorni di allenamento")}
-        />
-        <Tile
-          label={t("Mattina e pomeriggio")}
-          value={`${num(average(days.map((d) => d.morning)))} · ${num(average(days.map((d) => d.afternoon)))}`}
-          note={t("atleti in media al giorno")}
-        />
-        <Tile
-          label={t("In orario")}
-          value={num(average(published.map((d) => d.scheduled)))}
-          note={t("atleti in media al giorno · ore assegnate in tutto: {h}", { h: num(sum((a) => a.minutes) / 60) })}
-        />
-      </div>
+      <Pair>
+        <TileGroup
+          sport="tennis"
+          alone={!fitness}
+          note={days.length ? t("Dal {from} al {to}, giorni di allenamento: {n}", range(days)) : t("Nessuna presenza registrata in questo periodo.")}
+          t={t}
+        >
+          <Tile
+            label={t("Atleti al giorno")}
+            value={num(average(days.map((d) => d.athletes)))}
+            note={t("in media · massimo {n}", { n: Math.max(0, ...days.map((d) => d.athletes)) })}
+          />
+          <Tile
+            label={t("Mattina e pomeriggio")}
+            value={`${num(average(days.map((d) => d.morning)))} · ${num(average(days.map((d) => d.afternoon)))}`}
+            note={t("atleti in media al giorno")}
+          />
+          <Tile
+            label={t("Frequenza media")}
+            value={`${percent(sum((a) => a.days), sum((a) => a.offered))}%`}
+            note={t("giorni di presenza su giorni di allenamento")}
+          />
+          <Tile
+            label={t("In orario")}
+            value={num(average(published.map((d) => d.scheduled)))}
+            note={t("atleti in media al giorno · ore assegnate in tutto: {h}", { h: num(sum((a) => a.minutes) / 60) })}
+          />
+        </TileGroup>
+        {fitness && (
+          <TileGroup
+            sport="fitness"
+            note={
+              fitnessDays.length
+                ? t("Dal {from} al {to}, giorni di preparazione: {n}", range(fitnessDays))
+                : t("Nessuna presenza registrata in questo periodo.")
+            }
+            t={t}
+          >
+            <Tile
+              label={t("Atleti al giorno")}
+              value={num(average(fitnessDays.map((d) => d.athletes)))}
+              note={t("in media · massimo {n}", { n: Math.max(0, ...fitnessDays.map((d) => d.athletes)) })}
+            />
+            <Tile
+              label={t("Mattina e pomeriggio")}
+              value={`${num(average(fitnessDays.map((d) => d.morning)))} · ${num(average(fitnessDays.map((d) => d.afternoon)))}`}
+              note={t("atleti in media al giorno")}
+            />
+            <Tile
+              label={t("Presenze")}
+              value={num(came.reduce((n, a) => n + a.sessions, 0))}
+              note={t("in tutto · atleti venuti: {n}", { n: came.length })}
+            />
+            <Tile
+              label={t("Sessioni negative")}
+              value={num(fitness.athletes.reduce((n, a) => n + a.negative, 0))}
+              note={t("non contate nelle presenze")}
+            />
+          </TileGroup>
+        )}
+      </Pair>
 
-      <section className="card">
-        <h2 className="mb-4 font-semibold">{t(TREND_TITLE[grouping])}</h2>
-        <Columns items={trend} label={t(TREND_TITLE[grouping])} />
-        <details className="mt-3 text-sm">
-          <summary className="cursor-pointer text-stone-600">{t("Vedi i numeri giorno per giorno")}</summary>
-          <div className="mt-2 max-h-96 overflow-auto">
-            <table className="w-full text-right tabular-nums">
-              <thead className="text-xs text-stone-500">
-                <tr>
-                  <th className="py-1 text-left font-medium">{t("Giorno")}</th>
-                  <th className="px-1 font-medium">{t("Presenti")}</th>
-                  <th className="px-1 font-medium">{t("Mattina")}</th>
-                  <th className="px-1 font-medium">{t("Pomeriggio")}</th>
-                  <th className="pl-1 font-medium">{t("In orario")}</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-stone-100">
-                {[...days].reverse().map((d) => (
-                  <tr key={d.day}>
-                    <td className="py-1 text-left">{formatDay(d.day, lang, { weekday: "short", month: "short" })}</td>
-                    <td className="px-1 font-semibold">{d.athletes}</td>
-                    <td className="px-1">{d.morning}</td>
-                    <td className="px-1">{d.afternoon}</td>
-                    <td className="pl-1">{d.scheduled}</td>
+      <Pair>
+        {sports.map(({ sport, trend }) => (
+          <ChartCard key={sport} sport={sport} title={t(TREND_TITLE[grouping])} t={t}>
+            <Columns items={trend} label={t(TREND_TITLE[grouping])} max={top} sport={sport} />
+          </ChartCard>
+        ))}
+      </Pair>
+
+      <details className="card text-sm">
+        <summary className="cursor-pointer text-stone-600">{t("Vedi i numeri giorno per giorno")}</summary>
+        <div className="mt-2 max-h-96 overflow-auto">
+          <table className="w-full text-right tabular-nums">
+            <thead className="text-xs text-stone-500">
+              <tr>
+                <th className="py-1 text-left font-medium">{t("Giorno")}</th>
+                <th className="px-1 font-medium">{t("Presenti")}</th>
+                <th className="px-1 font-medium">{t("Mattina")}</th>
+                <th className="px-1 font-medium">{t("Pomeriggio")}</th>
+                <th className="pl-1 font-medium">{t("In orario")}</th>
+                {fitness && <th className="pl-2 font-medium">{t("Prep.")}</th>}
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-stone-100">
+              {[...allDays].reverse().map(({ day }) => {
+                const d = tennisByDay.get(day);
+                return (
+                  <tr key={day}>
+                    <td className="py-1 text-left">{formatDay(day, lang, { weekday: "short", month: "short" })}</td>
+                    <td className="px-1 font-semibold">{d?.athletes ?? 0}</td>
+                    <td className="px-1">{d?.morning ?? 0}</td>
+                    <td className="px-1">{d?.afternoon ?? 0}</td>
+                    <td className="pl-1">{d?.scheduled ?? 0}</td>
+                    {fitness && <td className="pl-2 font-semibold">{fitnessByDay.get(day)?.athletes ?? 0}</td>}
                   </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        </details>
-      </section>
+                );
+              })}
+            </tbody>
+          </table>
+        </div>
+      </details>
 
-      <section className="card">
-        <h2 className="mb-3 font-semibold">{t("Media per giorno della settimana")}</h2>
-        <Bars items={weekdays.map((w) => ({ ...w, max: busiest }))} />
-      </section>
+      <Pair>
+        {sports.map(({ sport, weekdays }) => (
+          <ChartCard key={sport} sport={sport} title={t("Media per giorno della settimana")} t={t}>
+            <Bars items={weekdays.map((w) => ({ ...w, max: busiest }))} sport={sport} />
+          </ChartCard>
+        ))}
+      </Pair>
+
+      {fitness && fitness.types.length > 0 && <TypesCard types={fitness.types} t={t} />}
 
       <AthletesList rows={rows} query={period.query} />
-      <Explanation t={t} />
+      <Explanation fitness={fitness !== null} t={t} />
     </>
   );
 }

@@ -4,6 +4,13 @@ export type FitnessSession = { day: string; slot: Slot; types: string[]; note: s
 /** Un atleta con i suoi allenamenti di preparazione del mese, dal più recente. */
 export type FitnessAthlete = { id: string; first_name: string; last_name: string; sessions: FitnessSession[] };
 
+/** Totali di un periodo (funzione fitness_stats, migration 41): le sessioni negative sono contate solo in `negative`. */
+export type FitnessStats = {
+  days: { day: string; athletes: number; morning: number; afternoon: number }[];
+  athletes: { id: string; sessions: number; negative: number }[];
+  types: { name: string; count: number }[];
+};
+
 /** Le sessioni che contano nel riepilogo: quelle negative restano fuori. */
 export const counted = (sessions: FitnessSession[]) => sessions.filter((s) => !s.negative);
 

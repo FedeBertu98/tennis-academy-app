@@ -543,7 +543,24 @@ export const en = {
   "Ha chiesto {pref}": "Asked: {pref}",
 
   // Statistiche (admin)
-  "Statistiche presenze": "Attendance statistics",
+  Tennis: "Tennis",
+  "Prep.": "Fitness",
+  "Più preparazione": "Most fitness training",
+  "Meno preparazione": "Least fitness training",
+  "Dal {from} al {to}, giorni di preparazione: {n}": "From {from} to {to}, fitness training days: {n}",
+  "in tutto": "in total",
+  "in tutto · atleti venuti: {n}": "in total · athletes who came: {n}",
+  presenze: "attendances",
+  "Sessioni negative": "Poor sessions",
+  "non contate nelle presenze": "not counted as attendances",
+  "Presenze mese per mese": "Attendances month by month",
+  "Chi ha svolto più tipi nello stesso allenamento conta in ognuno.": "An athlete who did several types in one session counts in each.",
+  "chi si è presentato davvero, segnato dal preparatore. Mattina e pomeriggio dello stesso giorno contano come due presenze; le sessioni negative non contano e sono indicate a parte.":
+    "who actually came, as marked by the fitness trainer. Morning and afternoon on the same day count as two attendances; poor sessions do not count and are shown separately.",
+  "Tennis e preparazione non si sommano: il primo conta chi ha dato la disponibilità, la seconda chi è venuto.":
+    "Tennis and fitness training are not added together: the first counts who signed up, the second who came.",
+  "Per vedere qui la preparazione esegui in Supabase il file 41-statistiche-preparazione.sql.":
+    "To see fitness training here, run the file 41-statistiche-preparazione.sql in Supabase.",
   "Ultimi 7 giorni": "Last 7 days",
   "Ultimi 30 giorni": "Last 30 days",
   "Questo mese": "This month",
@@ -587,7 +604,7 @@ export const en = {
   Presenti: "Present",
   "Media per giorno della settimana": "Average by day of the week",
   "Vai alla scheda utente": "Go to the user page",
-  "Vedi le statistiche delle presenze": "See the attendance statistics",
+  "Vedi le statistiche": "See the statistics",
   "Nessun giorno di allenamento in questo periodo.": "No training days in this period.",
   Frequenza: "Attendance rate",
   "giorni di presenza": "days present",
@@ -992,7 +1009,8 @@ export const en = {
   "Gestisce i disponibili, risponde alle richieste, compone e pubblica l'orario, annulla per pioggia. Non può modificare i giorni passati.": "Manages availability, answers requests, builds and publishes the schedule, cancels for rain. Can't change past days.",
   "Scrive avvisi a chi vuole. Può modificare o eliminare solo i propri.": "Writes announcements to anyone. Can edit or delete only their own.",
   "Vede le assenze di tutti con il motivo, le segna e le toglie.": "Sees everyone's absences with the reason, marks and removes them.",
-  "Consulta le presenze di tutti gli atleti.": "Views the attendance of all athletes.",
+  "Consulta le presenze di tutti gli atleti, nel tennis e nella preparazione fisica, con le note dei preparatori.":
+    "Views the attendance of all athletes, in tennis and fitness training, with the fitness trainers' notes.",
   "Modifica campi, superfici, numero di atleti per campo e fasce standard.": "Edits courts, surfaces, athletes per court and standard time slots.",
   "Componi orario": "Build schedule",
   "inviata da {name}": "sent by {name}",

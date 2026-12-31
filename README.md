@@ -141,7 +141,7 @@ l'amministratore vede la lista dei disponibili e (dal passo 2) compone e pubblic
     colleghi assenti vede chi manca, non il motivo. Riceve le notifiche di richieste e assenze degli atleti.
   - *Inviare comunicazioni*: modifica ed elimina solo le proprie; l'admin vede chi le ha inviate.
   - *Assenze di tutto lo staff*: con il motivo; riceve le notifiche.
-  - *Statistiche*; *Campi e fasce standard* (delle Impostazioni vede solo le fasce).
+  - *Statistiche* (tennis e preparazione fisica, con le note); *Campi e fasce standard* (delle Impostazioni vede solo le fasce).
 - Restano solo agli admin: utenti, ruoli, permessi, impostazioni generali, giorni passati e contatti delle persone.
 - Il controllo è nel database: `has_permission('…')` e, per ciò che riguarda un giorno, `can_edit_schedule(giorno)`. Nell'app si usano
   `can()` e `requirePermission()`. Chi riscrive una funzione SQL della migration 32 deve usare questi controlli, non `is_admin()`.
@@ -223,7 +223,7 @@ l'amministratore vede la lista dei disponibili e (dal passo 2) compone e pubblic
 - L'elenco dei tipi si modifica dalla stessa pagina; togliere un tipo non cambia gli allenamenti già registrati.
 - Vedono e modificano il registro i preparatori e gli admin; atleti e allenatori no. Dei profili degli atleti il
   preparatore vede solo il nome.
-- **Riepilogo del mese** (stesse persone): presenze per tipo di allenamento e, per ogni atleta, quante volte è venuto,
+- **Riepilogo del mese** (per i preparatori; l'admin ha tutto in Statistiche): presenze per tipo di allenamento e, per ogni atleta, quante volte è venuto,
   che tipi ha svolto e l'elenco degli allenamenti. Mattina e pomeriggio dello stesso giorno contano come due presenze.
 - **Sessione negativa** (svolta male o non completata): si spunta segnando i presenti o con "Modifica". Resta nel registro con
   un'etichetta rossa ma non conta nel riepilogo, che ne indica il numero a parte. Serve la migration 40, da eseguire prima di
@@ -286,6 +286,10 @@ l'amministratore vede la lista dei disponibili e (dal passo 2) compone e pubblic
 - *Presenza* = disponibilità segnalata; *in orario* = inserito nell'orario pubblicato. L'app non registra chi si è
   poi presentato in campo. Un giorno conta come allenamento se c'è almeno un atleta disponibile o in orario.
 - I calcoli sono nelle funzioni `attendance_stats` e `athlete_attendance` (migration 11), riservate agli admin e a chi ha il permesso.
+- **Preparazione fisica** accanto al tennis, nei totali e per ogni atleta: presenze, tipi e sessioni negative. La vedono gli
+  admin e chi ha il permesso *Statistiche*, allenatori compresi, in sola lettura. I due numeri non si sommano: il tennis conta le disponibilità, la preparazione chi è
+  venuto. Funzioni `fitness_stats` e `athlete_fitness`: serve la migration 41, da eseguire prima di mettere online l'app; senza, le
+  statistiche del tennis funzionano e un avviso indica il file da eseguire.
 
 ## Privacy
 
