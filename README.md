@@ -78,6 +78,15 @@ l'amministratore vede la lista dei disponibili e (dal passo 2) compone e pubblic
   Variabili d'ambiente su Vercel: `NEXT_PUBLIC_VAPID_PUBLIC_KEY` (Config), `VAPID_PRIVATE_KEY`
   (Sensitive), `VAPID_SUBJECT` (es. `mailto:tua-email`). Chiavi: `npx web-push generate-vapid-keys`.
 
+## Proponi orario
+
+- **Orario → ✨ Proponi orario** (solo admin): inserisce in una bozza chi è disponibile e non è ancora in orario, con campo, ora e
+  allenatore. Calcolo a regole fisse in `src/lib/propose.ts`, senza servizi esterni; a parità di dati il risultato è lo stesso.
+- Non pubblica e non manda notifiche, e non cambia ciò che è già inserito. Le regole e le preferenze sono descritte in cima al file,
+  i pesi in `W`.
+- "Scarta la bozza" usa l'elenco di ciò che è stato inserito, salvato nel `localStorage` del dispositivo (`src/lib/propose-draft.ts`).
+- Solo admin perché legge `preferred_coaches`, `coach_groups` e le date di nascita. Nessuna migration.
+
 ## Numero sull'icona (badge)
 
 - L'icona dell'app nella schermata Home mostra quante novità ha la persona: comunicazioni non lette, giorni con un orario uscito o
@@ -111,7 +120,7 @@ l'amministratore vede la lista dei disponibili e (dal passo 2) compone e pubblic
 ## Allenatori preferiti
 
 - **Utenti → scheda di un atleta → Allenatori preferiti**: l'admin spunta uno o più allenatori (gli stessi assegnabili in Orario).
-  Serviranno ai suggerimenti automatici dell'orario; per ora non hanno altri effetti.
+  Ne tiene conto solo "Proponi orario"; non hanno altri effetti.
 - Li leggono e li cambiano solo gli admin, anche a livello di database: tabella `preferred_coaches`, separata da `profiles`
   perché un atleta legge il proprio profilo. Non vanno mostrati ad atleti e staff, nemmeno a chi ha dei permessi.
 - Serve la migration 33, da eseguire prima di mettere online l'app; senza, la scelta non compare.
@@ -120,7 +129,7 @@ l'amministratore vede la lista dei disponibili e (dal passo 2) compone e pubblic
 
 - **Utenti → scheda di un allenatore o admin → Età e classifiche preferite**: l'admin spunta le categorie di età
   e di classifica indicate da Federico (`src/lib/coach-group-options.ts`; non sono i `RANKING_GROUPS` dei filtri). Niente spunte = nessuna preferenza.
-  Serviranno ai suggerimenti automatici dell'orario; per ora non hanno altri effetti.
+  Ne tiene conto solo "Proponi orario"; non hanno altri effetti.
 - Li leggono e li cambiano solo gli admin, anche a livello di database: tabella `coach_groups`. Come i preferiti, non vanno
   mostrati ad atleti e staff. Una categoria nuova va aggiunta anche ai `check` della tabella.
 - Serve la migration 34, da eseguire prima di mettere online l'app; senza, la scelta non compare.

@@ -75,7 +75,7 @@ export const privacyEn: PrivacyText = {
           ["Complying with legal obligations and defending our rights", "Legal obligation, point (c), and legitimate interest, point (f)"],
         ),
         p("You only get notifications on your phone if you turn them on. You can turn them off at any time, from the app or your phone settings."),
-        p("The staff decide the schedule: the app makes no automated decisions about you and creates no commercial profiles."),
+        p("The staff decide the schedule. The app can suggest a draft based on attendance, preferences, notes about times, ranking, sex, age and weekly maximum: an administrator checks and corrects it before publishing. The app makes no automated decisions about you and creates no commercial profiles."),
       ],
     },
     {
@@ -173,7 +173,7 @@ export const privacyEn: PrivacyText = {
           "login cookies, which keep you signed in;",
           "the language cookie, which remembers Italian or English for one year.",
         ),
-        p("On the device of whoever prepares the schedule, the chosen court size is saved too. We don't use advertising cookies or visitor analytics."),
+        p("On the device of whoever prepares the schedule, the chosen court size is saved too, along with a coded list of what the latest draft suggested by the app entered, so that it can be discarded. We don't use advertising cookies or visitor analytics."),
       ],
     },
     {

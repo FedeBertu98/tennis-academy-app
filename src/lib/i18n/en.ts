@@ -1165,4 +1165,33 @@ export const en = {
   "Quali dati usiamo, chi li vede e quali sono i tuoi diritti.": "What data we use, who sees it and what your rights are.",
   "Prima di registrarti, leggi come usiamo i tuoi dati nell'informativa privacy qui sotto.":
     "Before you sign up, read how we use your data in the privacy notice below.",
+  "Proponi orario": "Suggest schedule",
+  "L'app inserisce chi è disponibile e non è ancora in orario. Quello che hai già inserito non cambia. È solo una bozza: la correggi o la scarti, e nessuno la vede finché non pubblichi.":
+    "The app places everyone who is available and not in the schedule yet. What you have already entered does not change. It is only a draft: you correct or discard it, and nobody sees it until you publish.",
+  "Fasce da usare": "Time slots to use",
+  "Allenatori che ci sono": "Coaches who are there",
+  "assente la mattina": "absent in the morning",
+  "assente il pomeriggio": "absent in the afternoon",
+  "Assenti tutto il giorno: {names}": "Absent all day: {names}",
+  "Prepara la bozza": "Prepare the draft",
+  "Preparo la bozza…": "Preparing the draft…",
+  "Bozza pronta: 1 sessione": "Draft ready: 1 session",
+  "Bozza pronta: {n} sessioni": "Draft ready: {n} sessions",
+  "Bozza proposta dall'app.": "Draft suggested by the app.",
+  "Controllala e correggila: nessuno la vede finché non pubblichi.": "Check and correct it: nobody sees it until you publish.",
+  "Va bene, tienila": "Fine, keep it",
+  "Scarta la bozza": "Discard the draft",
+  "Bozza scartata": "Draft discarded",
+  "Scartare la bozza? Le sessioni create dall'app vengono eliminate, anche quelle che hai corretto. Quello che c'era prima resta.":
+    "Discard the draft? The sessions created by the app are deleted, including the ones you corrected. What was there before stays.",
+  "Rimasti fuori": "Left out",
+  "nessuna sessione libera nei suoi orari": "no free session at their times",
+  "ha raggiunto il massimo settimanale": "has reached the weekly maximum",
+  "non c'era più posto": "there was no room left",
+  "Senza classifica, controlla con chi sono (gli atleti contano come NC): {names}":
+    "Without a ranking, check who they are with (athletes count as NC): {names}",
+  "Note che l'app non ha saputo interpretare": "Notes the app could not interpret",
+  "Non c'è nessuno da inserire: tutti i disponibili sono già in orario": "There is nobody to place: everyone available is already in the schedule",
+  "Nessuno dei disponibili rimasti può essere inserito: mancano campi liberi, o non vanno bene gli orari o il massimo settimanale":
+    "None of the remaining available athletes can be placed: there are no free courts, or their times or weekly maximum do not allow it",
 } as const;
