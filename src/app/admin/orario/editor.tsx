@@ -585,12 +585,12 @@ export function Editor({
                   </span>
                 </button>
               ))}
-              {sessions.some((s) => s.kind === "training" && s.athletes.length === 0) && (
+              {sessions.some((s) => s.kind === "training" && !s.label && !s.athletes.length && !s.coaches.length) && (
                 <button
                   className="btn-secondary py-1"
                   disabled={pending}
                   onClick={() => {
-                    if (confirm(t("Eliminare tutte le sessioni senza atleti?"))) run(() => deleteEmptySessions(day), t("Sessioni vuote eliminate"));
+                    if (confirm(t("Eliminare le sessioni senza atleti? Quelle con un allenatore o un titolo restano."))) run(() => deleteEmptySessions(day), t("Sessioni vuote eliminate"));
                   }}
                 >
                   🧹 {t("Elimina sessioni vuote")}

@@ -490,7 +490,8 @@ export const en = {
     "Slots created: {name}. Skipped {n} because the court already had a session at that time.",
   "Crea queste sessioni su tutti i campi attivi (le modifichi in Impostazioni)": "Creates these sessions on all active courts (edit them in Settings)",
   "Elimina sessioni vuote": "Delete empty sessions",
-  "Eliminare tutte le sessioni senza atleti?": "Delete all sessions without athletes?",
+  "Eliminare le sessioni senza atleti? Quelle con un allenatore o un titolo restano.":
+    "Delete the sessions without athletes? Those with a coach or a title stay.",
   "Sessioni vuote eliminate": "Empty sessions deleted",
   "In questa giornata non è stato composto alcun orario.": "No schedule was built for this day.",
   "Copia campi e orari da un altro giorno": "Copy courts and times from another day",

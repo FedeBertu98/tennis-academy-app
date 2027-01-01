@@ -71,7 +71,7 @@ l'amministratore vede la lista dei disponibili e (dal passo 2) compone e pubblic
 - **Nota per atleta** nella sessione (es. "h.10", "1H", "30min"), visibile nell'orario pubblicato.
 - **Fasce standard** (Impostazioni): uno o più gruppi, ognuno con il nome scelto dall'admin; in Orario ogni gruppo ha un
   pulsante che crea le sue fasce su tutti i campi attivi, saltando gli orari già occupati da una sessione.
-  "Elimina sessioni vuote" toglie quelle rimaste senza atleti né ospiti.
+  "Elimina sessioni vuote" toglie quelle rimaste senza atleti né ospiti; restano quelle con un allenatore o un titolo.
 - **Stampa**: tabella campi × orari divisa in mattina/pomeriggio, A4 orizzontale.
 - **Notifiche push**: atleti e allenatori attivano le notifiche da Presenze/Orario; alla pubblicazione
   (o all'aggiornamento) ricevono un avviso quelli inseriti e tutti i preparatori fisici attivi (migration 29). Su iPhone serve aggiungere l'app alla schermata Home.

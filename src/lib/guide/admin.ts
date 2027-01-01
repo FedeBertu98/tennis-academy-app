@@ -323,13 +323,19 @@ If a coach was in sessions already published, the notification tells you which: 
 1. Crea le sessioni con uno dei tre modi qui sotto.
 1. Tocca uno o più atleti nell'elenco, poi ${l("Aggiungi")} sulla sessione giusta: entrano tutti insieme. Per togliere qualcuno dalla selezione toccalo di nuovo.
 1. Passa alla scheda ${l("Allenatori")}, accanto a ${l("Atleti")}, e tocca un allenatore: poi tocca **＋** con il suo nome in tutte le sessioni che segue. Resta selezionato finché non tocchi ${l("Fine")} o un altro allenatore. Ne serve almeno uno per ogni sessione.
-1. Tocca ${l("Elimina sessioni vuote")} per togliere quelle senza atleti.
+1. Tocca ${l("Elimina sessioni vuote")} per togliere quelle senza atleti. Restano quelle con un allenatore o un titolo.
 
 **Tre modi per creare le sessioni**
 
 - Il pulsante con il nome di un gruppo di fasce, per esempio **＋ Estate**, crea le sue fasce su tutti i campi attivi. Dove un campo ha già una sessione in quell'orario, la fascia viene saltata. I gruppi si preparano in ${l("Impostazioni")}.
 - ${l("Copia campi e orari da")} riprende un altro giorno, con o senza allenatori. Gli atleti non vengono copiati.
 - ${l("Sessione / occupato")}, sotto un campo, ne crea una sola. Se il campo non è utilizzabile scegli ${l("Campo occupato")}: se vuoi, scrivi anche il motivo, che comparirà nell'orario pubblicato e nel PDF. Per aggiungerlo o cambiarlo dopo tocca ${l("Modifica")}.
+
+**Tenere un campo per un allenatore, senza atleti**
+
+1. Sotto il campo tocca ${l("Sessione / occupato")}, scegli ${l("Sessione")} e metti l'orario.
+1. Inserisci l'allenatore.
+1. Se vuoi, con ${l("Modifica")} scrivi un titolo, per esempio «Lezione privata»: si vede nell'orario pubblicato e nel PDF.
 
 **Spostare o scambiare una sessione**
 
@@ -359,13 +365,19 @@ La sua nota lo segue, gli altri atleti restano dove sono. Funziona anche con gli
 1. Create the sessions in one of the three ways below.
 1. Tap one or more athletes in the list, then ${l("Aggiungi")} on the right session: they are all added together. To take someone out of the selection, tap them again.
 1. Switch to the ${l("Allenatori")} tab, next to ${l("Atleti")}, and tap a coach: then tap **＋** with their name in every session they take. They stay selected until you tap ${l("Fine")} or another coach. Each session needs at least one.
-1. Tap ${l("Elimina sessioni vuote")} to remove those without athletes.
+1. Tap ${l("Elimina sessioni vuote")} to remove those without athletes. Those with a coach or a title stay.
 
 **Three ways to create sessions**
 
 - The button with the name of a group of slots, for example **＋ Summer**, creates its slots on all active courts. If a court already has a session at that time, the slot is skipped. You set up the groups in ${l("Impostazioni")}.
 - ${l("Copia campi e orari da")} reuses another day, with or without coaches. Athletes are not copied.
 - ${l("Sessione / occupato")}, under a court, creates just one. If the court can't be used, choose ${l("Campo occupato")}: you can also write the reason, which will appear in the published schedule and in the PDF. To add or change it later, tap ${l("Modifica")}.
+
+**Keep a court for a coach, without athletes**
+
+1. Under the court tap ${l("Sessione / occupato")}, choose ${l("Sessione")} and set the time.
+1. Add the coach.
+1. If you like, use ${l("Modifica")} to write a title, for example “Private lesson”: it appears in the published schedule and in the PDF.
 
 **Move or swap a session**
 
