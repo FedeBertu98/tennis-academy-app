@@ -151,6 +151,35 @@ export async function addAthletes(sessionId: number, ids: string[]): Promise<Res
   return results.some((r) => r.error) ? { error: t("Operazione non riuscita") } : res;
 }
 
+/** Porta un atleta o un ospite (vedi guestKey), con la sua nota, in un'altra sessione dello stesso giorno. */
+export async function moveAthlete(fromId: number, toId: number, athleteId: string): Promise<Result> {
+  const t = await getT();
+  if (!fromId || !toId || fromId === toId || typeof athleteId !== "string") return { error: t("Dati non validi") };
+  const supabase = await createClient();
+  const from = assignment(fromId, athleteId);
+  const to = assignment(toId, athleteId);
+  const [{ data: sessions }, { data: current, error: e }] = await Promise.all([
+    supabase.from("sessions").select("id, day, kind, cancelled_at").in("id", [fromId, toId]),
+    supabase.from(from.table).select("note").match(from.row).maybeSingle(),
+  ]);
+  const source = sessions?.find((s) => s.id === fromId);
+  const target = sessions?.find((s) => s.id === toId);
+  if (!source || !target) return { error: t(GONE) };
+  if (source.day !== target.day || target.kind !== "training" || target.cancelled_at) return { error: t("Dati non validi") };
+  if (isPastDay(source.day as string)) return { error: t(PAST) };
+  if (e) return { error: t("Operazione non riuscita") };
+  if (!current) return { error: t("L'atleta non è più in questa sessione: ricarica la pagina") };
+  // prima si inserisce e poi si toglie: se qualcosa va storto l'atleta non sparisce dall'orario
+  const { error } = await supabase.from(to.table).insert({ ...to.row, note: current.note });
+  if (error) return { error: t("Operazione non riuscita") };
+  const { error: e2 } = await supabase.from(from.table).delete().match(from.row);
+  if (e2) {
+    await supabase.from(to.table).delete().match(to.row);
+    return { error: t("Operazione non riuscita") };
+  }
+  return done();
+}
+
 /** Toglie un atleta o un ospite (vedi guestKey). */
 export async function removeAthlete(sessionId: number, athleteId: string): Promise<Result> {
   const t = await getT();
