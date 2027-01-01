@@ -6,7 +6,7 @@ import { can } from "@/lib/permissions";
 import { Loading } from "@/components/lang";
 import { createClient } from "@/lib/supabase/server";
 import type { StaffAbsence } from "@/lib/coach-absences";
-import { isISODate } from "@/lib/dates";
+import { addDays, isISODate } from "@/lib/dates";
 import { isPastDay, nextTrainingDay } from "@/lib/training-days";
 import { rankingLabel } from "@/lib/ranking";
 import { fingerprint, type DraftSession, type PoolAthlete } from "@/lib/schedule";
@@ -33,6 +33,7 @@ async function Content({ searchParams }: Pick<PageProps<"/admin/orario">, "searc
   const me = await requirePermission("schedule");
   const sp = await searchParams;
   const supabase = await createClient();
+  const isAdmin = me.role === "admin";
   const day = isISODate(sp.giorno) ? sp.giorno : await nextTrainingDay(supabase);
 
   const [courtsRes, sessionsRes, availRes, athletesRes, coachesRes, dayRes, settingsRes, lateRes, absentRes, changesRes, coachAbsRes, choices, guestsRes] = await Promise.all([
@@ -83,7 +84,7 @@ async function Content({ searchParams }: Pick<PageProps<"/admin/orario">, "searc
     };
   });
 
-  const [off, stages, weekly] = await Promise.all([inactiveIds(supabase), loadStages(supabase), loadWeeklyLoads(supabase, day)]);
+  const [off, stages, weekly, usualCoaches] = await Promise.all([inactiveIds(supabase), loadStages(supabase), loadWeeklyLoads(supabase, day), isAdmin && !isPastDay(day) ? recentCoaches(supabase, day) : []]);
   const athletes: PoolAthlete[] = (athletesRes.data ?? []).map((a) => ({
     id: a.id,
     name: `${a.last_name} ${a.first_name}`.trim(),
@@ -171,11 +172,25 @@ async function Content({ searchParams }: Pick<PageProps<"/admin/orario">, "searc
         upToDate={publishedFp !== null && publishedFp === draftFp}
         pendingRequests={lateRows.filter((r) => r.status === "pending").length + (changesRes.data?.length ?? 0)}
         readOnly={isPastDay(day)}
-        canDelete={me.role === "admin"}
+        canDelete={isAdmin}
+        canPropose={isAdmin}
+        usualCoaches={usualCoaches}
         canEditCourts={can(me, "courts")}
         canSeeAbsences={can(me, "absences")}
         slotSets={readSlotSets(settingsRes.data, (await getT())("Fasce standard"))}
       />
     </SurfacesProvider>
   );
+}
+
+/** Allenatori con almeno un allenamento nelle quattro settimane prima del giorno, per proporli già spuntati. */
+async function recentCoaches(db: Awaited<ReturnType<typeof createClient>>, day: string): Promise<string[]> {
+  const { data } = await db
+    .from("sessions")
+    .select("session_coaches(coach_id), session_athletes(athlete_id)")
+    .eq("kind", "training")
+    .gte("day", addDays(day, -28))
+    .lt("day", day)
+    .returns<{ session_coaches: { coach_id: string }[]; session_athletes: unknown[] }[]>();
+  return [...new Set((data ?? []).filter((s) => s.session_athletes.length).flatMap((s) => s.session_coaches.map((c) => c.coach_id)))];
 }

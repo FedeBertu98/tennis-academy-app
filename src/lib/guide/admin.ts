@@ -393,6 +393,54 @@ Their note goes with them and the other athletes stay where they are. It works f
         },
       },
       {
+        id: "proporre-orario",
+        title: { it: "Far preparare una bozza dall'app", en: "Let the app prepare a draft" },
+        body: {
+          it: (l) => `
+${l("Proponi orario")} inserisce tutti i disponibili che non sono ancora in orario, con campo, ora e allenatore. È solo una bozza: nessuno la vede e nessuno riceve notifiche finché non pubblichi. Il pulsante lo vedono solo gli amministratori.
+
+1. In ${l("Orario")} segna prima i campi occupati e, se vuoi, inserisci a mano le sessioni a cui tieni: l'app non le cambia.
+1. Tocca ${l("Proponi orario")} e controlla gli allenatori spuntati. Partono già spuntati quelli che hanno allenato nelle ultime quattro settimane e non sono assenti.
+1. Tocca ${l("Prepara la bozza")}.
+1. Leggi il riquadro giallo: dice chi è rimasto fuori e perché, chi non ha la classifica e quali note devi valutare tu.
+1. Correggi come sempre, poi pubblica. Con ${l("Scarta la bozza")} torni a com'era prima; con ${l("Va bene, tienila")} togli solo il riquadro.
+
+**Rispetta sempre** presenze, esigenze di orario, massimo di atleti per campo, massimo settimanale, campi occupati e assenze. Chi non ci sta resta fuori e lo leggi nel riquadro.
+
+**Rispetta se può** la superficie preferita, il minimo per campo e le note come «Possibilmente alle 11».
+
+**Come sceglie**
+
+- Mette insieme atleti di livello simile, di solito in due; dalla 3.4 in giù anche in tre o quattro. Tiene conto anche di sesso ed età.
+- Usa le fasce dopo le prime due del pomeriggio solo se i campi non bastano, e prima per i livelli più bassi.
+- Sceglie gli allenatori in base a ${l("Età e classifiche preferite")} e ${l("Allenatori preferiti")}, e divide il lavoro tra tutti. Un allenatore può avere due campi vicini alla stessa ora.
+- Se in una mezza giornata hai già creato sessioni vuote, riempie solo quelle. Altrimenti crea le fasce standard che servono. Non tocca le sessioni con un titolo, per esempio «Scuola Tennis».
+
+La bozza è tanto migliore quanto più sono complete le classifiche. Si può scartare solo dal dispositivo con cui l'hai preparata, e solo l'ultima.`,
+          en: (l) => `
+${l("Proponi orario")} places everyone who is available and not in the schedule yet, with court, time and coach. It is only a draft: nobody sees it and nobody gets a notification until you publish. Only administrators see the button.
+
+1. In ${l("Orario")}, first mark the courts that are not available and, if you like, enter the sessions you care about by hand: the app does not change them.
+1. Tap ${l("Proponi orario")} and check which coaches are ticked. Those who coached in the last four weeks and are not absent are ticked already.
+1. Tap ${l("Prepara la bozza")}.
+1. Read the yellow box: it says who was left out and why, who has no ranking and which notes you need to consider yourself.
+1. Make corrections as usual, then publish. ${l("Scarta la bozza")} takes you back to how it was before; ${l("Va bene, tienila")} only removes the box.
+
+**It always respects** attendance, time constraints, the maximum number of athletes per court, the weekly maximum, unavailable courts and absences. Anyone who does not fit is left out and listed in the box.
+
+**It respects when it can** the preferred surface, the minimum per court and notes such as “Possibilmente alle 11” (preferably at 11).
+
+**How it chooses**
+
+- It puts athletes of a similar level together, usually in twos; from 3.4 down also in threes or fours. It also considers sex and age.
+- It uses afternoon slots after the first two only if there are not enough courts, and for lower levels first.
+- It chooses coaches using ${l("Età e classifiche preferite")} and ${l("Allenatori preferiti")}, and shares the work among them. A coach can have two neighbouring courts at the same time.
+- If you have already created empty sessions in a half-day, it fills only those. Otherwise it creates the standard slots it needs. It does not touch sessions with a title, for example “Scuola Tennis”.
+
+The more complete the rankings, the better the draft. You can only discard it from the device you prepared it on, and only the latest one.`,
+        },
+      },
+      {
         id: "avvisi-orario",
         title: { it: "Avvisi rossi e gialli nell'orario", en: "Red and yellow warnings in the schedule" },
         body: {
@@ -699,7 +747,7 @@ Only administrators set the number. People with the ${l("Disponibili e orario")}
 
 Li vedono solo gli amministratori: né l'atleta né gli allenatori, nemmeno chi ha dei permessi.
 
-Per ora sono un promemoria per te: non cambiano l'orario e in ${l("Orario")} non compaiono.`,
+L'app ne tiene conto quando usi ${l("Proponi orario")}. Non compaiono in ${l("Orario")}.`,
           en: (l) => `
 1. In ${l("Utenti")}, tap the athlete's name.
 1. Under ${l("Allenatori preferiti")}, tick one or more coaches.
@@ -707,7 +755,7 @@ Per ora sono un promemoria per te: non cambiano l'orario e in ${l("Orario")} non
 
 Only administrators see them: neither the athlete nor the coaches do, not even those with permissions.
 
-For now they are a reminder for you: they do not change the schedule and do not appear in ${l("Orario")}.`,
+The app takes them into account when you use ${l("Proponi orario")}. They do not appear in ${l("Orario")}.`,
         },
       },
       {
@@ -723,7 +771,7 @@ Se non spunti niente, vuol dire che non hai preferenze. La scelta c'è anche nel
 
 La vedono solo gli amministratori: né l'allenatore né gli atleti, nemmeno chi ha dei permessi.
 
-Per ora è un promemoria per te: non cambia l'orario e in ${l("Orario")} non compare.`,
+L'app ne tiene conto quando usi ${l("Proponi orario")}. Non compare in ${l("Orario")}.`,
           en: (l) => `
 1. In ${l("Utenti")}, tap the coach's name.
 1. Under ${l("Età e classifiche preferite")}, tick one or more ${l("Categorie di età")} and one or more ${l("Categorie di classifica")}.
@@ -733,7 +781,7 @@ If you tick nothing, it means you have no preference. Administrators have this c
 
 Only administrators see it: neither the coach nor the athletes do, not even those with permissions.
 
-For now it is a reminder for you: it does not change the schedule and does not appear in ${l("Orario")}.`,
+The app takes it into account when you use ${l("Proponi orario")}. It does not appear in ${l("Orario")}.`,
         },
       },
       {

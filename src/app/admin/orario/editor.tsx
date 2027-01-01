@@ -16,6 +16,8 @@ import { CancelledTag } from "@/components/cancelled-tag";
 import { GuestForm } from "../guest-form";
 import { RainPanel } from "./rain-panel";
 import { useCourtZoom, ZoomControl } from "./zoom";
+import { discardProposal, proposeDay } from "./propose-actions";
+import { DraftNotice, ProposePanel, saveDraft, useDraft } from "./propose-panel";
 import {
   addAthletes,
   assignCoach,
@@ -64,12 +66,18 @@ export function Editor({
   pendingRequests = 0,
   readOnly = false,
   canDelete,
+  canPropose,
+  usualCoaches,
   canEditCourts,
   canSeeAbsences,
 }: {
   readOnly?: boolean;
   /** eliminare l'orario di un giorno passato: solo gli admin */
   canDelete: boolean;
+  /** "Proponi orario": solo gli admin, perché usa dati che gli altri non possono leggere */
+  canPropose: boolean;
+  /** allenatori che hanno allenato di recente */
+  usualCoaches: string[];
   canEditCourts: boolean;
   /** se può aprire le assenze di tutto lo staff */
   canSeeAbsences: boolean;
@@ -109,6 +117,8 @@ export function Editor({
   const [message, setMessage] = useState<{ kind: "error" | "ok"; text: string } | null>(null);
   const [pending, startTransition] = useTransition();
   const [rainOpen, setRainOpen] = useState(false);
+  const [proposeOpen, setProposeOpen] = useState(false);
+  const savedDraft = useDraft(day);
   // l'allenatore si vede subito nella sessione, così si passa al campo dopo senza aspettare il salvataggio
   const [sessions, showCoach] = useOptimistic(savedSessions, (cur, add: { sessionId: number; coachId: string }) =>
     cur.map((s) => (s.id === add.sessionId && !s.coaches.includes(add.coachId) ? { ...s, coaches: [...s.coaches, add.coachId] } : s)),
@@ -261,6 +271,20 @@ export function Editor({
       .filter((p) => !isCurrent(p) && !others.some((o) => overlaps(o, p)))
       .sort((a, b) => a.start.localeCompare(b.start));
   };
+  const draftable = athletes.some((a) => SLOTS.some((slot) => a.slots[slot] && !a.inactive && !a.absent?.includes(slot) && !assigned.get(a.id)?.[slot]));
+  // se tutto ciò che aveva inserito è stato tolto, non c'è più niente da scartare
+  const draft =
+    savedDraft && savedDraft.people.some(([id, who]) => sessions.some((s) => s.id === id && (savedDraft.created.includes(id) || s.athletes.includes(who))))
+      ? savedDraft
+      : null;
+  const propose = (setId: string, coachIds: string[]) =>
+    run(async () => {
+      const res = await proposeDay(day, setId, coachIds);
+      if ("error" in res) return res;
+      saveDraft(res.draft);
+      const n = new Set(res.draft.people.map(([id]) => id)).size;
+      return { ok: true, info: n === 1 ? t("Bozza pronta: 1 sessione") : t("Bozza pronta: {n} sessioni", { n }) };
+    }, undefined, () => setProposeOpen(false));
   const restore = (ids: number[]) => run(() => restoreSessions(day, ids));
   const status = !publishedAt
     ? { text: t("Bozza, non pubblicato"), cls: "bg-stone-200 text-stone-800" }
@@ -472,6 +496,31 @@ export function Editor({
         </p>
       )}
 
+      {!readOnly && draft && canPropose && (
+        <DraftNotice
+          draft={draft}
+          athletes={athleteMap}
+          assigned={assigned}
+          pending={pending}
+          onKeep={() => saveDraft(null)}
+          onDiscard={() => {
+            if (confirm(t("Scartare la bozza? Le sessioni create dall'app vengono eliminate, anche quelle che hai corretto. Quello che c'era prima resta.")))
+              run(() => discardProposal(draft), t("Bozza scartata"), () => saveDraft(null));
+          }}
+        />
+      )}
+      {!readOnly && canPropose && proposeOpen && (
+        <ProposePanel
+          slotSets={slotSets}
+          coaches={coaches}
+          usual={usualCoaches}
+          absences={coachAbsences}
+          pending={pending}
+          onPropose={propose}
+          onClose={() => setProposeOpen(false)}
+        />
+      )}
+
       {courts.length === 0 ? (
         <div className="card text-sm">
           {t("Prima di comporre l'orario aggiungi i tuoi campi in")}{" "}
@@ -511,6 +560,17 @@ export function Editor({
             {readOnly && coaches.length > 0 && <CoachesPanel coaches={coaches} absences={coachAbsences} sessions={playing} link={canSeeAbsences} />}
             {!readOnly && (
             <div className="flex flex-wrap items-center gap-2 text-sm">
+              {canPropose && (
+                <button
+                  className="btn py-1"
+                  aria-expanded={proposeOpen}
+                  disabled={pending || !draftable}
+                  title={draftable ? undefined : t("Non c'è nessuno da inserire: tutti i disponibili sono già in orario")}
+                  onClick={() => setProposeOpen((o) => !o)}
+                >
+                  ✨ {t("Proponi orario")}
+                </button>
+              )}
               {slotSets.map((set) => (
                 <button
                   key={set.id}

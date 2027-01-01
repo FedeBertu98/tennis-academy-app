@@ -75,7 +75,7 @@ export const privacyIt: PrivacyText = {
           ["Rispettare obblighi di legge e difendere i nostri diritti", "Obbligo legale, lett. c, e legittimo interesse, lett. f"],
         ),
         p("Le notifiche sul telefono arrivano solo se le attivi. Puoi disattivarle quando vuoi, dall'app o dalle impostazioni del telefono."),
-        p("L'orario lo decide lo staff: l'app non prende decisioni automatiche su di te e non crea profili commerciali."),
+        p("L'orario lo decide lo staff. L'app può proporre una bozza in base a presenze, preferenze, note sull'orario, classifica, sesso, età e massimo settimanale: un amministratore la controlla e la corregge prima di pubblicarla. L'app non prende decisioni automatiche su di te e non crea profili commerciali."),
       ],
     },
     {
@@ -173,7 +173,7 @@ export const privacyIt: PrivacyText = {
           "i cookie di accesso, che ti tengono collegato;",
           "il cookie della lingua, che ricorda italiano o inglese per un anno.",
         ),
-        p("Sul dispositivo di chi compone l'orario resta salvata anche la grandezza scelta per i campi. Non usiamo cookie pubblicitari né strumenti di analisi delle visite."),
+        p("Sul dispositivo di chi compone l'orario restano salvati anche la grandezza scelta per i campi e l'elenco, in codice, di ciò che ha inserito l'ultima bozza proposta dall'app, per poterla scartare. Non usiamo cookie pubblicitari né strumenti di analisi delle visite."),
       ],
     },
     {
