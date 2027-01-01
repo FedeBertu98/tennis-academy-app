@@ -17,13 +17,14 @@ const GROUPS: { role: Role; label: Key }[] = [
 
 export function CoachAbsenceForm({
   people,
-  today,
+  min,
   initialDay,
   scheduleLinks,
 }: {
   /** solo per chi gestisce le assenze: di chi è l'assenza. Senza, è quella di chi compila. */
   people?: { id: string; name: string; role: Role }[];
-  today: string;
+  /** primo giorno che si può segnare; senza, anche giorni passati (solo admin) */
+  min?: string;
   initialDay: string;
   /** se può aprire l'orario da comporre */
   scheduleLinks: boolean;
@@ -68,10 +69,11 @@ export function CoachAbsenceForm({
           </select>
         </div>
       )}
+      {people && !min && <p className="text-xs text-stone-600">{t("Puoi scegliere anche giorni passati, se un'assenza non era stata segnata.")}</p>}
       <AbsenceFields
         values={values}
         onChange={(change) => setValues((v) => ({ ...v, ...change }))}
-        min={today}
+        min={min}
         reasonHelp={t(people ? "Lo vedono solo la persona assente e chi gestisce le assenze." : "Lo vedono solo gli amministratori e chi gestisce le assenze dello staff.")}
       />
       {error && <p className="text-sm text-red-700">{error}</p>}

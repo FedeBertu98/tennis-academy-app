@@ -881,6 +881,7 @@ export const en = {
   // Messaggi che arrivano dalle funzioni del database
   "Puoi segnare solo le tue assenze.": "You can only mark your own absences.",
   "Solo un amministratore può modificare le assenze passate.": "Only an administrator can edit past absences.",
+  "Puoi scegliere anche giorni passati, se un'assenza non era stata segnata.": "You can also choose past days, if an absence was not marked.",
   "Qui puoi indicare solo giorni passati.": "You can only enter past days here.",
   "Questa assenza è cambiata nel frattempo: ricarica la pagina.": "This absence has changed in the meantime: reload the page.",
   "In quei giorni c'è già un'altra assenza: modifica o togli prima quella.":

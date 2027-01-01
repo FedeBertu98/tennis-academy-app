@@ -60,7 +60,7 @@ async function Content({ searchParams }: Pick<PageProps<"/assenze">, "searchPara
       {canManage && <PushToggle hideWhenOn prompt="Ricevi una notifica quando un allenatore o un preparatore fisico segna un'assenza" />}
       <CoachAbsenceForm
         people={canManage ? people.filter((c) => !off.has(c.id)) : undefined}
-        today={today}
+        min={me.role === "admin" ? undefined : today}
         scheduleLinks={can(me, "schedule")}
         initialDay={isISODate(sp.giorno) && sp.giorno >= today ? sp.giorno : today}
       />

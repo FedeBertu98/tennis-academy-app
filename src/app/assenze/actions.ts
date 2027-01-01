@@ -3,7 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { requireRole } from "@/lib/auth";
 import { coachSessions, groupAbsences, periodText, type AbsencePeriod, type CoachAbsence } from "@/lib/coach-absences";
-import { formatDay, isISODate } from "@/lib/dates";
+import { formatDay, isISODate, todayISO } from "@/lib/dates";
 import { translateKnown, type Translate } from "@/lib/i18n";
 import { getT } from "@/lib/i18n/server";
 import { REASON_MAX } from "@/lib/late-changes";
@@ -75,8 +75,9 @@ export async function addCoachAbsence(
   const coachId = can(me, "absences") ? input.coachId : me.id;
 
   const supabase = await createClient();
-  // Permessi e termini li controlla il database
-  const { data, error } = await supabase.rpc("declare_coach_absence", {
+  const today = todayISO();
+  // Permessi e termini li controlla il database. Solo l'admin segna anche giorni passati (migration 44).
+  const { data, error } = await supabase.rpc(me.role === "admin" && from < today ? "add_past_absence" : "declare_coach_absence", {
     p_coach: coachId,
     p_from: from,
     p_to: to,
@@ -86,7 +87,9 @@ export async function addCoachAbsence(
   });
   if (error) return { error: translateKnown(t, error.message) };
   const rows = (data ?? []) as Pick<CoachAbsence, "day" | "slot">[];
-  const toReplace = await publishedSessions(supabase, coachId, rows);
+  // gli allenamenti già fatti non sono più da coprire
+  const ahead = rows.filter((r) => r.day >= today);
+  const toReplace = ahead.length ? await publishedSessions(supabase, coachId, ahead) : [];
 
   // se la segna un admin, gli altri non vengono avvisati
   if (me.role !== "admin") {
