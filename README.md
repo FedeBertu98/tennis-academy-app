@@ -224,6 +224,9 @@ l'amministratore vede la lista dei disponibili e (dal passo 2) compone e pubblic
   elenca gli allenamenti già pubblicati da coprire. Il motivo lo vedono solo la persona assente, gli admin e chi gestisce le assenze.
 - In **Orario** (admin) si vede chi c'è e chi manca; selezionato un allenatore, il pulsante in ogni sessione dice se a quell'ora è già
   impegnato o assente. Assegnare un assente è possibile, con un avviso. L'orario pubblicato non cambia da solo.
+- In **Assenze passate** solo gli admin (non chi ha il permesso) possono correggere o togliere un'assenza, con la funzione `edit_past_absence`,
+  e segnarne una dimenticata dal modulo normale scegliendo un giorno passato (`add_past_absence`, anche se il periodo arriva oltre oggi):
+  senza sovrapporsi ad altre assenze passate e senza notifiche. Serve la migration 44, da eseguire prima di mettere online l'app.
 - Servono le migration 13 e 17 (la 17 per i preparatori).
 
 ## Preparazione fisica

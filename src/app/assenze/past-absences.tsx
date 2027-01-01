@@ -1,13 +1,24 @@
 import { absenceDays, groupAbsences, loadCoachAbsences, periodText } from "@/lib/coach-absences";
+import { addDays } from "@/lib/dates";
 import { LOCALE, translator } from "@/lib/i18n";
 import { getLang } from "@/lib/i18n/server";
 import { createClient } from "@/lib/supabase/server";
 import { pastTrainingDays } from "@/lib/training-days";
 import { ROLE_LABEL, type Role } from "@/lib/types";
+import { EditPastAbsence } from "./edit-past-absence";
 import { TournamentTag } from "./tournament-tag";
 
 /** Per chi gestisce le assenze: le assenze passate di ogni persona dello staff, anche se ora è disattivata. */
-export async function PastAbsences({ people, today }: { people: { id: string; name: string; role: Role }[]; today: string }) {
+export async function PastAbsences({
+  people,
+  today,
+  canEdit,
+}: {
+  people: { id: string; name: string; role: Role }[];
+  today: string;
+  /** solo gli admin correggono il passato */
+  canEdit: boolean;
+}) {
   const [lang, supabase] = await Promise.all([getLang(), createClient()]);
   const t = translator(lang);
   const [rows, isTraining] = await Promise.all([loadCoachAbsences(supabase, "past", today), pastTrainingDays(supabase)]);
@@ -60,13 +71,21 @@ export async function PastAbsences({ people, today }: { people: { id: string; na
                   </span>
                 </summary>
                 <ul className="mb-3 space-y-2 border-l-2 border-gold-500 pl-3">
-                  {periods.map((p) => (
-                    <li key={`${p.from}${p.slots}${p.reason}${p.tournament}`} className="break-words">
-                      {periodText(p, t, lang, true)} <span className="text-stone-500">· {daysText(p.days)}</span>
-                      {p.tournament && <TournamentTag t={t} />}
-                      <div className="text-stone-600">{p.reason}</div>
-                    </li>
-                  ))}
+                  {periods.map(({ days, ...p }) => {
+                    const when = periodText(p, t, lang, true);
+                    const text = (
+                      <>
+                        {when} <span className="text-stone-500">· {daysText(days)}</span>
+                        {p.tournament && <TournamentTag t={t} />}
+                        <div className="text-stone-600">{p.reason}</div>
+                      </>
+                    );
+                    return (
+                      <li key={`${p.from}${p.slots}${p.reason}${p.tournament}`} className="break-words">
+                        {canEdit ? <EditPastAbsence period={p} label={when} max={addDays(today, -1)}>{text}</EditPastAbsence> : text}
+                      </li>
+                    );
+                  })}
                 </ul>
               </details>
             </li>

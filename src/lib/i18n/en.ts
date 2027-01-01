@@ -880,6 +880,12 @@ export const en = {
 
   // Messaggi che arrivano dalle funzioni del database
   "Puoi segnare solo le tue assenze.": "You can only mark your own absences.",
+  "Solo un amministratore può modificare le assenze passate.": "Only an administrator can edit past absences.",
+  "Puoi scegliere anche giorni passati, se un'assenza non era stata segnata.": "You can also choose past days, if an absence was not marked.",
+  "Qui puoi indicare solo giorni passati.": "You can only enter past days here.",
+  "Questa assenza è cambiata nel frattempo: ricarica la pagina.": "This absence has changed in the meantime: reload the page.",
+  "In quei giorni c'è già un'altra assenza: modifica o togli prima quella.":
+    "There is already another absence on those days: edit or remove that one first.",
   "Questa persona non fa parte dello staff.": "This person is not a staff member.",
   "Il periodo non è valido.": "The period is not valid.",
   "Non è più possibile segnare questa assenza dall'app: contatta lo staff.":
