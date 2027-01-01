@@ -4,13 +4,14 @@ import { revalidatePath } from "next/cache";
 import { requireRole } from "@/lib/auth";
 import { coachSessions, groupAbsences, periodText, type AbsencePeriod, type CoachAbsence } from "@/lib/coach-absences";
 import { formatDay, isISODate } from "@/lib/dates";
-import { translateKnown } from "@/lib/i18n";
+import { translateKnown, type Translate } from "@/lib/i18n";
 import { getT } from "@/lib/i18n/server";
 import { REASON_MAX } from "@/lib/late-changes";
 import { can } from "@/lib/permissions";
 import { notifyManagers } from "@/lib/notify-users";
 import { createClient } from "@/lib/supabase/server";
-import { SLOTS, type Profile, type PublishedSnapshot, type Slot } from "@/lib/types";
+import { SLOTS, type Profile, type PublishedSnapshot } from "@/lib/types";
+import type { AbsenceValues } from "./absence-fields";
 
 /** Un allenamento già pubblicato in cui l'allenatore va sostituito. */
 export type ToReplace = { day: string; court: string; start: string };
@@ -48,32 +49,36 @@ async function publishedSessions(supabase: Supa, coachId: string, rows: Pick<Coa
   );
 }
 
-/** Segna l'assenza di un allenatore o di un preparatore: la propria, oppure quella di chiunque per chi gestisce le assenze. */
-export async function addCoachAbsence(input: {
-  coachId: string;
-  from: string;
-  to: string;
-  slots: Slot[];
-  reason: string;
-  tournament: boolean;
-}): Promise<{ ok: true; toReplace: ToReplace[] } | { error: string }> {
-  const t = await getT();
-  const me = await requireRole("coach", "trainer", "admin");
+/** Controlla i dati scritti nel modulo di un'assenza. */
+function checkValues(t: Translate, input: AbsenceValues): AbsenceValues | { error: string } {
   const slots = SLOTS.filter((s) => input.slots?.includes(s));
-  const to = input.to || input.from;
-  if (!isISODate(input.from) || !isISODate(to) || !slots.length) return { error: t("Dati non validi") };
-  if (to < input.from) return { error: t("L'ultimo giorno deve essere dopo il primo.") };
+  const from = input.from;
+  const to = input.to || from;
+  if (!isISODate(from) || !isISODate(to) || !slots.length) return { error: t("Dati non validi") };
+  if (to < from) return { error: t("L'ultimo giorno deve essere dopo il primo.") };
   const tournament = input.tournament === true;
   // per un torneo il nome è facoltativo
   const reason = String(input.reason ?? "").trim().slice(0, REASON_MAX) || (tournament ? "Torneo" : "");
   if (!reason) return { error: t("Scrivi il motivo.") };
+  return { from, to, slots, reason, tournament };
+}
+
+/** Segna l'assenza di un allenatore o di un preparatore: la propria, oppure quella di chiunque per chi gestisce le assenze. */
+export async function addCoachAbsence(
+  input: AbsenceValues & { coachId: string },
+): Promise<{ ok: true; toReplace: ToReplace[] } | { error: string }> {
+  const t = await getT();
+  const me = await requireRole("coach", "trainer", "admin");
+  const checked = checkValues(t, input);
+  if ("error" in checked) return checked;
+  const { from, to, slots, reason, tournament } = checked;
   const coachId = can(me, "absences") ? input.coachId : me.id;
 
   const supabase = await createClient();
   // Permessi e termini li controlla il database
   const { data, error } = await supabase.rpc("declare_coach_absence", {
     p_coach: coachId,
-    p_from: input.from,
+    p_from: from,
     p_to: to,
     p_slots: slots,
     p_reason: reason,
@@ -132,6 +137,37 @@ export async function removeCoachAbsence(p: AbsencePeriod): Promise<{ ok: true }
       url: "/assenze",
     }));
   }
+  refresh();
+  return { ok: true };
+}
+
+/** Corregge un'assenza passata di chiunque nello staff, oppure la toglie se `change` è null. Solo admin, senza notifiche. */
+export async function editPastAbsence(old: AbsencePeriod, change: AbsenceValues | null): Promise<{ ok: true } | { error: string }> {
+  const t = await getT();
+  await requireRole("admin");
+  const oldSlots = SLOTS.filter((s) => old.slots?.includes(s));
+  if (!isISODate(old.from) || !isISODate(old.to) || !oldSlots.length) return { error: t("Dati non validi") };
+  const checked = change && checkValues(t, change);
+  if (checked && "error" in checked) return checked;
+
+  const supabase = await createClient();
+  // Permessi, giorni passati e sovrapposizioni li controlla il database
+  const { error } = await supabase.rpc("edit_past_absence", {
+    p_coach: old.coach_id,
+    p_old_from: old.from,
+    p_old_to: old.to,
+    p_old_slots: oldSlots,
+    p_old_reason: old.reason,
+    p_old_tournament: old.tournament === true,
+    ...(checked && {
+      p_from: checked.from,
+      p_to: checked.to,
+      p_slots: checked.slots,
+      p_reason: checked.reason,
+      p_tournament: checked.tournament,
+    }),
+  });
+  if (error) return { error: translateKnown(t, error.message) };
   refresh();
   return { ok: true };
 }

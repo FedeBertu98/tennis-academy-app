@@ -96,7 +96,7 @@ async function Content({ searchParams }: Pick<PageProps<"/assenze">, "searchPara
       </section>
       {canManage && (
         <Suspense fallback={<Loading />}>
-          <PastAbsences people={people} today={today} />
+          <PastAbsences people={people} today={today} canEdit={me.role === "admin"} />
         </Suspense>
       )}
     </div>

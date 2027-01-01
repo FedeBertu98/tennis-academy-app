@@ -4,9 +4,9 @@ import { useState, useTransition } from "react";
 import Link from "next/link";
 import { useLang, useT } from "@/components/lang";
 import { formatDay } from "@/lib/dates";
-import { REASON_MAX } from "@/lib/late-changes";
 import type { Key } from "@/lib/i18n";
-import { SLOTS, type Role, type Slot } from "@/lib/types";
+import { SLOTS, type Role } from "@/lib/types";
+import { AbsenceFields, type AbsenceValues } from "./absence-fields";
 import { addCoachAbsence, type ToReplace } from "./actions";
 
 const GROUPS: { role: Role; label: Key }[] = [
@@ -31,20 +31,10 @@ export function CoachAbsenceForm({
   const t = useT();
   const lang = useLang();
   const [coachId, setCoachId] = useState("");
-  const [from, setFrom] = useState(initialDay);
-  const [to, setTo] = useState("");
-  const [slots, setSlots] = useState<Slot[]>(SLOTS);
-  const [reason, setReason] = useState("");
-  const [tournament, setTournament] = useState(false);
+  const [values, setValues] = useState<AbsenceValues>({ from: initialDay, to: "", slots: SLOTS, reason: "", tournament: false });
   const [error, setError] = useState<string | null>(null);
   const [saved, setSaved] = useState<ToReplace[] | null>(null);
   const [pending, startTransition] = useTransition();
-
-  const options: { label: string; value: Slot[] }[] = [
-    { label: t("Tutto il giorno"), value: SLOTS },
-    { label: t("Mattina"), value: ["mattina"] },
-    { label: t("Pomeriggio"), value: ["pomeriggio"] },
-  ];
 
   return (
     <form
@@ -54,12 +44,10 @@ export function CoachAbsenceForm({
         startTransition(async () => {
           setError(null);
           setSaved(null);
-          const res = await addCoachAbsence({ coachId, from, to, slots, reason, tournament });
+          const res = await addCoachAbsence({ coachId, ...values });
           if ("error" in res) return setError(res.error);
           setSaved(res.toReplace);
-          setTo("");
-          setReason("");
-          setTournament(false);
+          setValues((v) => ({ ...v, to: "", reason: "", tournament: false }));
         });
       }}
     >
@@ -80,51 +68,12 @@ export function CoachAbsenceForm({
           </select>
         </div>
       )}
-      <div className="grid gap-3 sm:grid-cols-2">
-        <div>
-          <label className="label" htmlFor="from">{t("Giorno")}</label>
-          <input id="from" type="date" className="input" required min={today} value={from} onChange={(e) => setFrom(e.target.value)} />
-        </div>
-        <div>
-          <label className="label" htmlFor="to">{t("Fino al (solo se più giorni)")}</label>
-          <input id="to" type="date" className="input" min={from || today} value={to} onChange={(e) => setTo(e.target.value)} />
-        </div>
-      </div>
-      <div className="grid grid-cols-3 rounded-lg bg-stone-100 p-0.5 text-sm" role="group" aria-label={t("Quando")}>
-        {options.map((o) => {
-          const active = o.value.join() === slots.join();
-          return (
-            <button
-              key={o.label}
-              type="button"
-              aria-pressed={active}
-              onClick={() => setSlots(o.value)}
-              className={`rounded-md py-2 ${active ? "bg-white font-medium shadow-sm" : "text-stone-600"}`}
-            >
-              {o.label}
-            </button>
-          );
-        })}
-      </div>
-      <label className="flex items-center gap-2 text-sm">
-        <input type="checkbox" className="h-4 w-4" checked={tournament} onChange={(e) => setTournament(e.target.checked)} />
-        {t("È per un torneo (contata a parte)")}
-      </label>
-      <div>
-        <label className="label" htmlFor="reason">{t(tournament ? "Quale torneo (facoltativo)" : "Motivo")}</label>
-        <input
-          id="reason"
-          className="input"
-          required={!tournament}
-          maxLength={REASON_MAX}
-          placeholder={tournament ? undefined : t("es. ferie, visita medica")}
-          value={reason}
-          onChange={(e) => setReason(e.target.value)}
-        />
-        <p className="mt-1 text-xs text-stone-600">
-          {t(people ? "Lo vedono solo la persona assente e chi gestisce le assenze." : "Lo vedono solo gli amministratori e chi gestisce le assenze dello staff.")}
-        </p>
-      </div>
+      <AbsenceFields
+        values={values}
+        onChange={(change) => setValues((v) => ({ ...v, ...change }))}
+        min={today}
+        reasonHelp={t(people ? "Lo vedono solo la persona assente e chi gestisce le assenze." : "Lo vedono solo gli amministratori e chi gestisce le assenze dello staff.")}
+      />
       {error && <p className="text-sm text-red-700">{error}</p>}
       {saved && (
         <div className="rounded-lg bg-brand-50 p-3 text-sm">

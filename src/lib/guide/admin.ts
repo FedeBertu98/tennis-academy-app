@@ -290,6 +290,7 @@ Sono considerati disponibili, salvo quando segnano un'assenza. Il motivo lo legg
 
 - **Vedere chi manca:** la pagina ${l("Assenze")} elenca le prossime assenze di tutti.
 - **Rivedere quelle passate:** sotto ${l("Assenze passate")} tocca il nome di una persona per vedere le sue, dalla più recente. Accanto c'è il totale dei giorni di assenza: contano solo i giorni di allenamento, e una mattina o un pomeriggio valgono mezza giornata. I giorni per torneo hanno un totale a parte, che comprende anche sabato e domenica.
+- **Correggere quelle passate:** sotto il nome della persona tocca ${l("Modifica")} per cambiare giorni, mattina o pomeriggio, motivo o torneo, poi ${l("Salva")}. Con ${l("Togli")} la elimini. I totali si aggiornano da soli. Puoi farlo solo da amministratore, e non parte nessuna notifica.
 - **Segnarla al posto loro:** scegli la persona, il giorno o il periodo, scrivi il motivo e tocca ${l("Segna assenza")}. Se è per un torneo, spunta ${l("È per un torneo (contata a parte)")}.
 - **Annullarla:** tocca ${l("Togli")} accanto al periodo.
 
@@ -299,6 +300,7 @@ They are considered available unless they mark an absence. Only the absent perso
 
 - **See who is missing:** the ${l("Assenze")} page lists everyone's upcoming absences.
 - **Look back at past ones:** under ${l("Assenze passate")}, tap a person's name to see theirs, most recent first. Next to it is the total number of days absent: only training days count, and a morning or an afternoon counts as half a day. Tournament days have their own total, which includes Saturdays and Sundays.
+- **Correct past ones:** under the person's name, tap ${l("Modifica")} to change the days, morning or afternoon, reason or tournament, then ${l("Salva")}. ${l("Togli")} deletes it. The totals update by themselves. Only administrators can do this, and no notification is sent.
 - **Mark it for them:** choose the person, the day or period, write the reason and tap ${l("Segna assenza")}. If it is for a tournament, tick ${l("È per un torneo (contata a parte)")}.
 - **Cancel it:** tap ${l("Togli")} next to the period.
 
@@ -745,7 +747,7 @@ Così una persona dello staff può aiutarti senza diventare amministratore. Le s
 
 - ${l("Disponibili e orario")}: gestisce i disponibili, risponde alle richieste, compone e pubblica l'orario, annulla per pioggia. Riceve le notifiche di richieste e assenze degli atleti, e le richieste in attesa contano nel numero sull'icona. Non può modificare i giorni passati.
 - ${l("Inviare comunicazioni")}: scrive avvisi, e può modificare o eliminare solo i propri. Tu vedi chi li ha inviati.
-- ${l("Assenze di tutto lo staff")}: vede le assenze di tutti con il motivo, le segna e le toglie. Riceve le notifiche.
+- ${l("Assenze di tutto lo staff")}: vede le assenze di tutti con il motivo, le segna e le toglie. Riceve le notifiche. Non può modificare quelle passate.
 - ${l("Statistiche")}: consulta le presenze di tutti gli atleti, nel tennis e nella preparazione fisica, con le note dei preparatori.
 - ${l("Campi e fasce standard")}: modifica campi, superfici, atleti per campo e fasce standard.
 
@@ -761,7 +763,7 @@ This lets a member of staff help you without becoming an administrator. They kee
 
 - ${l("Disponibili e orario")}: manages availability, answers requests, builds and publishes the schedule, cancels for rain. They get notifications of athletes' requests and absences, and waiting requests count in the number on the icon. They can't change past days.
 - ${l("Inviare comunicazioni")}: writes announcements, and can edit or delete only their own. You can see who sent them.
-- ${l("Assenze di tutto lo staff")}: sees everyone's absences with the reason, marks and removes them. They get the notifications.
+- ${l("Assenze di tutto lo staff")}: sees everyone's absences with the reason, marks and removes them. They get the notifications. They can't edit past ones.
 - ${l("Statistiche")}: views the attendance of all athletes, in tennis and fitness training, with the fitness trainers' notes.
 - ${l("Campi e fasce standard")}: edits courts, surfaces, athletes per court and standard time slots.
 
