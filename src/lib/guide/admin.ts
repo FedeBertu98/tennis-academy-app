@@ -334,6 +334,13 @@ If a coach was in sessions already published, the notification tells you which: 
 
 Atleti, note, titolo e allenatori seguono la loro sessione. Poi controlla gli avvisi: a un'altra ora o su un altro campo le preferenze degli atleti possono non essere rispettate. Per un orario diverso da quelli proposti usa ${l("Modifica")}.
 
+**Spostare un atleta in un'altra sessione**
+
+1. Tocca ⇄ accanto al suo nome.
+1. Tocca ${l("Sposta qui")} sulla sessione giusta, su un altro campo o a un'altra ora.
+
+La sua nota lo segue, gli altri atleti restano dove sono. Funziona anche con gli ospiti. Se l'orario è già pubblicato, tocca poi ${l("Pubblica aggiornamento")}.
+
 **Altre cose utili**
 
 - Con − e + accanto a ${l("Grandezza dei campi")} rimpicciolisci i campi per vederne di più insieme, o li ingrandisci per leggerli meglio. Tocca la percentuale per tornare alla grandezza normale. La scelta resta salvata sul dispositivo che stai usando e non cambia l'orario che vedono gli altri.
@@ -362,6 +369,13 @@ Atleti, note, titolo e allenatori seguono la loro sessione. Poi controlla gli av
 1. Tap ${l("Sposta qui")} on a free place, or ${l("Scambia con questa")} on another session: the two swap court and time.
 
 Athletes, notes, title and coaches stay with their session. Then check the warnings: at another time or on another court, athletes' preferences may not be met. For a time that is not offered, use ${l("Modifica")}.
+
+**Move an athlete to another session**
+
+1. Tap ⇄ next to their name.
+1. Tap ${l("Sposta qui")} on the right session, on another court or at another time.
+
+Their note goes with them and the other athletes stay where they are. It works for guests too. If the schedule is already published, then tap ${l("Pubblica aggiornamento")}.
 
 **Also useful**
 

@@ -46,6 +46,8 @@ l'amministratore vede la lista dei disponibili e (dal passo 2) compone e pubblic
   browser (`localStorage`), quindi vale per dispositivo; PDF e orario pubblicato non cambiano.
 - **Spostare e scambiare** (Orario): "Sposta" su una sessione, poi un posto libero o un'altra sessione con cui scambiare
   campo e orario. Atleti, note e allenatori seguono la sessione.
+- **Spostare un atleta** (Orario): ⇄ accanto al nome, poi "Sposta qui" su un'altra sessione dello stesso giorno. La nota lo segue;
+  vale anche per gli ospiti.
 - **Ospiti**: "＋ Ospite" in Disponibili (o sotto la lista dei giocatori in Orario) aggiunge a una mattina o a un pomeriggio
   chi viene per un solo allenamento, con nome e, facoltativi, livello, superficie preferita, esigenze di orario e nota (migration 39), senza account. In Orario è in cima alla lista e si
   inserisce come un atleta. Conta nel minimo e nel massimo di atleti del campo; niente notifiche né statistiche, perché

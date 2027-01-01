@@ -25,6 +25,7 @@ import {
   deleteEmptySessions,
   deletePastSchedule,
   deleteSession,
+  moveAthlete,
   moveSession,
   publishDay,
   removeAthlete,
@@ -96,6 +97,8 @@ export function Editor({
   const [coachId, setCoachId] = useState<string | null>(null);
   /** sessione che si sta spostando: finché c'è, le altre propongono dove metterla */
   const [movingId, setMovingId] = useState<number | null>(null);
+  /** atleta che si sta spostando e la sessione da cui parte */
+  const [movingAthlete, setMovingAthlete] = useState<{ id: string; from: number } | null>(null);
   const courtNames = useRef<HTMLDivElement>(null);
   const courtColumns = useRef<HTMLDivElement>(null);
   const zoom = useCourtZoom();
@@ -192,8 +195,16 @@ export function Editor({
   const selectedCoach = coaches.find((c) => c.id === coachId) ?? null;
   const moving = sessions.find((s) => s.id === movingId) ?? null;
 
+  // se intanto è stato tolto dalla sessione non c'è più niente da spostare
+  const athleteMove =
+    movingAthlete && sessions.some((s) => s.id === movingAthlete.from && !s.cancelled && s.athletes.includes(movingAthlete.id))
+      ? movingAthlete
+      : null;
+  const athleteMoveFrom = sessions.find((s) => s.id === athleteMove?.from);
+
   const select = (id: string) => {
     setMovingId(null);
+    setMovingAthlete(null);
     setCoachId(null);
     // chi è rimasto selezionato dopo un inserimento non si mescola con il gruppo nuovo
     setSelection((cur) =>
@@ -202,6 +213,7 @@ export function Editor({
   };
   const selectCoach = (id: string) => {
     setMovingId(null);
+    setMovingAthlete(null);
     setSelection([]);
     setCoachId((cur) => (cur === id ? null : id));
   };
@@ -213,7 +225,14 @@ export function Editor({
   const startMove = (id: number) => {
     setSelection([]);
     setCoachId(null);
+    setMovingAthlete(null);
     setMovingId((cur) => (cur === id ? null : id));
+  };
+  const startAthleteMove = (from: number, id: string) => {
+    setSelection([]);
+    setCoachId(null);
+    setMovingId(null);
+    setMovingAthlete((cur) => (cur?.id === id && cur.from === from ? null : { id, from }));
   };
   /** Inserisce gli atleti e deseleziona chi ora è in tutte le fasce che ha prenotato. */
   const addSelected = (s: DraftSession, list: PoolAthlete[]) => {
@@ -556,6 +575,16 @@ export function Editor({
                   <button className="underline" onClick={() => setMovingId(null)}>{t("Annulla")}</button>
                 </div>
               )}
+              {athleteMove && athleteMoveFrom && (
+                <div className="flex items-center justify-between gap-2 rounded-lg bg-brand-800 px-3 py-2 text-sm text-white shadow">
+                  <span>
+                    <strong>{names.get(athleteMove.id) ?? "?"}</strong>{" "}
+                    ({courtMap.get(athleteMoveFrom.court_id)?.name} {athleteMoveFrom.start}–{athleteMoveFrom.end}){" "}
+                    {t('da spostare: tocca "Sposta qui" sulla sessione giusta')}
+                  </span>
+                  <button className="shrink-0 underline" onClick={() => setMovingAthlete(null)}>{t("Annulla")}</button>
+                </div>
+              )}
               <div ref={courtNames} className="flex gap-3 overflow-x-hidden pb-2" style={{ zoom: zoom / 100 }}>
                 {visibleCourts.map((court) => (
                   <div key={court.id} className="flex w-64 shrink-0 items-center gap-2 rounded-lg border border-[#e5e5e5] bg-white px-3 py-2 shadow-sm">
@@ -611,6 +640,16 @@ export function Editor({
                         onMove={() => startMove(s.id)}
                         onSwap={() => {
                           if (moving) run(() => swapSessions(moving.id, s.id), t("Sessioni scambiate ✓"), () => setMovingId(null));
+                        }}
+                        movingAthlete={athleteMove}
+                        onMoveAthlete={(id) => startAthleteMove(s.id, id)}
+                        onMoveAthleteHere={() => {
+                          if (athleteMove)
+                            run(
+                              () => moveAthlete(athleteMove.from, s.id, athleteMove.id),
+                              t("{name} spostato ✓", { name: names.get(athleteMove.id) ?? "?" }),
+                              () => setMovingAthlete(null),
+                            );
                         }}
                         warnings={issues.athleteWarnings}
                         weekly={weekly}
@@ -974,6 +1013,9 @@ function SessionCard({
   moving,
   onMove,
   onSwap,
+  movingAthlete,
+  onMoveAthlete,
+  onMoveAthleteHere,
   warnings,
   weekly,
   problems,
@@ -996,6 +1038,10 @@ function SessionCard({
   moving: DraftSession | null;
   onMove: () => void;
   onSwap: () => void;
+  /** atleta che si sta spostando, può essere in questa sessione */
+  movingAthlete: { id: string; from: number } | null;
+  onMoveAthlete: (id: string) => void;
+  onMoveAthleteHere: () => void;
   warnings: Record<string, string[]>;
   weekly: Map<string, Weekly>;
   problems?: { blocking: string[]; warnings: string[] };
@@ -1137,9 +1183,10 @@ function SessionCard({
               ...(over ? [t("{n} sessioni in settimana, massimo {max}", { n: load.n, max: load.max })] : []),
             ];
             const w = list.length ? list : null;
+            const isMovingAthlete = movingAthlete?.from === s.id && movingAthlete.id === a;
             return (
               <li key={a}>
-                <div className="flex items-center justify-between gap-1">
+                <div className={`flex items-center justify-between gap-1 ${isMovingAthlete ? "rounded bg-gold-100 ring-1 ring-gold-600" : ""}`}>
                   <span>
                     {names.get(a) ?? "?"}
                     {athletes.get(a)?.guest && <GuestTag />}
@@ -1147,6 +1194,16 @@ function SessionCard({
                     {w && <span title={w.join("\n")}> ⚠</span>}
                   </span>
                   {!readOnly && <span className="flex shrink-0 items-center gap-1">
+                    <button
+                      className={`px-1 ${isMovingAthlete ? "text-brand-900" : "text-stone-400 hover:text-stone-700"}`}
+                      title={t("Sposta in un'altra sessione")}
+                      aria-label={t("Sposta {name} in un'altra sessione", { name: names.get(a) ?? "?" })}
+                      aria-pressed={isMovingAthlete}
+                      disabled={pending}
+                      onClick={() => onMoveAthlete(a)}
+                    >
+                      ⇄
+                    </button>
                     <button
                       className="text-xs text-stone-400 hover:text-stone-700"
                       title={t("Nota (es. h.10, 1H, 30min)")}
@@ -1185,6 +1242,11 @@ function SessionCard({
             );
           })}
         </ul>
+        {!readOnly && movingAthlete && !s.athletes.includes(movingAthlete.id) && (
+          <button className={`mt-1 ${MOVE_BUTTON}`} disabled={pending} onClick={onMoveAthleteHere}>
+            {t("Sposta qui")} {names.get(movingAthlete.id) ?? ""}
+          </button>
+        )}
         {!readOnly && toAdd.length > 0 && (
           <button
             className="mt-1 w-full rounded-lg border border-dashed border-brand-700 py-1 text-xs font-medium text-brand-800 hover:bg-brand-50"
