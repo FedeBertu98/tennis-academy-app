@@ -33,11 +33,11 @@ Building the schedule is easier on a computer; everything else works well on a p
         it: `Ricevi una notifica quando arriva:
 - una richiesta in ritardo o di cambio;
 - un'assenza di un atleta, di un allenatore o di un preparatore;
-- una registrazione da approvare.`,
+- la registrazione di un nuovo atleta, o una da approvare.`,
         en: `You get a notification when there is:
 - a late request or a change request;
 - an absence of an athlete, a coach or a fitness trainer;
-- a registration to approve.`,
+- a new athlete's registration, or one to approve.`,
       }),
       iconBadge({
         it: `- richieste in ritardo e di cambio a cui rispondere, e registrazioni da approvare: queste spariscono quando le hai gestite.`,
@@ -597,21 +597,21 @@ You can edit or delete it later. When you edit it, a notification is sent only i
         title: { it: "Approvare allenatori e preparatori", en: "Approve coaches and fitness trainers" },
         body: {
           it: (l) => `
-Chi si registra sceglie Atleta, Allenatore o Preparatore fisico. Gli atleti entrano subito; gli altri aspettano la tua approvazione e intanto non vedono orari e comunicazioni. Trovi le richieste in cima a ${l("Utenti")}.
+Chi si registra sceglie Atleta, Allenatore o Preparatore fisico. Gli atleti entrano subito, e la notifica apre la loro scheda; gli altri aspettano la tua approvazione e intanto non vedono orari e comunicazioni. Trovi le richieste in cima a ${l("Utenti")}.
 
 - ${l("Approva")}: la persona entra con il ruolo che ha chiesto.
 - ${l("Rifiuta")}: dopo una conferma l'account viene eliminato. La persona può registrarsi di nuovo.
 - **Ha scelto il ruolo sbagliato:** tocca il suo nome, cambia il ruolo e tocca ${l("Approva con questo ruolo")}.
 
-Puoi approvare solo dopo che la persona ha confermato l'email. Conviene poi avvisarla: riceve una notifica solo se l'ha attivata.`,
+La notifica ti arriva quando la persona conferma l'email: solo da quel momento puoi approvare. Conviene poi avvisarla: riceve una notifica solo se l'ha attivata.`,
           en: (l) => `
-People who sign up choose Athlete, Coach or Fitness trainer. Athletes get in right away; the others wait for your approval and meanwhile can't see schedules or announcements. Requests are at the top of ${l("Utenti")}.
+People who sign up choose Athlete, Coach or Fitness trainer. Athletes get in right away, and the notification opens their page; the others wait for your approval and meanwhile can't see schedules or announcements. Requests are at the top of ${l("Utenti")}.
 
 - ${l("Approva")}: the person gets in with the role they asked for.
 - ${l("Rifiuta")}: after you confirm, the account is deleted. The person can sign up again.
 - **They chose the wrong role:** tap their name, change the role and tap ${l("Approva con questo ruolo")}.
 
-You can approve only after the person has confirmed their email. It is a good idea to tell them: they get a notification only if they turned it on.`,
+You get the notification when the person confirms their email: only then can you approve. It is a good idea to tell them: they get a notification only if they turned it on.`,
         },
       },
       {

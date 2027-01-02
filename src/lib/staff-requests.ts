@@ -10,11 +10,18 @@ export async function requestedRole(db: SupabaseClient, userId: string): Promise
 }
 
 /**
- * Da chiamare quando un nuovo utente ha confermato l'email: se ha chiesto un ruolo dello staff
- * avvisa gli admin. Restituisce la pagina da cui iniziare.
+ * Da chiamare quando un nuovo utente ha confermato l'email: avvisa gli admin, sia per un atleta
+ * che entra subito sia per chi chiede un ruolo dello staff. Restituisce la pagina da cui iniziare.
  */
 export async function welcomePath(db: SupabaseClient, userId: string): Promise<string> {
   const { data: me } = await db.from("profiles").select("role, first_name, last_name").eq("id", userId).maybeSingle();
+  if (me?.role === "athlete")
+    await notifyAdmins((t) => ({
+      title: `👤 ${t("Nuovo atleta registrato")}`,
+      body: t("{name} ha creato un account nell'app.", { name: `${me.first_name} ${me.last_name}` }),
+      url: `/admin/utenti/${userId}`,
+      ttl: 60 * 60 * 24 * 3,
+    }));
   if (me?.role !== "pending") return "/profilo?benvenuto=1";
   const role = await requestedRole(db, userId);
   if (role)

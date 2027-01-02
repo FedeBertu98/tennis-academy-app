@@ -192,6 +192,8 @@ export const en = {
   "Ricevi una notifica quando la richiesta viene approvata": "Get a notification when your request is approved",
   "Nuova richiesta di registrazione": "New registration request",
   "{name} chiede di registrarsi come: {role}.": "{name} is asking to register as: {role}.",
+  "Nuovo atleta registrato": "New athlete registered",
+  "{name} ha creato un account nell'app.": "{name} has signed up to the app.",
   "Registrazione approvata": "Registration approved",
   "Ora puoi usare l'app. Il tuo ruolo: {role}.": "You can now use the app. Your role: {role}.",
   "Richieste di registrazione": "Registration requests",
